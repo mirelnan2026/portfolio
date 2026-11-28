@@ -5,6 +5,7 @@ import { handleChatRequest } from "@/features/chat/handler";
 import { createAnthropicClient } from "@/server/anthropic";
 import { repositories } from "@/server/container";
 import { readChatSigningEnv } from "@/server/env";
+import { reportError } from "@/server/error-reporting";
 import { createRateLimit } from "@/server/rate-limit";
 
 // At most six model requests of 20 s each, plus the tools: past this the platform stops the function.
@@ -48,5 +49,8 @@ export async function POST(request: Request): Promise<Response> {
     key,
     now: () => new Date(),
     newConversationId: randomUUID,
+    reportError: (error) => {
+      reportError(error, { feature: "chat" });
+    },
   });
 }

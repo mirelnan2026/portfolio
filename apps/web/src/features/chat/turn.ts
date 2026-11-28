@@ -38,6 +38,8 @@ export interface TurnInput {
   maxSteps?: number;
   /** Aborted when the visitor disconnects: the request in flight is cancelled and no new one starts. */
   signal?: AbortSignal;
+  /** Sends a failure to error monitoring (ADR 0014); never the visitor's text, which is not part of the error. */
+  reportError?: (error: unknown) => void;
 }
 
 function textOf(content: Anthropic.ContentBlock[]): string {
@@ -124,6 +126,7 @@ export async function runChatTurn(input: TurnInput): Promise<TurnResult> {
     // The visitor gets a generic line: the SDK's message can contain request details. The server log gets the cause.
     const cause = error instanceof Error ? error.message : String(error);
     console.error(`chat turn failed: ${cause}`, error);
+    input.reportError?.(error);
     return done({ ok: false, error: unavailable });
   }
 }

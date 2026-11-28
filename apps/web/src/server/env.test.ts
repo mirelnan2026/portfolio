@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { readAnthropicEnv, readChatSigningEnv, readRateLimitEnv, readServerEnv } from "./env";
+import {
+  readAnthropicEnv,
+  readChatSigningEnv,
+  readErrorReportingEnv,
+  readRateLimitEnv,
+  readServerEnv,
+} from "./env";
 
 // Fictitious values: tests never see a real connection string.
 const valid = "postgresql://reader:not-a-real-secret@db.example.com/portfolio?sslmode=verify-full";
@@ -123,5 +129,38 @@ describe("readChatSigningEnv", () => {
   it("never puts the value in the error", () => {
     const leaky = "leaked-value-not-a-real-key";
     expect(() => readChatSigningEnv({ CHAT_SIGNING_KEY: leaky })).toThrow(/^(?!.*leaked-value)/s);
+  });
+});
+
+describe("readErrorReportingEnv", () => {
+  // Fictitious: the shape of a Sentry DSN in the EU region, with made-up ids.
+  const dsn = "https://0123456789abcdef0123456789abcdef@o1234567.ingest.de.sentry.io/7654321";
+
+  it("returns the DSN when it is an https url", () => {
+    expect(readErrorReportingEnv({ SENTRY_DSN: dsn })).toEqual({ SENTRY_DSN: dsn });
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["empty, as .env.example leaves it", ""],
+  ])(
+    "turns error reporting off when the DSN is %s, so CI and local runs send nothing",
+    (_case, value) => {
+      expect(readErrorReportingEnv({ SENTRY_DSN: value })).toEqual({ SENTRY_DSN: undefined });
+    },
+  );
+
+  it.each([
+    ["not a url", "not-a-real-dsn"],
+    ["plain http", "http://0123@o1234567.ingest.de.sentry.io/7654321"],
+  ])("names the variable when it is %s", (_case, value) => {
+    expect(() => readErrorReportingEnv({ SENTRY_DSN: value })).toThrow(
+      "Missing or invalid environment variables: SENTRY_DSN.",
+    );
+  });
+
+  it("never puts the value in the error", () => {
+    const leaky = "leaked-value-not-a-real-dsn";
+    expect(() => readErrorReportingEnv({ SENTRY_DSN: leaky })).toThrow(/^(?!.*leaked-value)/s);
   });
 });
