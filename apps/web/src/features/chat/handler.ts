@@ -39,9 +39,30 @@ interface AnswerSources {
 
 const noSources: AnswerSources = { ids: [], links: [] };
 
+/** The answer is already written: a slow read of the names must not hold it (the database has no query timeout). */
+const sourceCatalogTimeoutMs = 2_000;
+
+/** The catalog, or a rejection once the time is up; the timer is cleared either way. */
+async function catalogWithin(
+  load: () => Promise<SourceCatalog>,
+  ms: number,
+): Promise<SourceCatalog> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`Loading the source names took longer than ${String(ms)} ms`));
+    }, ms);
+  });
+  try {
+    return await Promise.race([load(), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
- * The chips of an answer (ADR 0016). They are a convenience: when the names cannot be loaded, the answer still goes
- * out, without chips, and the failure goes to monitoring.
+ * The chips of an answer (ADR 0016). They are a convenience: when the names cannot be loaded in time, the answer
+ * still goes out, without chips, and the failure goes to monitoring.
  */
 async function sourcesOf(
   answer: string,
@@ -52,7 +73,7 @@ async function sourcesOf(
     return noSources;
   }
   try {
-    const catalog = await deps.sourceCatalog();
+    const catalog = await catalogWithin(deps.sourceCatalog, sourceCatalogTimeoutMs);
     const ids = answerSources(answer, outputs, catalog);
     return { ids, links: sourceLinks(ids, catalog) };
   } catch (error) {

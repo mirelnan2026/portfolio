@@ -319,6 +319,32 @@ describe("handleChatRequest, source links (ADR 0016)", () => {
     expect(reportError).toHaveBeenCalledExactlyOnceWith(failure);
   });
 
+  // The database has no query timeout: a hung read must not hold an answer that is already written.
+  it("sends the answer without links when the names take too long, and reports it", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const reportError = vi.fn();
+      const client = fakeModelWithTools(["list_experiences"], "Mirel worked at Sware.");
+      const pending = handleChatRequest(
+        post({ messages: [user("Where did Mirel work?")] }),
+        deps(client, {
+          repos: experienceRepos,
+          sourceCatalog: () => new Promise<SourceCatalog>(() => undefined),
+          reportError,
+        }),
+      );
+      await vi.advanceTimersByTimeAsync(2_000);
+      const response = await pending;
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ sources: [] });
+      expect(reportError).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ message: "Loading the source names took longer than 2000 ms" }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("does not load the names for an answer written without tools", async () => {
     const sourceCatalog = vi.fn(() => Promise.resolve(catalog));
     const { client } = fakeModel("Hello.");

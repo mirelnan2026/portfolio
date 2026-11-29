@@ -46,6 +46,12 @@ describe("sourceLinks", () => {
     ).toEqual([]);
   });
 
+  it("drops an id without a kind, or a kind without a slug", () => {
+    expect(
+      sourceLinks(["experience", "skill", ":angular", "experience:", "angular"], catalog),
+    ).toEqual([]);
+  });
+
   it("gives nothing for no sources", () => {
     expect(sourceLinks([], catalog)).toEqual([]);
   });
