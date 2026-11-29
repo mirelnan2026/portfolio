@@ -139,6 +139,17 @@ describe("runChatTurn", () => {
     });
   });
 
+  it("sends a failed tool call back as JSON text, so the model reads it as an error", async () => {
+    const { client, calls } = fakeModel([
+      reply([toolUse("t1", "get_experience", { slug: "Not A Slug" })], "tool_use"),
+      reply([text("I could not find that role.")]),
+    ]);
+    await run(client);
+    const results = calls[1]?.messages.at(-1)?.content as { content: unknown }[];
+    expect(typeof results[0]?.content).toBe("string");
+    expect(JSON.parse(results[0]?.content as string)).toMatchObject({ ok: false });
+  });
+
   it("answers a failed model call with a generic message, without the technical details", async () => {
     const { client } = fakeModel([new Error("socket hang up, key sk-ant-not-a-real-key")]);
     const result = await run(client);

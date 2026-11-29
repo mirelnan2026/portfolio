@@ -289,8 +289,7 @@ checks accessibility.
   sent, typed or suggested; back after "New conversation" or a reload). The
   panel's text must not mention sources until the chips exist. A 320px e2e test checks that nothing scrolls
   sideways (Pixel 7 is wider than that).
-  Its e2e tests (`e2e/chat.spec.ts`) fake `/api/chat` with `page.route`: CI needs no API key. Source chips come in a
-  later pull request with their own ADR.
+  Its e2e tests (`e2e/chat.spec.ts`) fake `/api/chat` with `page.route`: CI needs no API key. Source chips come in a later pull request ([ADR 0016](docs/adr/0016-source-chips-from-named-records.md), Proposed: the records a turn returned and its answer names; the API's citations were measured and rejected, [ADR 0015](docs/adr/0015-source-chips-from-native-citations.md)).
 - Use Base UI primitives (via shadcn/ui, base `base`, style `base-nova`) for dialogs, menus, tabs; don't hand-roll
   them. shadcn copies component source into `components/ui/`: we own it and fix its accessibility gaps there. Fixes
   applied after every `shadcn add`: focus is a solid `outline-ring` outline on `:focus-visible` (not `ring-ring/50`,
@@ -461,8 +460,8 @@ code review checks security.
   run is read, not only the failures: a grader that accepts a wrong answer is a bug (the cloud case did). `--only
 <ids>` measures a fix on the cases it targets; the baseline in the README comes only from a full run (5 repeats).
   The graders read the answer the visitor reads (after `withoutSourcesTags`); every case fails on a tool name in it
-  and on a source id written into the text (`(sourceSlug: cv)`: sources are the interface's chips, never the model's
-  text), and a `<sources>` tag the model wrote is counted per run (`wroteSourcesTag`), not failed. One variable per measured change: a setting that changes the model's behaviour (model, effort, thinking) is its own
+  and on a source id written into the text (`(sourceSlug: cv)`, or a search result's `experience:jwp-connatix`: sources are the interface's chips, never the model's
+  text), and a `<sources>` tag the model wrote is counted per run (`wroteSourcesTag`), not failed. Every case also fails on the confidentiality line added to an answer (it is a whole reply), a CV line pasted as a sentence without its subject, a month as the data stores it (`2009-10`) and a record's JSON: with citable search results (ADR 0015, rejected) the model copied all of them, and none of them must come back unnoticed. One variable per measured change: a setting that changes the model's behaviour (model, effort, thinking) is its own
   experiment, never bundled with a fix (effort `low`, bundled with a token-limit fix, broke the English rule).
   A case's `history` uses a real answer of another case, word for word, not a hand-written one: a hand-written first
   answer without its end month made the model "correct" it. When a rule changes what that case answers, the history

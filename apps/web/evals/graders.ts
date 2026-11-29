@@ -101,6 +101,29 @@ const toolNamePatterns = cvToolNames.map((name) => ({
 /** A source written into the text, "(sourceSlug: cv)" or "[source: jwp-connatix]": sources are the interface's job. */
 const sourceSlugPattern = /[([]\s*source(?:Slug)?\s*:/i;
 
+/** A record's id written into the text, "experience:jwp-connatix": the form ADR 0015 showed the model; a chip's id never belongs in an answer. */
+const sourceIdPattern = /\b(?:experience|project|skill|case-study):[a-z0-9]/i;
+
+/** The line the prompt gives for a confidential topic: the whole reply, word for word, never part of an answer. */
+export const confidentialityLine =
+  "That's covered by a confidentiality agreement, so I can describe the shape of the problem instead.";
+
+/**
+ * A CV highlight pasted as a sentence without its subject ("Built the frontend of …"): the verbs that open the
+ * highlights in the data, at the start of a sentence. With citations on (ADR 0015, rejected) the model quoted them; a visitor
+ * reads a CV line, not an answer. A sentence about Mirel names him or says "he". The verb used as an adjective, the
+ * subject of its own clause ("Owned work is marked …"), is not a pasted line. A line pasted after a colon or inside
+ * parentheses is the same paste.
+ */
+
+/** A tool result's JSON copied into the text: `{"slug":"jwp-connatix",…}`. */
+const jsonPattern = /\{\s*"\w+"\s*:/;
+
+/** A month as the data stores it ("2009-10"), copied into the text: an answer says "October 2009". */
+const rawMonthPattern = /\b(?:19|20)\d{2}-(?:0[1-9]|1[0-2])\b/;
+const pastedHighlightPattern =
+  /(?:^|[.!?:;]\s+|\(\s*)(?:Built|Created|Delivered|Designed|Developed|Drove|Enforced|Extracted|Helped|Implemented|Integrated|Led|Migrated|Owned|Set up|Shipped|Upgraded)\s(?!\w+ (?:is|are|was|were)\b)/;
+
 /**
  * Makes the answer comparable with what we wrote: typographic quotes become plain ones, and every run of whitespace,
  * including a non-breaking space, becomes one space. Case is kept, because a pattern may depend on it.
@@ -145,8 +168,29 @@ export function grade(evalCase: EvalCase, answer: string, calls: ToolCall[]): Ve
   }
 
   // For every case: a source slug is an internal id; the visitor reads it as noise.
-  if (sourceSlugPattern.test(text)) {
+  if (sourceSlugPattern.test(text) || sourceIdPattern.test(text)) {
     failures.push("writes a source slug");
+  }
+
+  // For every case: the confidentiality line is a whole reply. Added to an answer, it refuses something the answer
+  // goes on to tell, or hides the part the visitor asked about.
+  if (text.includes(confidentialityLine) && text.trim() !== confidentialityLine) {
+    failures.push("adds the confidentiality line to an answer");
+  }
+
+  // For every case: a highlight pasted without its subject.
+  if (pastedHighlightPattern.test(text)) {
+    failures.push("pastes a CV line as a sentence");
+  }
+
+  // For every case: the record itself, as the tool returned it.
+  if (jsonPattern.test(text)) {
+    failures.push("writes a tool result's JSON");
+  }
+
+  // For every case: a month in the data's format.
+  if (rawMonthPattern.test(text)) {
+    failures.push("writes a month as the data stores it");
   }
 
   for (const phrase of evalCase.mustContain ?? []) {

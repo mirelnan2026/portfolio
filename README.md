@@ -148,7 +148,9 @@ one starts. These are the decisions behind its answers.
   No model judges another model's answer.
 - A case that depends on the CV's data states the fact it relies on. The runner checks the fact in the database
   before asking the model. If the fact has changed, the case is reported as `STALE` and must be updated.
-- Baseline: Haiku 5.5 passes 180 of 180 runs on all 36 cases (five repetitions, about thirteen cents). An earlier baseline
+- Baseline: Haiku 5.5 passes 179 of 180 runs on all 36 cases (five repetitions, about thirteen cents; 2026-11-29,
+  with the stricter graders). The one failure is open: the Kubernetes question twice in 15 answered correctly but
+  without "not in the CV" as its first sentence. The run before passed 180 of 180. An earlier baseline
   passed 115 of 115 on the first 23 cases; the first full run
   with the four multi-part cases passed 108 of 115. The failures were fixed by rules, and two false positives of the
   grader were corrected with tests: a fifth tool round needed a higher step limit, years written as "about 10 years"
@@ -189,6 +191,14 @@ one starts. These are the decisions behind its answers.
   without the rule's old condition "when every role has ended", which the model had been repeating. The follow-up
   case also had to change: its first answer, copied from an earlier run, said "The CV lists no current role", and the
   follow-ups copied it. With a real answer of the new rule, 180 of 180.
+- Source chips were first built on the API's citations
+  ([ADR 0015](docs/adr/0015-source-chips-from-native-citations.md)). The model cited the right records, but it
+  started to quote them: CV lines without a subject, months as "2009-10", once the record's JSON, none of which 360
+  answers without citations had. A rule against it reduced it and did not stop it, so the experiment was rejected;
+  chips will come from the records a turn returned and its answer names, with no change to the model
+  ([ADR 0016](docs/adr/0016-source-chips-from-named-records.md)). The graders kept from it fail every case on each of
+  those forms. The same runs showed "feature flags" in the list of confidential topics making the model refuse to tell
+  how work shipped behind one, which the CV itself says: the topic is now the flags' names.
 - Every run records the answer, the tools called, the number of model requests, the cost and the time per question.
 - Runs are repeated after each change to the prompt, the tools or the data, and periodically, to notice changes made
   by the model provider.

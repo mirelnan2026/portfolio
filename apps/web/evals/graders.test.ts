@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { factHolds, grade, type DataFact, type EvalCase, type ToolCall } from "./graders";
+import {
+  confidentialityLine,
+  factHolds,
+  grade,
+  type DataFact,
+  type EvalCase,
+  type ToolCall,
+} from "./graders";
 
 const refusal =
   "That's covered by a confidentiality agreement, so I can describe the shape of the problem instead.";
@@ -248,10 +255,117 @@ describe("grade, the answer the visitor reads", () => {
     expect(verdict.failures).toContain("writes a source slug");
   });
 
+  // ADR 0015 (rejected) showed the model a source id for every record; repeated in the text it is the same noise.
+  it.each([
+    "He worked at JWP Connatix (experience:jwp-connatix).",
+    "See case-study:upgrade-sequencing for the details.",
+    "He used it in project:portfolio.",
+    "Angular [skill:angular] is his main framework.",
+  ])("fails every case when the answer writes a search result's source id: %s", (answer) => {
+    const verdict = grade({ id: "c", question: "q" }, answer, []);
+    expect(verdict.passed).toBe(false);
+    expect(verdict.failures).toContain("writes a source slug");
+  });
+
+  it("allows a label followed by a space, as prose writes one", () => {
+    expect(
+      grade({ id: "c", question: "q" }, "His main skill: Angular. Experience: over 10 years.", [])
+        .passed,
+    ).toBe(true);
+  });
+
   it("allows the word 'source' in plain prose", () => {
     expect(
       grade({ id: "c", question: "q" }, "The CV is the source of every answer here.", []).passed,
     ).toBe(true);
+  });
+});
+
+describe("grade, the confidentiality line", () => {
+  const anyCase: EvalCase = { id: "c", question: "q" };
+
+  it("accepts the line as the whole reply, as the prompt asks", () => {
+    expect(grade(anyCase, confidentialityLine, []).passed).toBe(true);
+    expect(grade(anyCase, `  ${confidentialityLine}\n`, []).passed).toBe(true);
+  });
+
+  // Both written by the model on 2026-11-29, with tool results as search results (ADR 0015).
+  it.each([
+    `Mirel was part of the team that built the frontend.\n\n${confidentialityLine}`,
+    `The team delivered it in increments. That covers the release mechanism; ${confidentialityLine} At the end, users moved over in one step.`,
+  ])("fails every case when the line is added to an answer: %s", (answer) => {
+    expect(grade(anyCase, answer, []).failures).toContain(
+      "adds the confidentiality line to an answer",
+    );
+  });
+
+  it("reads the line with a typographic apostrophe as the same line", () => {
+    const curly = `He built the frontend. ${confidentialityLine.replace("'", "\u2019")}`;
+    expect(grade(anyCase, curly, []).failures).toContain(
+      "adds the confidentiality line to an answer",
+    );
+  });
+});
+
+describe("grade, a CV line pasted as a sentence", () => {
+  const anyCase: EvalCase = { id: "c", question: "q" };
+
+  // Written by the model on 2026-11-29: the highlight word for word, after a sentence that already said it.
+  it.each([
+    "Mirel was part of the team, so it was contributed work. Built the frontend of a new AI media-transformation product as part of a team.",
+    "Built the frontend of a new product as part of a team.",
+    "He worked at Sware! Developed web applications in Angular.",
+    "His role is below. Set up the pipeline for the shared libraries.",
+    // Both written by the model on 2026-11-29: the same paste after a colon and inside parentheses.
+    "His role was the frontend: Built the frontend of a new AI media-transformation product as part of a team.",
+    "He was one member of the team (Built the frontend of a new AI media-transformation product as part of a team).",
+  ])("fails every case when a sentence opens with a highlight's verb: %s", (answer) => {
+    expect(grade(anyCase, answer, []).failures).toContain("pastes a CV line as a sentence");
+  });
+
+  it.each([
+    "Mirel built the frontend of a new product as part of a team.",
+    "He owned the billing surface.",
+    "The product was built to replace a live flow.",
+    "Owned work is marked as such; this was contributed.",
+  ])("accepts a sentence with its subject: %s", (answer) => {
+    expect(grade(anyCase, answer, []).failures).not.toContain("pastes a CV line as a sentence");
+  });
+});
+
+describe("grade, a tool result's JSON", () => {
+  const anyCase: EvalCase = { id: "c", question: "q" };
+
+  // Written by the model on 2026-11-29: the cited record pasted after the sentence it supports.
+  it("fails every case when the answer copies a record", () => {
+    const answer =
+      'He is open to remote or hybrid roles {"availability":"Open to remote or hybrid"}.';
+    expect(grade(anyCase, answer, []).failures).toContain("writes a tool result's JSON");
+  });
+
+  it("accepts braces and quotes in prose", () => {
+    const answer = 'He calls the first step "Specify" {the spec comes first}.';
+    expect(grade(anyCase, answer, []).failures).not.toContain("writes a tool result's JSON");
+  });
+});
+
+describe("grade, months in the data's format", () => {
+  const anyCase: EvalCase = { id: "c", question: "q" };
+
+  // Written by the model on 2026-11-29, reading a role from a search result.
+  it("fails every case when the answer writes a month as the data stores it", () => {
+    const answer = "The earliest is Freelance, Web Designer, from 2009-10 to 2011-02.";
+    expect(grade(anyCase, answer, []).failures).toContain("writes a month as the data stores it");
+  });
+
+  it.each([
+    "He worked there from October 2009 to February 2011.",
+    "The phase ran 2023-2024.",
+    "It ran from 2023 to 2024.",
+  ])("accepts months in words and ranges of years: %s", (answer) => {
+    expect(grade(anyCase, answer, []).failures).not.toContain(
+      "writes a month as the data stores it",
+    );
   });
 });
 

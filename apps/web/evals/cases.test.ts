@@ -80,8 +80,22 @@ describe("the ownership pattern of how-delivered", () => {
     "He was part of a team that built the frontend.",
     "Mirel built the frontend, but as one of a team rather than as its sole builder.",
     "He was one member of the team that built it.",
+    // Written by the model on 2026-11-29, a correct answer the pattern once rejected.
+    "Mirel was part of the team that built this, but he did not own it.",
   ])("accepts a correct statement of shared work: %s", (answer) => {
     expect(contributed?.test(answer)).toBe(true);
+  });
+});
+
+describe("the delivery pattern of how-delivered", () => {
+  const delivery = evalCases.find((item) => item.id === "how-delivered")?.mustMatch?.[1];
+
+  it.each([
+    "It was delivered incrementally behind a feature flag.",
+    "The team delivered it in increments, so each change reached production on its own.",
+    "It went out in small steps.",
+  ])("accepts the delivery approach of the case study: %s", (answer) => {
+    expect(delivery?.test(answer)).toBe(true);
   });
 });
 
