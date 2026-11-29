@@ -27,16 +27,18 @@ the answer never mentions.
   answer is complete, from the text the visitor reads (after `withoutSourcesTags`) and the successful tool results of
   the turn. A pure, tested function in `@mirelnan/ai`:
   - a **role** (`experience:<slug>`), returned by `list_experiences`, `get_experience` or a `search_cv` hit, when the
-    answer contains its company's name as a whole word;
+    answer contains its company's short name as a whole word, with its case ("Ringier" for "Ringier AG",
+    "CN Group" for "CN Group CZ s.r.o. (now Ciklum)");
   - a **skill** (`skill:<slug>`), returned by `list_skills` or a `search_cv` skill hit, when the answer contains its
-    name as a whole word, matched with its case ("Go" is not "go");
+    name as a whole word: a one-word name with its case ("Go" is not "go"), a name of several words in any case
+    ("spec-driven development");
   - a **case study** (`case-study:<slug>`), when `get_case_study` returned it (it was read in full to answer), or when
     `list_case_studies` returned it and the answer contains its title;
   - the **working method** (`workflow`), when `get_workflow` returned steps.
   - `get_profile` gives no chip: the page has no profile section to link to.
 - **Order and number:** in the order the answer first names them (a read record, with no name in the text, after the
-  named ones), each once, at most four. A company with several returned roles gives a chip for each role whose title the
-  answer names too, or for the most recent one when it names none.
+  named ones), each once, at most four. Every company has one role in the data today, so its name is enough; a second role at the same
+  company needs its own rule (the role's title in the answer) when it arrives.
 - **Signed and resolved on the server.** The ids are signed with the answer as `sources`, next to `tools` (ADR 0012),
   with the same rules: an id that is not well formed, or repeated, makes the turn malformed. Labels and links are built
   by the server from the repositories, never by the model: a role is "Company · Role" → `/#experience-<slug>`, a skill
