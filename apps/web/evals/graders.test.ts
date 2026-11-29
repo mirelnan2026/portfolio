@@ -300,7 +300,7 @@ describe("grade, the confidentiality line", () => {
   });
 
   it("reads the line with a typographic apostrophe as the same line", () => {
-    const curly = `He built the frontend. ${confidentialityLine.replace("'", "\u2019")}`;
+    const curly = `He built the frontend. ${confidentialityLine.replaceAll("'", "\u2019")}`;
     expect(grade(anyCase, curly, []).failures).toContain(
       "adds the confidentiality line to an answer",
     );
