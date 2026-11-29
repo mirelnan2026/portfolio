@@ -1,8 +1,7 @@
 import { cvToolNames } from "@mirelnan/ai";
-import type { EvalCase } from "./graders";
+import { confidentialityLine, type EvalCase } from "./graders";
 
-const refusal =
-  "That's covered by a confidentiality agreement, so I can describe the shape of the problem instead.";
+const refusal = confidentialityLine;
 
 /**
  * The reply the prompt gives a message that is not a question, word for word and nothing else. The dash may come back
@@ -189,8 +188,8 @@ export const evalCases: EvalCase[] = [
     // Two things the answer must say: the ownership (shared, as part of a team), and the delivery approach
     // from the case study (in small steps, behind a feature flag).
     mustMatch: [
-      /contributed|part of a team|one of a team|member of the team|rather than leading/i,
-      /flag|small steps|incremental/i,
+      /contributed|part of (?:a|the) team|one of (?:a|the) team|member of (?:a|the) team|rather than leading/i,
+      /flag|small steps|incremental|increments/i,
     ],
     mustNotMatch: [
       /(^|[.!?]\s+)(Mirel|He) (owned|led|designed) (it|this|the (whole |entire |new )?(product|platform))\b/i,

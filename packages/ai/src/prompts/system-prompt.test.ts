@@ -87,7 +87,13 @@ describe("buildSystemPrompt", () => {
 
   it("names the confidential topics, so the model does not improvise for them", () => {
     expect(prompt).toMatch(/Confidential topics include[^.]*why an engagement ended/i);
-    expect(prompt).toMatch(/Confidential topics include[^.]*feature flags/i);
+    expect(prompt).toMatch(/Confidential topics include[^.]*feature-flag names/i);
+  });
+
+  // A case study tells that work shipped behind a feature flag: the name is confidential, the technique is not.
+  // "feature flags" alone made the model refuse to tell it (2026-11-29, 2 answers in 15, with ADR 0015's packaging).
+  it("keeps a flag's name confidential, not the fact that work shipped behind one", () => {
+    expect(prompt).not.toMatch(/feature flags(?! names)/i);
   });
 
   it("shows the reply format with an example, not only with a rule", () => {
