@@ -1,8 +1,15 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import type { CvRepositories } from "@mirelnan/ai";
+import {
+  answerSources,
+  type CvRepositories,
+  type SourceCatalog,
+  type ToolOutput,
+} from "@mirelnan/ai";
 import { toYearMonth } from "@mirelnan/domain";
 import { signAssistantTurn } from "../../server/chat-turn-signature";
+import type { SourceLink } from "./client";
 import { parseChatRequest } from "./request";
+import { sourceLinks } from "./source-links";
 import { runChatTurn } from "./turn";
 
 /** The model the evaluations ran on: a change goes through a commit and the evaluations again. */
@@ -21,6 +28,58 @@ export interface ChatHandlerDeps {
   newConversationId: () => string;
   /** Error monitoring (ADR 0014), injected like the clock: the handler does not know Sentry. */
   reportError: (error: unknown) => void;
+  /** The names the source chips are matched on and labelled with (ADR 0016), from the repositories. */
+  sourceCatalog: () => Promise<SourceCatalog>;
+}
+
+interface AnswerSources {
+  ids: string[];
+  links: SourceLink[];
+}
+
+const noSources: AnswerSources = { ids: [], links: [] };
+
+/** The answer is already written: a slow read of the names must not hold it (the database has no query timeout). */
+const sourceCatalogTimeoutMs = 2_000;
+
+/** The catalog, or a rejection once the time is up; the timer is cleared either way. */
+async function catalogWithin(
+  load: () => Promise<SourceCatalog>,
+  ms: number,
+): Promise<SourceCatalog> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`Loading the source names took longer than ${String(ms)} ms`));
+    }, ms);
+  });
+  try {
+    return await Promise.race([load(), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * The chips of an answer (ADR 0016). They are a convenience: when the names cannot be loaded in time, the answer
+ * still goes out, without chips, and the failure goes to monitoring.
+ */
+async function sourcesOf(
+  answer: string,
+  outputs: readonly ToolOutput[],
+  deps: Pick<ChatHandlerDeps, "sourceCatalog" | "reportError">,
+): Promise<AnswerSources> {
+  if (outputs.length === 0) {
+    return noSources;
+  }
+  try {
+    const catalog = await catalogWithin(deps.sourceCatalog, sourceCatalogTimeoutMs);
+    const ids = answerSources(answer, outputs, catalog);
+    return { ids, links: sourceLinks(ids, catalog) };
+  } catch (error) {
+    deps.reportError(error);
+    return noSources;
+  }
 }
 
 /** One chat question over HTTP: the history is verified, the model answers, and the answer comes back signed. */
@@ -44,7 +103,9 @@ export async function handleChatRequest(
     reportError: deps.reportError,
   });
   const finished = deps.now();
-  // What the loop did, for the server log: tools, request count and time, never the question, the answer or the IP.
+  const sources = turn.ok ? await sourcesOf(turn.answer, turn.outputs, deps) : noSources;
+  // What the loop did, for the server log: tools, chips, request count and time, never the question, the answer or
+  // the IP.
   // eslint-disable-next-line no-console -- the one info line per turn the server keeps (ADR 0012)
   console.info(
     JSON.stringify({
@@ -52,6 +113,7 @@ export async function handleChatRequest(
       ok: turn.ok,
       steps: turn.steps,
       tools: turn.tools,
+      sources: sources.ids,
       durationMs: finished.getTime() - started.getTime(),
     }),
   );
@@ -71,5 +133,7 @@ export async function handleChatRequest(
     finished,
     answerTtlSeconds,
   );
-  return Response.json({ answer }, { headers: noStore });
+  // The chips go next to the signed answer, not inside it: they never go back to the model, so the server never has
+  // to trust them on a later turn (ADR 0016).
+  return Response.json({ answer, sources: sources.links }, { headers: noStore });
 }

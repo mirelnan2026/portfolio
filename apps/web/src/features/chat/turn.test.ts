@@ -379,12 +379,44 @@ describe("runChatTurn, what the turn reports", () => {
       reply([toolUse("t3", "get_workflow", {})], "tool_use"),
       reply([text("Mirel specifies first.")]),
     ]);
-    expect(await run(client, undefined, withCaseStudies)).toEqual({
+    expect(await run(client, undefined, withCaseStudies)).toMatchObject({
       ok: true,
       answer: "Mirel specifies first.",
       tools: ["get_workflow", "list_case_studies"],
       steps: 3,
     });
+  });
+
+  // The source chips (ADR 0016) are picked from what the tools returned: the data, not only the names.
+  it("keeps the data of every call that returned some, in the order of the calls, repeats included", async () => {
+    const { client } = fakeModel([
+      reply(
+        [toolUse("t1", "get_workflow", {}), toolUse("t2", "delete_everything", {})],
+        "tool_use",
+      ),
+      reply([toolUse("t3", "get_workflow", {})], "tool_use"),
+      reply([text("Mirel specifies first.")]),
+    ]);
+    const steps = [
+      {
+        slug: "specify",
+        title: "Specify",
+        body: "I write the spec first.",
+        sourceSlug: "employment-brief",
+      },
+    ];
+    expect(await run(client)).toMatchObject({
+      ok: true,
+      outputs: [
+        { name: "get_workflow", data: steps },
+        { name: "get_workflow", data: steps },
+      ],
+    });
+  });
+
+  it("keeps no data for an answer written without tools", async () => {
+    const { client } = fakeModel([reply([text("Hello.")])]);
+    expect(await run(client)).toMatchObject({ ok: true, outputs: [] });
   });
 
   it("leaves out a tool that returned no data, such as a name the model invented", async () => {

@@ -259,8 +259,8 @@ checks accessibility.
   tools, so the chat can answer "How do you work with AI tools?" from the same records.
 - **AI in the UI:** the chat opens from an "Ask about me" button in the header (text plus the `⌘K` shortcut) and from
   the hero, as a 460px side sheet on desktop and full screen on phones. It speaks in the third person, by name ("Mirel
-  worked…"), never as the owner, and every answer ends with source chips that link to the experience or phase in the
-  timeline. Job match is its own route, `/job-match` (linked from the header and the hero as "Match me to your role"),
+  worked…"), never as the owner, and an answer written from the CV ends with source chips that link to the role, skill, case
+  study or working method it names (ADR 0016; a chip per phase is a later change). Job match is its own route, `/job-match` (linked from the header and the hero as "Match me to your role"),
   so the home page stays static; requirement → linked evidence → level, where the level is shown as text and dots
   (Strong / Partial / Gap), never by colour alone. Until they work, the entry points are hidden: nothing on the page
   mentions the chat or job match. The chat is hidden by the feature flag `CHAT_ENABLED` (see
@@ -287,9 +287,30 @@ checks accessibility.
   evaluation case word for word (`suggestions.test.ts`), so a suggestion needs its case first; a suggestion leaves
   the typed text alone, and the group is shown only while the conversation is empty (gone as soon as a question is
   sent, typed or suggested; back after "New conversation" or a reload). The
-  panel's text must not mention sources until the chips exist. A 320px e2e test checks that nothing scrolls
+  caution under the field reads "AI answers can be wrong: check the linked sources or the
+  timeline." A 320px e2e test checks that nothing scrolls
   sideways (Pixel 7 is wider than that).
-  Its e2e tests (`e2e/chat.spec.ts`) fake `/api/chat` with `page.route`: CI needs no API key. Source chips come in a later pull request ([ADR 0016](docs/adr/0016-source-chips-from-named-records.md), Proposed: the records a turn returned and its answer names; the API's citations were measured and rejected, [ADR 0015](docs/adr/0015-source-chips-from-native-citations.md)).
+  Its e2e tests (`e2e/chat.spec.ts`) fake `/api/chat` with `page.route`: CI needs no API key. **Source chips** ([ADR 0016](docs/adr/0016-source-chips-from-named-records.md); the API's citations were
+  measured and rejected, [ADR 0015](docs/adr/0015-source-chips-from-native-citations.md)): `answerSources` in
+  `@mirelnan/ai` (pure) picks the records the turn's successful tool calls returned (`TurnResult.outputs`) and the
+  answer names (a role by its company's short name, a skill by its name, one word with its case), then a case study
+  or the workflow read in full; each once, at most four. The handler loads the names through the injected
+  `sourceCatalog` only for an answer written with tools (a failure, or a read over 2 s, since the database has no query timeout, means no chips, reported, never a failed
+  answer),
+  and `sourceLinks` (`features/chat/source-links.ts`) builds each label and link from the page's anchors. The links go
+  **next to** the signed turn, not inside it: they never go back to the model, so nothing needs to trust them later,
+  and the signed fields stay as they are. The browser keeps them per answer, never sends them back, and accepts only a
+  label and a link to a place on the home page (`/#…` or `/?skill=…#…`), each link once. The panel renders them (`components/source-chips.tsx`) as a
+  `<ul aria-label="Sources">` under the answer, one rounded mono chip per link (`pointer-coarse:min-h-11`), keyed by
+  its `href`, nothing for an answer without sources. Each chip is a Next `Link`, never a plain `<a>`: an anchor to
+  `/?skill=…` reloads the page and loses the conversation. Following a chip in the same tab closes the panel (on a
+  phone it covers the page; the conversation stays), and once the closing animation ends (`onOpenChangeComplete`)
+  focus moves to the target: closed `<details>` around it opened (Chromium opens them for a fragment, other browsers
+  do not), `tabindex="-1"` added if it is not focusable, so the next Tab continues from there. The dialog's own
+  `finalFocus` cannot do it (given a non-tabbable element it focuses the first link inside), so it returns `false`
+  while a followed target is pending; the pending target is cleared only when the panel opens again, because
+  `finalFocus` is asked once more when the popup unmounts. A click that opens elsewhere (Ctrl/Cmd, Shift, Alt, middle
+  button) leaves the panel open. Escape and the close button still give focus back to the trigger (WCAG 2.4.3).
 - Use Base UI primitives (via shadcn/ui, base `base`, style `base-nova`) for dialogs, menus, tabs; don't hand-roll
   them. shadcn copies component source into `components/ui/`: we own it and fix its accessibility gaps there. Fixes
   applied after every `shadcn add`: focus is a solid `outline-ring` outline on `:focus-visible` (not `ring-ring/50`,
@@ -429,7 +450,7 @@ code review checks security.
   is not evidence), signed with the rest; a missing, unknown or repeated name makes the turn malformed. The prompt
   tells the model to keep an answer with a `<sources>` note unless a new tool result contradicts it, and never to
   write the tag; `withoutSourcesTags` removes a note from the model's answer before signing, tool names included (a
-  lone tag too), so a visitor cannot make it echo a note after an invented claim and never reads a bare tool name. The handler logs one line per turn, `{ event: "chat_turn", ok, steps, tools, durationMs }` (the loop's time, from the
+  lone tag too), so a visitor cannot make it echo a note after an invented claim and never reads a bare tool name. The handler logs one line per turn, `{ event: "chat_turn", ok, steps, tools, sources, durationMs }` (`sources`: the chips' ids) (the loop's time, from the
   injected clock), never the question,
   the answer or the IP (an inline `no-console` exception). Changing the signed fields drops the open conversations
   once, as a key rotation does.
@@ -450,8 +471,8 @@ code review checks security.
   `products` is not even in the object), `maxDuration = 150`. The logic is `handleChatRequest(request, deps)` in
   `features/chat/handler.ts` (clock and id generator injected, tested with a fake client): parse → `runChatTurn` →
   sign the answer at `position = messages.length`, in the verified conversation or a new `randomUUID()`, dated when it
-  is ready, valid 15 minutes. Responses are JSON with `no-store`: `200 { answer }` (the signed turn the browser sends
-  back as is), the parser's `400`/`413`, or `502 { error }` when the model gives no usable answer. The model is the
+  is ready, valid 15 minutes. Responses are JSON with `no-store`: `200 { answer, sources }` (the signed turn the browser sends
+  back as is, and beside it the source links, unsigned: see "Source chips"), the parser's `400`/`413`, or `502 { error }` when the model gives no usable answer. The model is the
   constant `chatModel` (Haiku 5.5): a change goes through the evaluations and a pull request, not an environment
   variable. No streaming: the answer is signed whole (owner decision, 2026-11-26; revisit with an ADR).
 - **Evaluations (`apps/web/evals`, README "Evaluations"):** a case that depends on CV data declares it as `dataFact`;

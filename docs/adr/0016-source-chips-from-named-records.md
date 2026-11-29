@@ -1,8 +1,8 @@
 # 0016. Source chips come from the records a turn returned and its answer names
 
-- Status: Proposed
+- Status: Accepted (2026-11-29; amended before acceptance: the chips are not signed, see Decision)
 - Date: 2026-11-29
-- Extends: [0012](0012-signed-tools-per-turn.md)
+- Relates to: [0012](0012-signed-tools-per-turn.md) (the tools are signed; the chips are not)
 - Replaces: [0015](0015-source-chips-from-native-citations.md) (rejected before it shipped)
 
 ## Context
@@ -27,22 +27,33 @@ the answer never mentions.
   answer is complete, from the text the visitor reads (after `withoutSourcesTags`) and the successful tool results of
   the turn. A pure, tested function in `@mirelnan/ai`:
   - a **role** (`experience:<slug>`), returned by `list_experiences`, `get_experience` or a `search_cv` hit, when the
-    answer contains its company's name as a whole word;
+    answer contains its company's short name as a whole word, with its case ("Ringier" for "Ringier AG",
+    "CN Group" for "CN Group CZ s.r.o. (now Ciklum)");
   - a **skill** (`skill:<slug>`), returned by `list_skills` or a `search_cv` skill hit, when the answer contains its
-    name as a whole word, matched with its case ("Go" is not "go");
+    name as a whole word: a one-word name with its case ("Go" is not "go"), a name of several words in any case
+    ("spec-driven development");
   - a **case study** (`case-study:<slug>`), when `get_case_study` returned it (it was read in full to answer), or when
     `list_case_studies` returned it and the answer contains its title;
   - the **working method** (`workflow`), when `get_workflow` returned steps.
   - `get_profile` gives no chip: the page has no profile section to link to.
 - **Order and number:** in the order the answer first names them (a read record, with no name in the text, after the
-  named ones), each once, at most four. A company with several returned roles gives a chip for each role whose title the
-  answer names too, or for the most recent one when it names none.
-- **Signed and resolved on the server.** The ids are signed with the answer as `sources`, next to `tools` (ADR 0012),
-  with the same rules: an id that is not well formed, or repeated, makes the turn malformed. Labels and links are built
-  by the server from the repositories, never by the model: a role is "Company · Role" → `/#experience-<slug>`, a skill
-  its name → `/?skill=<slug>#skills`, a case study its title → `/#case-study-<slug>`, the method "How Mirel works" →
-  `/#how-i-work`. The browser renders them under the answer as a list named "Sources", as in the design, with links in
-  the same tab.
+  named ones), each once, at most four. Every company has one role in the data today, so its name is enough; a second role at the same
+  company needs its own rule (the role's title in the answer) when it arrives.
+- **Resolved on the server, sent next to the answer, not signed.** Labels and links are built by the server from the
+  repositories, never by the model: a role is "Company · Role" → `/#experience-<slug>`, a skill its name →
+  `/?skill=<slug>#skills`, a case study its title → `/#case-study-<slug>`, the method "How Mirel works" →
+  `/#how-i-work`. The response is `{ answer, sources }`: the signed turn of ADR 0010 and, beside it, the links. The
+  first draft signed the ids with the answer, next to `tools`; that protects nothing here. A signature lets the server
+  trust what the browser sends **back**, and `tools` is signed because the next turn shows it to the model (ADR 0012).
+  The chips never go back: the browser keeps them for display only, and a visitor who edits them changes only their
+  own screen, as editing the page would. Left out of the signature, they need no new signed field, so no open
+  conversation is dropped. The browser still checks each link's shape (a label, and a place on the home page: a
+  fragment, with a skill selection at most) and leaves out one that does not fit. It renders them under the answer
+  as a list named "Sources", as in the design, with links in the same tab. Following one closes the panel and
+  moves focus to the place it leads to.
+- **Chips are a convenience.** When the names cannot be loaded, the answer goes out without chips and the failure goes
+  to error monitoring. An answer written without tools loads nothing. The server log line of each turn gains the ids
+  (`sources`), never their labels.
 - **The record is the role, not the phase, for now.** A chip per phase needs the phase named in the answer and its own
   anchor on the page; it is a later change.
 
@@ -59,9 +70,10 @@ the answer never mentions.
 
 - (+) The answers stay exactly as the 180-case baseline measured them; nothing about chips can reach the text.
 - (+) Deterministic: the same answer and tool results always give the same chips, tested without a model.
-- (+) A chip always points at a record returned in the same turn, with a label and link from the server, signed.
+- (+) A chip always points at a record returned in the same turn, with a label and link from the server.
 - (−) A name is weaker evidence than a citation: an answer that mentions a company in passing ("not at Sware") gets
   its chip. The chip is still about a record the answer talks about.
 - (−) A record the answer uses without naming it gets no chip, unless it was read in full (`get_case_study`,
   `get_workflow`).
-- (−) The signed fields change, so the open conversations are dropped once, as with a key rotation.
+- (+) The signed fields do not change, so no open conversation is dropped.
+- (−) Each answer written with tools reads three lists from the database to match and label its chips.

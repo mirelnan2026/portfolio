@@ -1,6 +1,8 @@
 export { chatConversationSchema, chatLimits } from "./chat/conversation";
 export type { ChatConversation, ChatMessage } from "./chat/conversation";
 export { withSourcesNote, withoutSourcesTags } from "./chat/sources-note";
+export { answerSources } from "./chat/answer-sources";
+export type { SourceCatalog, ToolOutput } from "./chat/answer-sources";
 
 export { cvToolNames, runCvTool } from "./tools/cv-tools";
 export type { CvRepositories, ToolResult } from "./tools/cv-tools";

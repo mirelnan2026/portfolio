@@ -253,16 +253,15 @@ test("offers suggestions only while the conversation is empty, and again after a
 
 test("fits a 320px screen: nothing in the panel scrolls sideways", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await fakeChat(page, () => ({ status: 200, json: { answer: firstAnswer } }));
+  // The longest chip label in the data, so the sources list must wrap too.
+  await fakeChat(page, () => ({ status: 200, json: { answer: firstAnswer, sources } }));
   const dialog = await openChat(page);
 
   // The longest suggestion is wider than 320px on one line: it must wrap, not push the panel wider.
   const overflows = () => dialog.evaluate((panel) => panel.scrollWidth > panel.clientWidth);
   expect(await overflows()).toBe(false);
   await ask(page, "Where does Mirel work?");
-  await expect(dialog.getByRole("log", { name: "Conversation" })).toContainText(
-    firstAnswer.content,
-  );
+  await expect(dialog.getByRole("list", { name: "Sources" })).toBeVisible();
   expect(await overflows()).toBe(false);
 });
 
@@ -294,6 +293,130 @@ test("on a wide screen, shows the description in the header and the label above 
   await expect(dialog.locator("[data-slot=sheet-description]")).toBeVisible();
   const label = await dialog.getByText("Try asking", { exact: true }).boundingBox();
   expect(label?.width ?? 0).toBeGreaterThan(1);
+});
+
+/** Source links as the route sends them next to the answer (ADR 0016), for records the seeded CV has. */
+const sources = [
+  {
+    label: "JWP Connatix · Senior Frontend Engineer (Angular, React)",
+    href: "/#experience-jwp-connatix",
+  },
+  { label: "Angular", href: "/?skill=angular#skills" },
+];
+
+async function askWithSources(page: Page) {
+  await fakeChat(page, () => ({ status: 200, json: { answer: firstAnswer, sources } }));
+  const dialog = await openChat(page);
+  await ask(page, "Where does Mirel work?");
+  return dialog;
+}
+
+test("lists the answer's sources as links under it", async ({ page }) => {
+  const dialog = await askWithSources(page);
+  const list = dialog.getByRole("list", { name: "Sources" });
+  await expect(list.getByRole("link")).toHaveText([
+    "JWP Connatix · Senior Frontend Engineer (Angular, React)",
+    "Angular",
+  ]);
+  await expect(dialog.getByText("check the linked sources")).toBeVisible();
+});
+
+test("shows no sources list for an answer without sources", async ({ page }) => {
+  await fakeChat(page, () => ({ status: 200, json: { answer: firstAnswer } }));
+  const dialog = await openChat(page);
+  await ask(page, "Where does Mirel work?");
+  await expect(dialog.getByRole("log", { name: "Conversation" })).toContainText("most recent role");
+  await expect(dialog.getByRole("list", { name: "Sources" })).toHaveCount(0);
+});
+
+test("following a role closes the panel, moves focus to the role, and keeps the conversation", async ({
+  page,
+}) => {
+  const dialog = await askWithSources(page);
+  await dialog.getByRole("link", { name: /^JWP Connatix/ }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/\/#experience-jwp-connatix$/);
+  // The next Tab continues from the role, not from the header button that opened the panel.
+  await expect(page.locator("#experience-jwp-connatix")).toBeFocused();
+  await expect(page.locator("#experience-jwp-connatix")).toBeInViewport();
+
+  await page.getByRole("button", { name: "Ask about me" }).click();
+  await expect(dialog.getByRole("log", { name: "Conversation" })).toContainText("most recent role");
+});
+
+test("following a skill selects it without reloading the page", async ({ page }) => {
+  const dialog = await askWithSources(page);
+  await dialog.getByRole("link", { name: "Angular", exact: true }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/\/\?skill=angular#skills$/);
+  await expect(page.getByRole("button", { name: /^Angular/, pressed: true })).toBeVisible();
+  // A reload would have lost the conversation: it is still there.
+  await page.getByRole("button", { name: "Ask about me" }).click();
+  await expect(dialog.getByRole("log", { name: "Conversation" })).toContainText("most recent role");
+});
+
+// A role that ended more than ten years ago sits in the closed "Earlier experience" disclosure.
+test("following an earlier role opens the disclosure it sits in, and focuses the role", async ({
+  page,
+}) => {
+  const earlier = {
+    label: "CN Group CZ s.r.o. (now Ciklum) · Full Stack Developer",
+    href: "/#experience-cn-group",
+  };
+  await fakeChat(page, () => ({ status: 200, json: { answer: firstAnswer, sources: [earlier] } }));
+  const dialog = await openChat(page);
+  await ask(page, "Where did Mirel work before 2016?");
+  await dialog.getByRole("link", { name: /^CN Group/ }).click();
+
+  await expect(dialog).toBeHidden();
+  const role = page.locator("#experience-cn-group");
+  await expect(role).toBeVisible();
+  await expect(role).toBeFocused();
+  await expect(role).toBeInViewport();
+});
+
+test("after a followed chip, the panel closed with Escape gives focus back to its button", async ({
+  page,
+}) => {
+  const dialog = await askWithSources(page);
+  await dialog.getByRole("link", { name: /^JWP Connatix/ }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole("button", { name: "Ask about me" }).click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "Ask about me" })).toBeFocused();
+});
+
+test("a chip opened in a new tab leaves the panel open", async ({ page, context, isMobile }) => {
+  test.skip(isMobile, "a phone has no modifier keys");
+  const dialog = await askWithSources(page);
+  const opened = context.waitForEvent("page");
+  await dialog
+    .getByRole("link", { name: "Angular", exact: true })
+    .click({ modifiers: ["ControlOrMeta"] });
+  await (await opened).close();
+  // A panel that is closing stays visible while it slides out: wait past the animation, then check it is still open.
+  // The only fixed wait in this file, because what is checked is that nothing happens.
+  await page.waitForTimeout(600);
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("textbox", { name: "Your question" })).toBeEditable();
+});
+
+test("the sources are reachable with the keyboard, after the answer", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "keyboard navigation is checked on the desktop project");
+  const dialog = await askWithSources(page);
+  const first = dialog.getByRole("link", { name: /^JWP Connatix/ });
+  await first.focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#experience-jwp-connatix")).toBeFocused();
 });
 
 test("renders the model's text as text, never as markup", async ({ page }) => {

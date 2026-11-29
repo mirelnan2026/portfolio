@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type Anthropic from "@anthropic-ai/sdk";
-import type { CvRepositories } from "@mirelnan/ai";
+import type { CvRepositories, SourceCatalog } from "@mirelnan/ai";
 import { handleChatRequest } from "@/features/chat/handler";
 import { createAnthropicClient } from "@/server/anthropic";
 import { repositories } from "@/server/container";
@@ -32,6 +32,16 @@ const cvRepositories: CvRepositories = {
   workflow,
 };
 
+/** The names the source chips are matched on (ADR 0016), read for each answer written with tools. */
+const sourceCatalog = async (): Promise<SourceCatalog> => {
+  const [experienceList, skillList, caseStudyList] = await Promise.all([
+    experiences.list(),
+    skills.list(),
+    caseStudies.list(),
+  ]);
+  return { experiences: experienceList, skills: skillList, caseStudies: caseStudyList };
+};
+
 // Created on the first request, so the build never needs the Anthropic key or the signing key.
 let client: Anthropic | undefined;
 let key: Buffer | undefined;
@@ -52,5 +62,6 @@ export async function POST(request: Request): Promise<Response> {
     reportError: (error) => {
       reportError(error, { feature: "chat" });
     },
+    sourceCatalog,
   });
 }
