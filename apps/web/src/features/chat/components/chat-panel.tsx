@@ -68,11 +68,11 @@ export function ChatPanel() {
     }
     setPendingQuestion(null);
     if (reply.ok) {
-      const { answer } = reply;
+      const { answer, sources } = reply;
       setEntries((current) => [
         ...current,
         { role: "user", content: asked },
-        { role: "assistant", answer },
+        { role: "assistant", answer, sources },
       ]);
     } else {
       // A typed question comes back, so the visitor can send it again, unless they have typed a new one meanwhile.

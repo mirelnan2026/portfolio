@@ -32,9 +32,16 @@ describe("chatRequestBody", () => {
   });
 
   it("sends earlier answers back exactly as the server signed them, then the new question", () => {
+    // The source links stay in the browser: the server never needs them back (ADR 0016).
     const entries: ChatEntry[] = [
       { role: "user", content: "Where does Mirel work?" },
-      { role: "assistant", answer },
+      {
+        role: "assistant",
+        answer,
+        sources: [
+          { label: "JWP Connatix · Senior Frontend Engineer", href: "/#experience-jwp-connatix" },
+        ],
+      },
     ];
     expect(chatRequestBody(entries, "Since when?")).toEqual({
       messages: [
@@ -54,12 +61,53 @@ describe("chatRequestBody", () => {
 
 describe("readChatReply", () => {
   it("keeps a signed answer whole, with every field the server will check", () => {
-    expect(readChatReply(200, { answer })).toEqual({ ok: true, answer });
+    expect(readChatReply(200, { answer })).toEqual({ ok: true, answer, sources: [] });
   });
 
   it("keeps a field it does not know, so a new signed field still comes back to the server", () => {
-    const withExtra = { ...answer, sources: ["jwp-connatix"] };
-    expect(readChatReply(200, { answer: withExtra })).toEqual({ ok: true, answer: withExtra });
+    const withExtra = { ...answer, issuer: "chat" };
+    expect(readChatReply(200, { answer: withExtra })).toEqual({
+      ok: true,
+      answer: withExtra,
+      sources: [],
+    });
+  });
+
+  it("reads the source links that come next to the answer (ADR 0016)", () => {
+    const sources = [
+      { label: "JWP Connatix · Senior Frontend Engineer", href: "/#experience-jwp-connatix" },
+      { label: "Angular", href: "/?skill=angular#skills" },
+    ];
+    expect(readChatReply(200, { answer, sources })).toEqual({ ok: true, answer, sources });
+  });
+
+  // The links come from our server, but the browser checks their shape anyway: a link is clicked, so it may only go
+  // to a place on this page.
+  it.each([
+    ["another site", "https://example.com/#experience-sware"],
+    ["a script", "javascript:alert(1)"],
+    ["a protocol-relative URL", "//example.com/#skills"],
+    ["a path elsewhere on the site", "/job-match#skills"],
+    ["a query other than a skill", "/?q=x#skills"],
+  ])("leaves out a link to %s, and keeps the answer", (_case, href) => {
+    expect(readChatReply(200, { answer, sources: [{ label: "Angular", href }] })).toEqual({
+      ok: true,
+      answer,
+      sources: [],
+    });
+  });
+
+  it("leaves out a link without a label, and an unexpected sources field", () => {
+    expect(readChatReply(200, { answer, sources: [{ label: "", href: "/#skills" }] })).toEqual({
+      ok: true,
+      answer,
+      sources: [],
+    });
+    expect(readChatReply(200, { answer, sources: "Angular" })).toEqual({
+      ok: true,
+      answer,
+      sources: [],
+    });
   });
 
   it.each([
@@ -138,7 +186,7 @@ describe("isConversationFull", () => {
   const exchange = (count: number): ChatEntry[] =>
     Array.from({ length: count }, (): ChatEntry[] => [
       { role: "user", content: "Question?" },
-      { role: "assistant", answer },
+      { role: "assistant", answer, sources: [] },
     ]).flat();
 
   it("leaves room for a question while the history plus it fits the server's cap", () => {

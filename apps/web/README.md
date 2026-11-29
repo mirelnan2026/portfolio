@@ -18,7 +18,8 @@ src/
 │  └─ components/          the sections; Server Components unless they need the browser
 ├─ features/chat/          the chat: request.ts parses and verifies the request before the model,
 │                          turn.ts runs the tool-use loop (timeout, step limit, cancellation, generic errors),
-│                          handler.ts turns one request into a signed answer (tested with a fake client);
+│                          handler.ts turns one request into a signed answer and its source links
+│                          (ADR 0016; tested with a fake client), source-links.ts labels and links each chip;
 │                          messages.ts holds the error lines both sides know, client.ts the browser's pure logic
 │                          (request body, reading a reply, limits, the elapsed time), suggestions.ts the
 │                          "Try asking" questions (each an evaluation case), components/chat-panel.tsx the panel

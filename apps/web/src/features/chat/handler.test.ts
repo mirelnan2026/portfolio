@@ -1,5 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import type { CvRepositories } from "@mirelnan/ai";
+import type { CvRepositories, SourceCatalog } from "@mirelnan/ai";
 import { describe, expect, it, vi } from "vitest";
 import { signAssistantTurn, verifyAssistantTurn } from "../../server/chat-turn-signature";
 import { type ChatHandlerDeps, chatModel, handleChatRequest } from "./handler";
@@ -10,6 +10,7 @@ const now = new Date("2026-11-26T10:05:00.000Z");
 const newId = "3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
 const existingId = "7a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d";
 const repos = {} as CvRepositories;
+const emptyCatalog: SourceCatalog = { experiences: [], skills: [], caseStudies: [] };
 
 interface RecordedCall {
   model: string;
@@ -46,6 +47,7 @@ function deps(client: Anthropic, overrides: Partial<ChatHandlerDeps> = {}): Chat
     now: () => now,
     newConversationId: () => newId,
     reportError: () => undefined,
+    sourceCatalog: () => Promise.resolve(emptyCatalog),
     ...overrides,
   };
 }
@@ -196,6 +198,7 @@ describe("handleChatRequest, an answer", () => {
       ok: true,
       steps: 2,
       tools: ["get_workflow"],
+      sources: [],
       durationMs: 0,
     });
     expect(line).not.toContain("private question");
@@ -247,6 +250,84 @@ describe("handleChatRequest, an answer", () => {
     };
     expect(answer.issuedAt).toBe(ready.toISOString());
     expect(Date.parse(answer.expiresAt) - Date.parse(answer.issuedAt)).toBe(15 * 60 * 1000);
+  });
+});
+
+describe("handleChatRequest, source links (ADR 0016)", () => {
+  const catalog: SourceCatalog = {
+    experiences: [{ slug: "sware", company: "Sware", role: "Frontend Engineer (Angular)" }],
+    skills: [{ slug: "angular", name: "Angular" }],
+    caseStudies: [],
+  };
+  const experienceRepos = {
+    experiences: {
+      list: () =>
+        Promise.resolve([
+          {
+            slug: "sware",
+            company: "Sware",
+            role: "Frontend Engineer (Angular)",
+            period: { start: "2020-06", end: "2023-02" },
+          },
+        ]),
+    },
+  } as unknown as CvRepositories;
+
+  it("sends the links of the records the answer names next to the answer, outside the signed turn", async () => {
+    const client = fakeModelWithTools(["list_experiences"], "Mirel worked at Sware.");
+    const response = await handleChatRequest(
+      post({ messages: [user("Where did Mirel work?")] }),
+      deps(client, { repos: experienceRepos, sourceCatalog: () => Promise.resolve(catalog) }),
+    );
+    const body = (await response.json()) as { answer: Record<string, unknown>; sources: unknown };
+    expect(body.sources).toEqual([
+      { label: "Sware · Frontend Engineer (Angular)", href: "/#experience-sware" },
+    ]);
+    // The chips never go back to the model, so they are not part of what the server checks on the next turn.
+    expect(body.answer).not.toHaveProperty("sources");
+    expect(
+      verifyAssistantTurn(body.answer, { conversationId: newId, position: 1 }, key, now),
+    ).toEqual({ valid: true });
+  });
+
+  it("sends no links for an answer that names nothing the tools returned", async () => {
+    const client = fakeModelWithTools(["list_experiences"], "Mirel worked in frontend roles.");
+    const response = await handleChatRequest(
+      post({ messages: [user("Where did Mirel work?")] }),
+      deps(client, { repos: experienceRepos, sourceCatalog: () => Promise.resolve(catalog) }),
+    );
+    expect(await response.json()).toMatchObject({ sources: [] });
+  });
+
+  it("still answers when the names cannot be loaded, without links, and reports the failure", async () => {
+    const failure = new Error("connection reset");
+    const reportError = vi.fn();
+    const client = fakeModelWithTools(["list_experiences"], "Mirel worked at Sware.");
+    const response = await handleChatRequest(
+      post({ messages: [user("Where did Mirel work?")] }),
+      deps(client, {
+        repos: experienceRepos,
+        sourceCatalog: () => Promise.reject(failure),
+        reportError,
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      answer: { content: "Mirel worked at Sware." },
+      sources: [],
+    });
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(failure);
+  });
+
+  it("does not load the names for an answer written without tools", async () => {
+    const sourceCatalog = vi.fn(() => Promise.resolve(catalog));
+    const { client } = fakeModel("Hello.");
+    const response = await handleChatRequest(
+      post({ messages: [user("Hi")] }),
+      deps(client, { sourceCatalog }),
+    );
+    expect(await response.json()).toMatchObject({ sources: [] });
+    expect(sourceCatalog).not.toHaveBeenCalled();
   });
 });
 

@@ -7,7 +7,7 @@ export const maxQuestionLength = chatLimits.maxUserMessageLength;
 
 /**
  * A signed answer. The browser reads only `content`; every other field goes back to the server untouched, so the
- * schema is loose: a field added later (the source chips) survives the round trip without a client change.
+ * schema is loose: a field added later survives the round trip without a client change.
  */
 const signedAnswerSchema = z.looseObject({
   role: z.literal("assistant"),
@@ -15,15 +15,27 @@ const signedAnswerSchema = z.looseObject({
 });
 export type SignedAnswer = z.infer<typeof signedAnswerSchema>;
 
+/**
+ * A source chip as the server sends it, next to the answer (ADR 0016). The link may only lead to a place on the home
+ * page: a fragment, with a skill selection at most. Anything else is dropped, even though only our server sends them.
+ */
+const sourceLinkSchema = z.strictObject({
+  label: z.string().min(1).max(200),
+  href: z.string().regex(/^\/(?:\?skill=[a-z0-9-]+)?#[a-z0-9-]+$/),
+});
+export type SourceLink = z.infer<typeof sourceLinkSchema>;
+
 export type ChatEntry =
-  { role: "user"; content: string } | { role: "assistant"; answer: SignedAnswer };
+  | { role: "user"; content: string }
+  | { role: "assistant"; answer: SignedAnswer; sources: SourceLink[] };
 
 export type ChatReply =
-  { ok: true; answer: SignedAnswer } | { ok: false; message: string; restart: boolean };
+  | { ok: true; answer: SignedAnswer; sources: SourceLink[] }
+  | { ok: false; message: string; restart: boolean };
 
 /** Longer than any line the route sends: anything longer did not come from us, so it is not shown. */
 const maxErrorLength = 300;
-const answerBodySchema = z.object({ answer: signedAnswerSchema });
+const answerBodySchema = z.object({ answer: signedAnswerSchema, sources: z.unknown().optional() });
 const errorBodySchema = z.object({ error: z.string().min(1).max(maxErrorLength) });
 
 const unavailable: ChatReply = { ok: false, message: chatErrors.unavailable, restart: false };
@@ -40,11 +52,24 @@ export function chatRequestBody(entries: readonly ChatEntry[], question: string)
   };
 }
 
-/** What the visitor sees for a response: the answer, the route's own generic line, or a fallback. */
+/** The links that have the expected shape; a link that does not is left out, never the answer. */
+function linksOf(sources: unknown): SourceLink[] {
+  if (!Array.isArray(sources)) {
+    return [];
+  }
+  return sources.flatMap((source) => {
+    const parsed = sourceLinkSchema.safeParse(source);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
+/** What the visitor sees for a response: the answer with its links, the route's own generic line, or a fallback. */
 export function readChatReply(status: number, body: unknown): ChatReply {
   if (status === 200) {
     const parsed = answerBodySchema.safeParse(body);
-    return parsed.success ? { ok: true, answer: parsed.data.answer } : unavailable;
+    return parsed.success
+      ? { ok: true, answer: parsed.data.answer, sources: linksOf(parsed.data.sources) }
+      : unavailable;
   }
   const parsed = errorBodySchema.safeParse(body);
   if (!parsed.success) {

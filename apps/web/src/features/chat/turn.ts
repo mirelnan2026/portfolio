@@ -1,4 +1,4 @@
-import type { ChatConversation, CvRepositories } from "@mirelnan/ai";
+import type { ChatConversation, CvRepositories, ToolOutput } from "@mirelnan/ai";
 import { buildSystemPrompt, cvToolDefinitions, runCvTool, withoutSourcesTags } from "@mirelnan/ai";
 import type Anthropic from "@anthropic-ai/sdk";
 
@@ -23,9 +23,13 @@ export const chatRequestSettings = {
 
 const unavailable = "The assistant is unavailable right now. Please try again.";
 
-/** The turn's outcome, with the tools it called (each once, in order) and the requests it made, for the log. */
+/**
+ * The turn's outcome: the tools it called (each once, in order) and the requests it made, for the log, and what every
+ * successful call returned, in order, for the source chips (ADR 0016).
+ */
 export type TurnResult = ({ ok: true; answer: string } | { ok: false; error: string }) & {
   tools: string[];
+  outputs: ToolOutput[];
   steps: number;
 };
 
@@ -49,12 +53,14 @@ function textOf(content: Anthropic.ContentBlock[]): string {
 /** Asks the model, runs the tools it requests, and repeats until it writes its answer or the turn must stop. */
 export async function runChatTurn(input: TurnInput): Promise<TurnResult> {
   const tools: string[] = [];
+  const outputs: ToolOutput[] = [];
   let steps = 0;
   const done = (
     result: { ok: true; answer: string } | { ok: false; error: string },
   ): TurnResult => ({
     ...result,
     tools,
+    outputs,
     steps,
   });
 
@@ -105,8 +111,9 @@ export async function runChatTurn(input: TurnInput): Promise<TurnResult> {
       for (const use of uses) {
         const result = await runCvTool(use.name, use.input, input.repos, input.now);
         // Only a tool that returned data is evidence; an invented name or invalid input is not (ADR 0012).
-        if (result.ok && !tools.includes(use.name)) {
-          tools.push(use.name);
+        if (result.ok) {
+          outputs.push({ name: use.name, data: result.data });
+          if (!tools.includes(use.name)) tools.push(use.name);
         }
         results.push({
           type: "tool_result",
