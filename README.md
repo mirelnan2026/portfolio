@@ -149,8 +149,9 @@ one starts. These are the decisions behind its answers.
 - A case that depends on the CV's data states the fact it relies on. The runner checks the fact in the database
   before asking the model. If the fact has changed, the case is reported as `STALE` and must be updated.
 - Baseline: Haiku 5.5 passes 179 of 180 runs on all 36 cases (five repetitions, about thirteen cents; 2026-11-29,
-  with the stricter graders). The one failure is open: the Kubernetes question twice in 15 answered correctly but
-  without "not in the CV" as its first sentence. The run before passed 180 of 180. An earlier baseline
+  with the stricter graders). The one failure, the Kubernetes question answered correctly but without "not in the
+  CV" as its first sentence, was variation: 20 more runs of it passed 20 of 20, with and without the change. The run
+  before passed 180 of 180. An earlier baseline
   passed 115 of 115 on the first 23 cases; the first full run
   with the four multi-part cases passed 108 of 115. The failures were fixed by rules, and two false positives of the
   grader were corrected with tests: a fifth tool round needed a higher step limit, years written as "about 10 years"

@@ -133,8 +133,8 @@ or removed with `db:seed`), the case is reported as `STALE` and the model is not
 not the model blamed.
 
 **Baseline and model.** Haiku 5.5 is the default for the chat: 179 of 180 on all 36 cases in a 5-repeat run
-(2026-11-29, with the graders that fail copied tool output; `partial-unknown` left out the formula in 2 of 15
-answers, an open item). The run before, on 2026-11-28, passed 180 of 180.
+(2026-11-29, with the graders that fail copied tool output; `partial-unknown` left out the formula once, then
+passed 20 of 20 on this change and 20 of 20 without it: variation). The run before, on 2026-11-28, passed 180 of 180.
 Sonnet 5.5 was compared on the same cases and cost about 20 times more; it is kept for comparisons only. Results are
 written to `evals/results/` (ignored by git). Repeat the run after a change to the prompt, the tools, the cases or the
 data, and periodically to catch changes made by the provider.
