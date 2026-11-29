@@ -20,7 +20,9 @@ src/
 │                          turn.ts runs the tool-use loop (timeout, step limit, cancellation, generic errors),
 │                          handler.ts turns one request into a signed answer (tested with a fake client);
 │                          messages.ts holds the error lines both sides know, client.ts the browser's pure logic
-│                          (request body, reading a reply, limits), components/chat-panel.tsx the panel
+│                          (request body, reading a reply, limits, the elapsed time), suggestions.ts the
+│                          "Try asking" questions (each an evaluation case), components/chat-panel.tsx the panel
+│                          and components/elapsed-time.tsx the seconds shown while it thinks
 ├─ components/layout/      header, section navigation, theme toggle, skip link, footer
 ├─ components/ui/          shadcn/ui components on Base UI, with our accessibility fixes
 ├─ lib/                    security headers, deployment flags, the canonical origin, the 429 and 503 responses
