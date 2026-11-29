@@ -22,7 +22,8 @@ src/
 │                          (ADR 0016; tested with a fake client), source-links.ts labels and links each chip;
 │                          messages.ts holds the error lines both sides know, client.ts the browser's pure logic
 │                          (request body, reading a reply, limits, the elapsed time), suggestions.ts the
-│                          "Try asking" questions (each an evaluation case), components/chat-panel.tsx the panel
+│                          "Try asking" questions (each an evaluation case), components/chat-panel.tsx the panel,
+│                          components/source-chips.tsx the links under an answer
 │                          and components/elapsed-time.tsx the seconds shown while it thinks
 ├─ components/layout/      header, section navigation, theme toggle, skip link, footer
 ├─ components/ui/          shadcn/ui components on Base UI, with our accessibility fixes

@@ -17,25 +17,54 @@ import {
   isConversationFull,
   maxQuestionLength,
   readChatReply,
+  targetIdOf,
   type ChatEntry,
   type ChatReply,
+  type SourceLink,
 } from "../client";
 import { chatErrors } from "../messages";
 import { chatSuggestions } from "../suggestions";
 import { ElapsedTime } from "./elapsed-time";
+import { SourceChips } from "./source-chips";
 
 const description = "Answers come only from Mirel's CV.";
+
+/**
+ * Moves focus to the place a followed chip leads to, opened if it sits in a closed disclosure and made focusable if it
+ * is not (a section or a role is not), so the next Tab continues from there rather than from the header. The dialog's
+ * own return focus cannot do it: given an element that is not tabbable, it focuses the first link inside it instead.
+ */
+function focusTarget(id: string) {
+  const target = document.getElementById(id);
+  if (target === null) {
+    return;
+  }
+  // A role that ended long ago sits in the closed "Earlier experience" disclosure. Chromium opens it for a fragment
+  // link on its own; other browsers do not, and a closed disclosure's content cannot take focus.
+  for (let parent = target.parentElement; parent !== null; parent = parent.parentElement) {
+    if (parent instanceof HTMLDetailsElement) {
+      parent.open = true;
+    }
+  }
+  if (!target.hasAttribute("tabindex")) {
+    target.setAttribute("tabindex", "-1");
+  }
+  target.focus();
+}
 
 /**
  * "Ask about me": a side sheet (460px, full screen on phones) holding the conversation. The state lives here, outside
  * the sheet's content, so closing and reopening keeps it. Answers are rendered as text, never as HTML.
  */
 export function ChatPanel() {
+  const [open, setOpen] = useState(false);
   const [entries, setEntries] = useState<ChatEntry[]>([]);
   const [question, setQuestion] = useState("");
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const [error, setError] = useState<{ message: string; restart: boolean } | null>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
+  /** The element a followed chip leads to, read once when the panel has closed. */
+  const followedRef = useRef<string | null>(null);
   const fieldId = useId();
   const suggestionsId = useId();
 
@@ -84,6 +113,35 @@ export function ChatPanel() {
     fieldRef.current?.focus();
   }
 
+  /** A chip followed in this tab closes the panel (on a phone it covers the page), keeping the conversation. */
+  function follow(link: SourceLink) {
+    followedRef.current = targetIdOf(link);
+    setOpen(false);
+  }
+
+  /**
+   * After a followed chip, focus is moved by `onOpenChangeComplete`; otherwise it goes back to the trigger (WCAG
+   * 2.4.3). The dialog asks again when its popup unmounts, after the animation, so the ref is cleared only when the
+   * panel opens again: cleared earlier, the second answer would send focus back to the trigger.
+   */
+  function finalFocus(): boolean {
+    return followedRef.current === null;
+  }
+
+  function onOpenChange(isOpen: boolean) {
+    if (isOpen) {
+      followedRef.current = null;
+    }
+    setOpen(isOpen);
+  }
+
+  /** Once the closing animation is over, the page is where the chip led: focus goes there. */
+  function onOpenChangeComplete(isOpen: boolean) {
+    if (!isOpen && followedRef.current !== null) {
+      focusTarget(followedRef.current);
+    }
+  }
+
   function startOver() {
     setEntries([]);
     setError(null);
@@ -99,11 +157,12 @@ export function ChatPanel() {
   }
 
   return (
-    <Sheet>
+    <Sheet open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
       <SheetTrigger render={<Button variant="outline" size="sm" />}>Ask about me</SheetTrigger>
       <SheetContent
         side="right"
         initialFocus={fieldRef}
+        finalFocus={finalFocus}
         className="gap-0 pb-[env(safe-area-inset-bottom)] data-[side=right]:h-dvh data-[side=right]:w-full data-[side=right]:sm:max-w-115"
       >
         <SheetHeader className="border-b pr-14">
@@ -118,19 +177,25 @@ export function ChatPanel() {
             {description}
           </p>
           <ol className="flex flex-col gap-4 text-base">
-            {entries.map((entry, index) => (
-              <li
-                key={index}
-                className={
-                  entry.role === "user"
-                    ? "max-w-[85%] self-end rounded-2xl rounded-br-sm bg-muted px-3.5 py-2.5 whitespace-pre-line"
-                    : "whitespace-pre-line"
-                }
-              >
-                <span className="sr-only">{entry.role === "user" ? "You: " : "Assistant: "}</span>
-                {entry.role === "user" ? entry.content : entry.answer.content}
-              </li>
-            ))}
+            {entries.map((entry, index) =>
+              entry.role === "user" ? (
+                <li
+                  key={index}
+                  className="max-w-[85%] self-end rounded-2xl rounded-br-sm bg-muted px-3.5 py-2.5 whitespace-pre-line"
+                >
+                  <span className="sr-only">You: </span>
+                  {entry.content}
+                </li>
+              ) : (
+                <li key={index} className="flex flex-col gap-2.5">
+                  <p className="whitespace-pre-line">
+                    <span className="sr-only">Assistant: </span>
+                    {entry.answer.content}
+                  </p>
+                  <SourceChips sources={entry.sources} onFollow={follow} />
+                </li>
+              ),
+            )}
             {pendingQuestion !== null && (
               <li className="max-w-[85%] self-end rounded-2xl rounded-br-sm bg-muted px-3.5 py-2.5 whitespace-pre-line">
                 <span className="sr-only">You: </span>
@@ -216,7 +281,7 @@ export function ChatPanel() {
           </div>
           <div className="flex min-h-8 items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">
-              AI answers can be wrong: check the timeline for anything important.
+              AI answers can be wrong: check the linked sources or the timeline.
             </p>
             {entries.length > 0 && (
               <Button type="button" variant="ghost" size="xs" onClick={startOver}>

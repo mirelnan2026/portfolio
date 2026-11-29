@@ -1,6 +1,6 @@
 # 0016. Source chips come from the records a turn returned and its answer names
 
-- Status: Proposed (amended 2026-11-29, before acceptance: the chips are not signed, see Decision)
+- Status: Accepted (2026-11-29; amended before acceptance: the chips are not signed, see Decision)
 - Date: 2026-11-29
 - Relates to: [0012](0012-signed-tools-per-turn.md) (the tools are signed; the chips are not)
 - Replaces: [0015](0015-source-chips-from-native-citations.md) (rejected before it shipped)
@@ -49,7 +49,8 @@ the answer never mentions.
   own screen, as editing the page would. Left out of the signature, they need no new signed field, so no open
   conversation is dropped. The browser still checks each link's shape (a label, and a place on the home page: a
   fragment, with a skill selection at most) and leaves out one that does not fit. It renders them under the answer
-  as a list named "Sources", as in the design, with links in the same tab.
+  as a list named "Sources", as in the design, with links in the same tab. Following one closes the panel and
+  moves focus to the place it leads to.
 - **Chips are a convenience.** When the names cannot be loaded, the answer goes out without chips and the failure goes
   to error monitoring. An answer written without tools loads nothing. The server log line of each turn gains the ids
   (`sources`), never their labels.

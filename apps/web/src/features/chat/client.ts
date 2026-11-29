@@ -25,6 +25,11 @@ const sourceLinkSchema = z.strictObject({
 });
 export type SourceLink = z.infer<typeof sourceLinkSchema>;
 
+/** The id of the element a source link leads to: the part after `#`, which every accepted link has. */
+export function targetIdOf(link: SourceLink): string {
+  return link.href.slice(link.href.indexOf("#") + 1);
+}
+
 export type ChatEntry =
   | { role: "user"; content: string }
   | { role: "assistant"; answer: SignedAnswer; sources: SourceLink[] };
@@ -52,15 +57,22 @@ export function chatRequestBody(entries: readonly ChatEntry[], question: string)
   };
 }
 
-/** The links that have the expected shape; a link that does not is left out, never the answer. */
+/**
+ * The links that have the expected shape, each once: a link that does not fit is left out, never the answer, and a
+ * repeated one would be a second chip with the same key.
+ */
 function linksOf(sources: unknown): SourceLink[] {
   if (!Array.isArray(sources)) {
     return [];
   }
-  return sources.flatMap((source) => {
+  const links = new Map<string, SourceLink>();
+  for (const source of sources) {
     const parsed = sourceLinkSchema.safeParse(source);
-    return parsed.success ? [parsed.data] : [];
-  });
+    if (parsed.success && !links.has(parsed.data.href)) {
+      links.set(parsed.data.href, parsed.data);
+    }
+  }
+  return [...links.values()];
 }
 
 /** What the visitor sees for a response: the answer with its links, the route's own generic line, or a fallback. */

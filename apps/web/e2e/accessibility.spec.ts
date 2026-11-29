@@ -28,7 +28,7 @@ for (const path of pages) {
 }
 
 /**
- * The chat panel's states, each checked by axe: open and empty, with an answer, and with an error. `/api/chat` is
+ * The chat panel's states, each checked by axe: open and empty, with an answer and its sources, and with an error. `/api/chat` is
  * faked (see chat.spec.ts), so the check needs no API key. Needs a build with CHAT_ENABLED=true.
  */
 const chatStates = {
@@ -46,6 +46,14 @@ const chatStates = {
         expiresAt: "2026-11-26T10:15:00.000Z",
         signature: "a".repeat(64),
       },
+      // The answer with its source chips (ADR 0016), so axe checks the list and its links too.
+      sources: [
+        {
+          label: "JWP Connatix · Senior Frontend Engineer (Angular, React)",
+          href: "/#experience-jwp-connatix",
+        },
+        { label: "Angular", href: "/?skill=angular#skills" },
+      ],
     },
   },
   error: { status: 429, json: { error: "Too many requests. Try again later." } },

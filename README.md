@@ -196,7 +196,7 @@ one starts. These are the decisions behind its answers.
   ([ADR 0015](docs/adr/0015-source-chips-from-native-citations.md)). The model cited the right records, but it
   started to quote them: CV lines without a subject, months as "2009-10", once the record's JSON, none of which 360
   answers without citations had. A rule against it reduced it and did not stop it, so the experiment was rejected;
-  chips will come from the records a turn returned and its answer names, with no change to the model
+  chips come from the records a turn returned and its answer names, with no change to the model
   ([ADR 0016](docs/adr/0016-source-chips-from-named-records.md)). The graders kept from it fail every case on each of
   those forms. The same runs showed "feature flags" in the list of confidential topics making the model refuse to tell
   how work shipped behind one, which the CV itself says: the topic is now the flags' names.

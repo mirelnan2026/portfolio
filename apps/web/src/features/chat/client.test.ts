@@ -7,6 +7,7 @@ import {
   isConversationFull,
   maxQuestionLength,
   readChatReply,
+  targetIdOf,
   type ChatEntry,
   type SignedAnswer,
 } from "./client";
@@ -94,6 +95,15 @@ describe("readChatReply", () => {
       ok: true,
       answer,
       sources: [],
+    });
+  });
+
+  it("shows a link once, even if it comes twice: each chip is keyed by its link", () => {
+    const link = { label: "Angular", href: "/?skill=angular#skills" };
+    expect(readChatReply(200, { answer, sources: [link, link] })).toEqual({
+      ok: true,
+      answer,
+      sources: [link],
     });
   });
 
@@ -220,5 +230,15 @@ describe("formatElapsed", () => {
 
   it("shows a negative duration as zero, should the clock step back", () => {
     expect(formatElapsed(-50)).toBe("0.0s");
+  });
+});
+
+describe("targetIdOf", () => {
+  it.each([
+    ["/#experience-jwp-connatix", "experience-jwp-connatix"],
+    ["/?skill=angular#skills", "skills"],
+    ["/#how-i-work", "how-i-work"],
+  ])("finds the element %s leads to", (href, id) => {
+    expect(targetIdOf({ label: "A source", href })).toBe(id);
   });
 });
