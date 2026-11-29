@@ -24,8 +24,11 @@ src/
 ├─ components/layout/      header, section navigation, theme toggle, skip link, footer
 ├─ components/ui/          shadcn/ui components on Base UI, with our accessibility fixes
 ├─ lib/                    security headers, deployment flags, the canonical origin, the 429 and 503 responses
-└─ server/                 env validation, the composition root, the rate limiter and the chat turn
-                           signature (server-only; the signature functions are pure, see ADR 0010)
+├─ server/                 env validation, the composition root, the rate limiter and the chat turn
+│                          signature (server-only; the signature functions are pure, see ADR 0010); error
+│                          reporting to Sentry and its pure event scrubber (ADR 0014)
+└─ instrumentation.ts      starts Sentry once per server instance (Node.js runtime) and reports errors that
+                           escape a route or a render
 e2e/                       Playwright specs: axe on every page and theme and on the chat's states, smoke,
                            headers, SEO, the chat panel against a faked /api/chat
 ```
@@ -64,6 +67,7 @@ rendered as text, never as HTML.
 | `ANTHROPIC_API_KEY`        | `.env.local`, Vercel (Sensitive) | Claude API key for the chat; read on the first chat request, never at build                                                  |
 | `CHAT_SIGNING_KEY`         | `.env.local`, Vercel (Sensitive) | HMAC key for the chat's assistant turns (ADR 0010): 32 random bytes, base64url; a different key per environment              |
 | `CHAT_ENABLED`             | `.env.local`, CI, Vercel Preview | `true` builds the chat panel into the page; inlined at build, so a change needs a new deploy; not on Production until launch |
+| `SENTRY_DSN`               | Vercel (Sensitive), optional     | Sentry's address for server errors (ADR 0014); read when the server starts, never at build; without it reporting is off      |
 
 Copy `.env.example` to `.env.local`; the reader URL comes from `pnpm --filter @mirelnan/db db:reader`.
 
@@ -85,15 +89,15 @@ Adding a shadcn component: `pnpm --filter @mirelnan/web exec shadcn add <name>`,
 
 ## Scripts
 
-| Script           | What it does                                                                                          |
-| ---------------- | ----------------------------------------------------------------------------------------------------- |
-| `pnpm dev`       | `next dev`                                                                                            |
-| `pnpm build`     | `next build` (Turbo runs `typecheck` first); needs `DATABASE_URL`                                     |
-| `pnpm typecheck` | `next typegen && tsc`: route types first, then the compiler                                           |
-| `pnpm lint`      | ESLint with the `next` preset (jsx-a11y strict, layer boundaries)                                     |
-| `pnpm test`      | Vitest: the helpers, the env validation, the rate-limit response, the headers and the colour contrast |
-| `pnpm test:e2e`  | Playwright + axe against the production build (run `pnpm build` first)                                |
-| `pnpm eval`      | the chat's evaluation set against a real model; see [Evaluations](#evaluations)                       |
+| Script           | What it does                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`       | `next dev`                                                                                                                      |
+| `pnpm build`     | `next build` (Turbo runs `typecheck` first); needs `DATABASE_URL`                                                               |
+| `pnpm typecheck` | `next typegen && tsc`: route types first, then the compiler                                                                     |
+| `pnpm lint`      | ESLint with the `next` preset (jsx-a11y strict, layer boundaries)                                                               |
+| `pnpm test`      | Vitest: the helpers, the env validation, the rate-limit response, the headers, the colour contrast and the error-event scrubber |
+| `pnpm test:e2e`  | Playwright + axe against the production build (run `pnpm build` first)                                                          |
+| `pnpm eval`      | the chat's evaluation set against a real model; see [Evaluations](#evaluations)                                                 |
 
 Run them from the root with `pnpm --filter @mirelnan/web <script>`.
 

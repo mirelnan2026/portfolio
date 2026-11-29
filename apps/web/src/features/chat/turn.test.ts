@@ -204,6 +204,37 @@ describe("runChatTurn, edge cases", () => {
     spy.mockRestore();
   });
 
+  it("reports a failed model call to error monitoring, with the error itself", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const failure = new Error("socket hang up");
+    const { client } = fakeModel([failure]);
+    const reportError = vi.fn();
+    await runChatTurn({
+      client,
+      model: "claude-haiku-5-5",
+      messages: question,
+      repos,
+      now: "2026-11",
+      reportError,
+    });
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(failure);
+    vi.mocked(console.error).mockRestore();
+  });
+
+  it("reports nothing for an answer the model gave, even a refusal: those are not errors", async () => {
+    const { client } = fakeModel([reply([text("I can't help with that.")], "refusal")]);
+    const reportError = vi.fn();
+    await runChatTurn({
+      client,
+      model: "claude-haiku-5-5",
+      messages: question,
+      repos,
+      now: "2026-11",
+      reportError,
+    });
+    expect(reportError).not.toHaveBeenCalled();
+  });
+
   it("sets a timeout on every model call, so a hung request cannot hold the server", async () => {
     const { client, options } = fakeModel([reply([text("Hi.")])]);
     await run(client);
@@ -277,6 +308,28 @@ describe("runChatTurn, a visitor who leaves", () => {
     });
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
+  });
+
+  it("does not report a request the visitor cancelled to error monitoring", async () => {
+    const controller = new AbortController();
+    const { client } = fakeModel([new Error("Request was aborted.")]);
+    const rejected = client.messages.create.bind(client.messages);
+    vi.spyOn(client.messages, "create").mockImplementation((...args) => {
+      controller.abort();
+      return rejected(...args);
+    });
+    const reportError = vi.fn();
+
+    await runChatTurn({
+      client,
+      model: "claude-haiku-5-5",
+      messages: question,
+      repos,
+      now: "2026-11",
+      signal: controller.signal,
+      reportError,
+    });
+    expect(reportError).not.toHaveBeenCalled();
   });
 });
 

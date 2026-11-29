@@ -25,10 +25,20 @@ const chatSigningEnvSchema = z.object({
     .refine((key) => key.length >= signatureKeyMinBytes),
 });
 
+const errorReportingEnvSchema = z.object({
+  // Optional: without it error reporting is off (CI, builds, local runs). "" counts as missing, as .env.example has it.
+  SENTRY_DSN: z
+    .literal("")
+    .or(z.url({ protocol: /^https$/ }))
+    .optional()
+    .transform((value) => (value === "" ? undefined : value)),
+});
+
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 export type RateLimitEnv = z.infer<typeof rateLimitEnvSchema>;
 export type AnthropicEnv = z.infer<typeof anthropicEnvSchema>;
 export type ChatSigningEnv = z.infer<typeof chatSigningEnvSchema>;
+export type ErrorReportingEnv = z.infer<typeof errorReportingEnvSchema>;
 
 /**
  * Validates one group of variables. The error names the variables and where to set them, never their
@@ -67,4 +77,9 @@ export function readAnthropicEnv(env: Record<string, string | undefined>): Anthr
 /** The key that signs the chat's assistant turns: read on the first request, never at build. */
 export function readChatSigningEnv(env: Record<string, string | undefined>): ChatSigningEnv {
   return readEnv(chatSigningEnvSchema, env);
+}
+
+/** Sentry's address: read when the server starts. Optional, and not a secret: it can only send events. */
+export function readErrorReportingEnv(env: Record<string, string | undefined>): ErrorReportingEnv {
+  return readEnv(errorReportingEnvSchema, env);
 }

@@ -19,6 +19,8 @@ export interface ChatHandlerDeps {
   key: Buffer;
   now: () => Date;
   newConversationId: () => string;
+  /** Error monitoring (ADR 0014), injected like the clock: the handler does not know Sentry. */
+  reportError: (error: unknown) => void;
 }
 
 /** One chat question over HTTP: the history is verified, the model answers, and the answer comes back signed. */
@@ -39,6 +41,7 @@ export async function handleChatRequest(
     repos: deps.repos,
     now: toYearMonth(started),
     signal: request.signal,
+    reportError: deps.reportError,
   });
   const finished = deps.now();
   // What the loop did, for the server log: tools, request count and time, never the question, the answer or the IP.

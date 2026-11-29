@@ -39,7 +39,15 @@ function fakeModel(answer: string | Error) {
 }
 
 function deps(client: Anthropic, overrides: Partial<ChatHandlerDeps> = {}): ChatHandlerDeps {
-  return { client, repos, key, now: () => now, newConversationId: () => newId, ...overrides };
+  return {
+    client,
+    repos,
+    key,
+    now: () => now,
+    newConversationId: () => newId,
+    reportError: () => undefined,
+    ...overrides,
+  };
 }
 
 const user = (content: string) => ({ role: "user", content });
@@ -290,5 +298,14 @@ describe("handleChatRequest, a refused request", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     const json = (await response.json()) as Record<string, unknown>;
     expect(json).toEqual({ error: "The assistant is unavailable right now. Please try again." });
+  });
+
+  it("hands the model's failure to error monitoring", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const failure = new Error("Request timed out.");
+    const { client } = fakeModel(failure);
+    const reportError = vi.fn();
+    await handleChatRequest(post({ messages: [user("Hi")] }), deps(client, { reportError }));
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(failure);
   });
 });

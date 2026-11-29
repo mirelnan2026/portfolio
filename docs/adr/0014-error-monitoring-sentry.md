@@ -1,6 +1,6 @@
 # 0014. Server errors are reported to Sentry, with no visitor data
 
-- Status: Accepted
+- Status: Accepted, amended 2026-11-28 (see [Amendment](#amendment-2026-11-28-the-v11-sdk))
 - Date: 2026-11-28
 
 ## Context
@@ -64,3 +64,22 @@ The site has rules that any monitoring tool must respect: no tracking and no thi
   so code review checks every call site.
 - (−) Client-side errors are not monitored.
 - (−) One more dependency that releases often, pinned exact and subject to the 7-day release age.
+
+## Amendment (2026-11-28): the v11 SDK
+
+The decision stands; the implementation found that three of its mechanisms are named or shaped differently in
+`@sentry/nextjs` 11.
+
+- **`sendDefaultPii` no longer exists.** v11 replaces it with `dataCollection`, whose categories are all **on** by
+  default: user info, cookies, headers, request bodies, query strings, AI inputs and outputs, MCP inputs and outputs,
+  database query data, and the values of local variables in stack frames. The last one would carry the visitor's
+  question when the chat loop throws. Every category is set off explicitly, and a test asserts the whole object, so a
+  category added by a later SDK version is a decision, not a silent default.
+- **Tracing is off by leaving `tracesSampleRate` unset**, not by setting it to `0`: with no sample rate or sampler
+  the SDK sends no transactions. A test asserts both options are absent.
+- **The chat reports the error alone, tagged `feature: chat`.** The `chat_turn` fields stay in the server log;
+  Sentry's event carries the exception and its stack, which is what groups an issue. Handled errors are sent with
+  `captureException` followed by `waitUntil(flush)`, because Vercel may freeze the function after the response
+  (`onRequestError` flushes on its own).
+- The `beforeSend` scrubber keeps an allowlist: of the request, only the method and the URL without its query; the
+  user, breadcrumbs (which repeat `console.error`) and extra data are removed.

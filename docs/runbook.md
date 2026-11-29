@@ -17,7 +17,7 @@ Every service the site depends on. Secrets are never written here, only the name
 | Anthropic                    | Claude API: the chat                         | API key → `apps/web/.env.local` and Vercel (`ANTHROPIC_API_KEY`); spend limit set in the console                            |
 | Registrar                    | the domain `mirelnan.dev` and its DNS        | none                                                                                                                        |
 | Google Search Console / Bing | indexing (Bing imported from Search Console) | none; verified by a DNS `TXT` record that must stay                                                                         |
-| Sentry (planned, ADR 0014)   | server error alerts (EU region, free plan)   | project DSN → Vercel (`SENTRY_DSN`, Production and Preview); not needed locally or in CI                                    |
+| Sentry (ADR 0014)            | server error alerts (EU region, free plan)   | project DSN → Vercel (`SENTRY_DSN`, Production and Preview); optional locally, never in CI                                  |
 
 Vercel variables are **Sensitive**, for Production **and** Preview. No store is connected through a Vercel
 integration: each variable is set by hand.
@@ -150,6 +150,35 @@ The "Ask about me" panel is built only when `CHAT_ENABLED` is exactly `true`.
   production sees it before launch.
 - **Check that the chat is really out:** after that `false` build, `grep -rl "Your question" apps/web/.next/static`
   finds nothing. The HTML hiding the button is not enough: the panel's JavaScript must not be in the page either.
+
+## Error monitoring (Sentry)
+
+Server errors only, no visitor data ([ADR 0014](adr/0014-error-monitoring-sentry.md)). One organization in the EU
+region on the free Developer plan, **no payment method** (past the monthly quota events are dropped, never billed),
+one project `portfolio-web`. Events are told apart by `environment`: `production`, `preview` (both from
+`VERCEL_ENV`) and `development` (a local run with the DSN set).
+
+**Account settings** (once): 2FA on; Security & Privacy → Data Scrubber, default scrubbers and "Prevent Storing of IP
+Addresses" on, extra sensitive fields `messages`, `content`, `question`, `answer`; Generative AI features (Seer) off,
+no integrations, no repositories, no auth tokens; Spike Protection on. Never buy a plan: a new organization starts a
+Business trial that ends by itself.
+
+**Alert:** one rule, "a new issue is created" (plus "resolved → unresolved"), email to the owner. Once `production`
+appears under Environments (after its first event), restrict the rule's environment filter to it.
+
+**Setting the DSN:** Project → Client Keys (DSN); the host must contain `.de.` (EU). On Vercel, add `SENTRY_DSN`
+(**Sensitive**) for Production and Preview, then redeploy: it is read when a server instance starts. Locally it is
+optional: set it in `apps/web/.env.local` only to test a real event, and remove it afterwards.
+
+**Checking a change that touches reporting:** with the DSN in `.env.local` and a deliberately invalid
+`ANTHROPIC_API_KEY`, `pnpm --filter @mirelnan/web build && pnpm --filter @mirelnan/web start`, ask one question in the
+chat, then open the issue in Sentry: it shows the exception, `feature: chat` and `environment: development`, and
+nowhere the question, an IP address, headers or cookies. `grep -rli sentry apps/web/.next/static` finds nothing.
+
+**Rotating the DSN** (if it is abused): Client Keys → create a new key, replace `SENTRY_DSN` on Vercel, redeploy
+production, then disable the old key.
+
+**Turning it off:** remove `SENTRY_DSN` from Vercel and redeploy; the app runs unchanged without it.
 
 ## Rolling back
 
