@@ -274,6 +274,21 @@ checks accessibility.
   they came (`features/chat/client.ts`: a loose schema, so a new signed field survives the round trip), renders
   answers as React text, and uses `role="log"` for the conversation, an always-present `role="status"` for
   "Thinking…" and `role="alert"` for errors; the error lines both sides know are in `features/chat/messages.ts`.
+  While it waits, `components/elapsed-time.tsx` shows the seconds next to "Thinking…" ("1.2s", `formatElapsed`,
+  rounded down, every 100 ms from `performance.now()`), mounted per question so it starts at zero, `aria-hidden` and
+  **outside** the status region (inside it, every tick would be read aloud). Layout follows the design canvas: header
+  and form separated by borders, the visitor's questions as right-aligned bubbles, Send as a 44px arrow icon button
+  named by `aria-label`, a one-line caution under the field next to "New conversation". The seconds sit at the right end of the "Thinking…" row. Below `sm` (the full-screen phone
+  sheet) the header keeps only the title (`SheetDescription` is `hidden sm:block`, still the dialog's accessible
+  description; an `aria-hidden` copy opens the conversation), the "Try asking" label is `sr-only` (the group keeps its
+  name) and the field is one line (`h-11`, as tall as Send; `sm:h-auto` gives two rows on wider screens), so the
+  placeholder stays short enough for one line at 320px ("Ask about Mirel's work"). "Try asking" (a
+  `role="group"` named by its visible mono label) lists `features/chat/suggestions.ts`; each suggestion is an
+  evaluation case word for word (`suggestions.test.ts`), so a suggestion needs its case first; a suggestion leaves
+  the typed text alone, and the group is shown only while the conversation is empty (gone as soon as a question is
+  sent, typed or suggested; back after "New conversation" or a reload). The
+  panel's text must not mention sources until the chips exist. A 320px e2e test checks that nothing scrolls
+  sideways (Pixel 7 is wider than that).
   Its e2e tests (`e2e/chat.spec.ts`) fake `/api/chat` with `page.route`: CI needs no API key. Source chips come in a
   later pull request with their own ADR.
 - Use Base UI primitives (via shadcn/ui, base `base`, style `base-nova`) for dialogs, menus, tabs; don't hand-roll

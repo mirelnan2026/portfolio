@@ -132,6 +132,170 @@ test("says it is thinking while the answer is on its way, and lets the visitor s
   await expect(dialog.getByRole("button", { name: "Send" })).toBeEnabled();
 });
 
+test("counts the seconds while it thinks, and removes the count with the answer", async ({
+  page,
+}) => {
+  let release: () => void = () => undefined;
+  const answered = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/chat", async (route) => {
+    await answered;
+    await route.fulfill({ status: 200, json: { answer: firstAnswer } });
+  });
+  const dialog = await openChat(page);
+  const elapsed = dialog.getByText(/^\d+\.\ds$/);
+
+  await ask(page, "Where does Mirel work?");
+  await expect(elapsed).toBeVisible();
+  // It counts: a second later it no longer reads 0.x s.
+  await expect(elapsed).toHaveText(/^[1-9]\d*\.\ds$/, { timeout: 3_000 });
+  // Seen, not heard: a screen reader hears "Thinking…" once, not a number every tenth of a second.
+  await expect(elapsed).toHaveAttribute("aria-hidden", "true");
+  await expect(dialog.getByRole("status")).toHaveText(/^thinking…$/i);
+
+  release();
+  await expect(dialog.getByRole("log", { name: "Conversation" })).toContainText(
+    firstAnswer.content,
+  );
+  await expect(elapsed).toHaveCount(0);
+});
+
+test("starts the count from zero for the next question", async ({ page }) => {
+  let release: () => void = () => undefined;
+  await page.route("**/api/chat", async (route) => {
+    await new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await route.fulfill({ status: 200, json: { answer: firstAnswer } });
+  });
+  const dialog = await openChat(page);
+  const elapsed = dialog.getByText(/^\d+\.\ds$/);
+
+  await ask(page, "Where does Mirel work?");
+  await expect(elapsed).toHaveText(/^[1-9]\d*\.\ds$/, { timeout: 3_000 });
+  release();
+  await expect(elapsed).toHaveCount(0);
+
+  await ask(page, "And before that?");
+  await expect(elapsed).toHaveText(/^0\.\ds$/);
+  release();
+});
+
+test("offers questions to try, and sends the one pressed", async ({ page }) => {
+  const sent = await fakeChat(page, () => ({ status: 200, json: { answer: firstAnswer } }));
+  const dialog = await openChat(page);
+  const suggestions = dialog.getByRole("group", { name: "Try asking" });
+
+  await expect(suggestions.getByRole("button")).toHaveText([
+    "How do you work with AI tools?",
+    "How long have you worked with Angular?",
+  ]);
+  await suggestions.getByRole("button", { name: "How do you work with AI tools?" }).click();
+
+  const log = dialog.getByRole("log", { name: "Conversation" });
+  await expect(log).toContainText("How do you work with AI tools?");
+  await expect(log).toContainText(firstAnswer.content);
+  expect(sent.at(-1)?.messages.at(-1)).toEqual({
+    role: "user",
+    content: "How do you work with AI tools?",
+  });
+});
+
+test("keeps what the visitor is typing when a suggestion is sent", async ({ page }) => {
+  await fakeChat(page, () => ({ status: 200, json: { answer: firstAnswer } }));
+  const dialog = await openChat(page);
+  const field = dialog.getByRole("textbox", { name: "Your question" });
+
+  await field.fill("Which frameworks");
+  await dialog
+    .getByRole("group", { name: "Try asking" })
+    .getByRole("button", { name: "How long have you worked with Angular?" })
+    .click();
+
+  await expect(dialog.getByRole("log", { name: "Conversation" })).toContainText(
+    firstAnswer.content,
+  );
+  await expect(field).toHaveValue("Which frameworks");
+});
+
+test("offers suggestions only while the conversation is empty, and again after a new one", async ({
+  page,
+}) => {
+  let release: () => void = () => undefined;
+  await page.route("**/api/chat", async (route) => {
+    await new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await route.fulfill({ status: 200, json: { answer: firstAnswer } });
+  });
+  const dialog = await openChat(page);
+  const suggestions = dialog.getByRole("group", { name: "Try asking" });
+  const log = dialog.getByRole("log", { name: "Conversation" });
+
+  await suggestions.getByRole("button", { name: "How do you work with AI tools?" }).click();
+  // Gone as soon as one is pressed, not only once the answer arrives.
+  await expect(suggestions).toHaveCount(0);
+  release();
+  await expect(log).toContainText(firstAnswer.content);
+  await expect(suggestions).toHaveCount(0);
+
+  await dialog.getByRole("button", { name: "New conversation" }).click();
+  await expect(suggestions).toBeVisible();
+
+  // A typed question ends them too.
+  await ask(page, "Where does Mirel work?");
+  await expect(suggestions).toHaveCount(0);
+  release();
+  await expect(log).toContainText(firstAnswer.content);
+  await expect(suggestions).toHaveCount(0);
+});
+
+test("fits a 320px screen: nothing in the panel scrolls sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await fakeChat(page, () => ({ status: 200, json: { answer: firstAnswer } }));
+  const dialog = await openChat(page);
+
+  // The longest suggestion is wider than 320px on one line: it must wrap, not push the panel wider.
+  const overflows = () => dialog.evaluate((panel) => panel.scrollWidth > panel.clientWidth);
+  expect(await overflows()).toBe(false);
+  await ask(page, "Where does Mirel work?");
+  await expect(dialog.getByRole("log", { name: "Conversation" })).toContainText(
+    firstAnswer.content,
+  );
+  expect(await overflows()).toBe(false);
+});
+
+test("on a phone, keeps the header to the title and the field to one line, with every name kept", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const dialog = await openChat(page);
+
+  // The description moves from the header into the conversation, and is still the dialog's description.
+  await expect(dialog).toHaveAccessibleDescription("Answers come only from Mirel's CV.");
+  await expect(dialog.locator("[data-slot=sheet-description]")).toBeHidden();
+  // "Try asking" is not shown, but the group still has its name for a screen reader.
+  const label = await dialog.getByText("Try asking", { exact: true }).boundingBox();
+  expect(label?.width ?? 0).toBeLessThanOrEqual(1);
+  await expect(dialog.getByRole("group", { name: "Try asking" })).toBeVisible();
+  // One line, as tall as the Send button next to it.
+  const field = await dialog.getByRole("textbox", { name: "Your question" }).boundingBox();
+  expect(field?.height ?? 0).toBeLessThanOrEqual(48);
+});
+
+test("on a wide screen, shows the description in the header and the label above the suggestions", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const dialog = await openChat(page);
+
+  await expect(dialog).toHaveAccessibleDescription("Answers come only from Mirel's CV.");
+  await expect(dialog.locator("[data-slot=sheet-description]")).toBeVisible();
+  const label = await dialog.getByText("Try asking", { exact: true }).boundingBox();
+  expect(label?.width ?? 0).toBeGreaterThan(1);
+});
+
 test("renders the model's text as text, never as markup", async ({ page }) => {
   const markup = "<img src=x onerror=\"document.title='pwned'\"><b>bold</b>";
   await fakeChat(page, () => ({ status: 200, json: { answer: signedAnswer(markup, 1) } }));

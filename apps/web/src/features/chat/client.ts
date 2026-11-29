@@ -63,3 +63,9 @@ export function canAsk(question: string): boolean {
 export function isConversationFull(entries: readonly ChatEntry[]): boolean {
   return entries.length + 1 > chatLimits.maxMessages;
 }
+
+/** Seconds with one decimal, rounded down ("1.2s"): how long a question has been waiting. */
+export function formatElapsed(ms: number): string {
+  const tenths = Math.max(0, Math.floor(ms / 100));
+  return `${(tenths / 10).toFixed(1)}s`;
+}

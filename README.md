@@ -89,6 +89,8 @@ one starts. These are the decisions behind its answers.
   does Mirel work?" gets the most recent role and its end month, then his availability from the profile ("open to
   remote or hybrid"), and nothing else about where he is now.
 - Answers carry no source ids in the text: sources are for the interface to show, not for the model to write.
+- The questions offered under "Try asking" are evaluation cases word for word (a test checks), so a visitor who
+  presses one gets an answer whose quality is measured.
 
 **The system prompt**
 
