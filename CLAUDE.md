@@ -310,7 +310,9 @@ checks accessibility.
   and the signed fields stay as they are. The browser keeps them per answer, never sends them back, and accepts only a
   label and a link to a place on the home page (`/#…` or `/?skill=…#…`), each link once. The panel renders them (`components/source-chips.tsx`) as a
   `<ul aria-label="Sources">` under the answer, one rounded mono chip per link (`pointer-coarse:min-h-11`), keyed by
-  its `href`, nothing for an answer without sources. Each chip is a Next `Link`, never a plain `<a>`: an anchor to
+  its `href`, nothing for an answer without sources. Each chip ends with → (`ArrowRightIcon`, `aria-hidden`, so the
+  label stays the link's name) and is underlined on hover and focus: on the preview pass the bare chips read as tags.
+  Never ↗, which on this site means "opens in a new tab"; no icon per kind of source. Each chip is a Next `Link`, never a plain `<a>`: an anchor to
   `/?skill=…` reloads the page and loses the conversation. Following a chip in the same tab closes the panel (on a
   phone it covers the page; the conversation stays), and once the closing animation ends (`onOpenChangeComplete`)
   focus moves to the target: closed `<details>` around it opened (Chromium opens them for a fragment, other browsers

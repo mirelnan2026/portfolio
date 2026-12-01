@@ -1,3 +1,4 @@
+import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 import type { MouseEvent } from "react";
 import type { SourceLink } from "../client";
@@ -15,6 +16,10 @@ const opensElsewhere = (event: MouseEvent<HTMLAnchorElement>) =>
 /**
  * The places an answer came from (ADR 0016), as links in the same tab under the answer: a list named "Sources", one
  * chip per record, labelled and linked by the server. Nothing is rendered for an answer without sources.
+ *
+ * Each chip ends with →, hidden from assistive technology (the label is the link's name), and is underlined on hover
+ * and focus: on the preview pass the bare chips read as tags, not links. Not ↗, which on this site means "opens in a
+ * new tab": a chip stays in the tab and moves to a place on the page.
  */
 export function SourceChips({ sources, onFollow }: SourceChipsProps) {
   if (sources.length === 0) {
@@ -32,9 +37,10 @@ export function SourceChips({ sources, onFollow }: SourceChipsProps) {
                 onFollow(link);
               }
             }}
-            className="inline-flex min-h-7 max-w-full items-center rounded-full border border-input px-2.5 py-0.5 font-mono text-xs break-words no-underline hover:bg-accent pointer-coarse:min-h-11"
+            className="inline-flex min-h-7 max-w-full items-center gap-1 rounded-full border border-input px-2.5 py-0.5 font-mono text-xs break-words no-underline underline-offset-2 hover:bg-accent hover:underline focus-visible:underline pointer-coarse:min-h-11"
           >
-            {link.label}
+            <span className="min-w-0">{link.label}</span>
+            <ArrowRightIcon aria-hidden="true" className="size-3 shrink-0" />
           </Link>
         </li>
       ))}

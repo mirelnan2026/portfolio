@@ -321,6 +321,18 @@ test("lists the answer's sources as links under it", async ({ page }) => {
   await expect(dialog.getByText("check the linked sources")).toBeVisible();
 });
 
+test("marks every source as a link with an arrow, kept out of its name", async ({ page }) => {
+  const dialog = await askWithSources(page);
+  const links = dialog.getByRole("list", { name: "Sources" }).getByRole("link");
+  // Preview, 2026-12-01: without it the chips read as tags. The name stays the label alone.
+  await expect(links.first()).toHaveAccessibleName(
+    "JWP Connatix · Senior Frontend Engineer (Angular, React)",
+  );
+  for (const link of await links.all()) {
+    await expect(link.locator("svg[aria-hidden='true']")).toHaveCount(1);
+  }
+});
+
 test("shows no sources list for an answer without sources", async ({ page }) => {
   await fakeChat(page, () => ({ status: 200, json: { answer: firstAnswer } }));
   const dialog = await openChat(page);
