@@ -262,8 +262,21 @@ checks accessibility.
   steps Specify → Implement → Own the result stored as data (`WorkflowStep { slug, title, body, sourceSlug }`, table
   `workflow_steps`, port `WorkflowRepository`), worded in the first person from the employment brief's answer on AI
   tools, so the chat can answer "How do you work with AI tools?" from the same records.
-- **AI in the UI:** the chat opens from an "Ask about me" button in the header (text plus the `⌘K` shortcut) and from
-  the hero, as a 460px side sheet on desktop and full screen on phones. It speaks in the third person, by name ("Mirel
+- **AI in the UI:** the chat opens from an "Ask about me" button in the header, from "Ask about my work" in the hero
+  and with ⌘K / Ctrl+K anywhere on the page (which toggles it), as a 460px side sheet on desktop and full screen on
+  phones. One panel, in the header; whether it is open lives in `ChatOpenProvider` (`features/chat/chat-open.tsx`, a
+  context, like an Angular service holding a `BehaviorSubject`), which the root layout puts around the header and
+  `main` behind the same inline `CHAT_ENABLED` comparison. The hero gets the chat's `ChatButton` through an `action`
+  slot from `app/page.tsx` (features do not import each other), so a false build leaves both out. The shortcut is
+  `isChatShortcut` (pure, tested: ⌘ or Ctrl with K, not with Shift or Alt, not held, not while an input method
+  composes; with a modifier it is not a single-key shortcut, WCAG 2.1.4) and calls `preventDefault`, since the
+  browser uses Ctrl+K for its search field. The header's button carries `aria-keyshortcuts="Meta+K Control+K"` and,
+  from `sm`, a visible `<kbd>` hint ("⌘K" or "Ctrl K", from the platform) that the server leaves out and the browser
+  fills in after hydration (`useSyncExternalStore`, server snapshot `null`), `aria-hidden` so the name stays "Ask
+  about me". The dialog's default return focus sends focus back to whatever was focused before it opened (the hero's
+  button, or the element where ⌘K was pressed). An effect clears a followed chip's target as soon as the panel opens,
+  however it opened: cleared only when the opening animation ended, an Escape pressed earlier sent focus to the old
+  target. It speaks in the third person, by name ("Mirel
   worked…"), never as the owner, and an answer written from the CV ends with source chips that link to the role, skill, case
   study or working method it names (ADR 0016; a chip per phase is a later change). Job match is its own route, `/job-match` (linked from the header and the hero as "Match me to your role"),
   so the home page stays static; requirement → linked evidence → level, where the level is shown as text and dots
