@@ -240,6 +240,7 @@ The decisions are recorded in [ADR 0010](docs/adr/0010-signed-chat-turns.md), an
 - ✅ `eslint-plugin-jsx-a11y` (strict) on every commit and in CI.
 - ✅ A unit test checks the contrast of every colour pair the design uses, in light and dark.
 - ✅ Skip link, visible focus that the sticky header never hides, reduced-motion and high-contrast support.
+- ✅ Error pages in the site's look, in both themes: focus starts at the heading, with "Try again" and a way home.
 - ✅ Playwright + axe check every page against WCAG 2.2 AA in CI, in both themes, at desktop and phone sizes
   ([ADR 0004](docs/adr/0004-accessibility-wcag-2-2-aa.md)), and an [accessibility statement](https://mirelnan.dev/accessibility).
 

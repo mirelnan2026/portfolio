@@ -76,3 +76,57 @@ test("search engines and AI get the metadata, structured data and llms.txt", asy
 test("an unknown address is a real 404", async ({ request }) => {
   expect((await request.get("/no-such-page")).status()).toBe(404);
 });
+
+test("a page that fails in the browser shows the error page inside the site", async ({ page }) => {
+  await page.goto("/?e2e-error=page");
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText("Something went wrong");
+  // The focus starts at the heading, and the root layout's header and footer stay.
+  await expect(heading).toBeFocused();
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(page.getByRole("contentinfo")).toBeVisible();
+  // Nothing about the error itself reaches the visitor.
+  await expect(page.locator("body")).not.toContainText("E2E:");
+
+  // "Try again" renders the page again; once the cause is gone, the portfolio comes back.
+  await page.evaluate(() => {
+    window.history.replaceState(null, "", "/");
+  });
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mirel Nan");
+});
+
+test("a root layout that fails shows its own document with a way home", async ({ page }) => {
+  await page.goto("/?e2e-error=global");
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText("Something went wrong");
+  await expect(heading).toBeFocused();
+  await expect(page).toHaveTitle("Something went wrong");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  // The layout failed, so its header is gone; the way home is a full page load.
+  await expect(page.getByRole("banner")).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText("E2E:");
+
+  await page.getByRole("link", { name: "Back to the portfolio" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mirel Nan");
+});
+
+test("trying again after the root layout failed brings the whole site back", async ({ page }) => {
+  await page.goto("/?e2e-error=global");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Something went wrong");
+  await page.evaluate(() => {
+    window.history.replaceState(null, "", "/");
+  });
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mirel Nan");
+  await expect(page.getByRole("banner")).toBeVisible();
+});
+
+test("the keyboard reaches both ways out of the error page", async ({ page }) => {
+  await page.goto("/?e2e-error=global");
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Try again" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Back to the portfolio" })).toBeFocused();
+});

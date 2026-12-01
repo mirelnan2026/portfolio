@@ -1,20 +1,18 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SkipLink } from "@/components/layout/skip-link";
+import { E2eErrorTrigger } from "@/components/e2e-error-trigger";
 import { getProfile } from "@/features/portfolio/queries";
 import { pageSections } from "@/features/portfolio/sections";
 import { ChatOpenProvider } from "@/features/chat/chat-open";
 import { ChatFab } from "@/features/chat/components/chat-fab";
 import { ChatPanel } from "@/features/chat/components/chat-panel";
+import { geistMono, geistSans } from "@/lib/fonts";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
-
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 /** What every page inherits: the origin for absolute URLs, and a title for pages without their own (404). */
 export async function generateMetadata(): Promise<Metadata> {
@@ -45,6 +43,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <ChatFab />
         </>
       ) : null}
+      {/* Test hook for global-error.tsx, only in CI builds (E2E_ERROR_PAGES); a ternary, so other builds drop it. */}
+      {process.env.E2E_ERROR_PAGES === "true" ? <E2eErrorTrigger boundary="global" /> : null}
     </>
   );
 
