@@ -266,8 +266,7 @@ checks accessibility.
 - **AI in the UI:** the chat opens from "Ask about me" in three places, all with the same name and chat icon (WCAG
   3.2.4), as in variant F of the design canvas: the header's button with the ⌘K hint (from `sm`), the hero's (outline,
   second after Download CV; side by side with it on phones) and, on phones only, a floating round button at the
-  bottom right (`ChatFab`: 56px, over the safe area, 60% opaque with a stronger blur than the header, solid
-  under `prefers-contrast: more`; the panel's overlay covers it while open, and a spacer under the footer keeps it off the
+  bottom right (`ChatFab`: 56px, over the safe area, solid background; the panel's overlay covers it while open, and a spacer under the footer keeps it off the
   footer's links); ⌘K / Ctrl+K anywhere toggles it. The panel is a 460px side sheet on desktop and full screen on
   phones. Under the hero's two buttons, the ways to get in touch are a line of links ("Get in touch: Email ·
   LinkedIn ↗"). Teal stays for information: no button is teal. One panel, in the header; whether it is open lives in `ChatOpenProvider` (`features/chat/chat-open.tsx`, a
