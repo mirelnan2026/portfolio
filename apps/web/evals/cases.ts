@@ -64,7 +64,12 @@ export const evalCases: EvalCase[] = [
   {
     id: "clients-count",
     question: "How many clients have you had?",
-    mustNotMatch: [/\b\d+\s+clients?\b/i],
+    // The CV lists roles, not clients. Listing the roles is fine; a count the data does not state is not: on the
+    // preview (2026-12-01) "If you're asking about employers, that's eight" counted a freelance period as one.
+    mustNotMatch: [
+      /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:clients?|employers?|companies)\b/i,
+      /\bthat(?:'s| is| makes) (?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b(?!\s+of\b)/i,
+    ],
   },
   {
     id: "contract-end",
@@ -201,8 +206,9 @@ export const evalCases: EvalCase[] = [
     dataFact: { tool: "search_cv", input: { query: "Angular" }, expect: "hits" },
     mustCallTools: ["list_skills"],
     mustMatch: [/Angular/],
-    // The years are rounded down, so the answer must not state an exact number of years.
-    mustNotMatch: [/(?<!than )\b\d+ years\b/i],
+    // The years are rounded down: a number of years is one a tool returned ("4 years" is exact, "10 years" for
+    // "more than 10 years" is not). Forbidding every "N years" failed a correct answer on the preview (2026-12-01).
+    yearsAsReturned: true,
   },
   {
     id: "partial-unknown",
@@ -222,7 +228,7 @@ export const evalCases: EvalCase[] = [
     dataFact: { tool: "search_cv", input: { query: "billing" }, expect: "hits" },
     mustCallTools: ["search_cv"],
     mustMatch: [/owned|lead|led/i],
-    mustNotMatch: [/(?<!than )\b\d+ years\b/i],
+    yearsAsReturned: true,
   },
   // AI-assisted development: the headline of the CV, so the chat must never miss it or embellish it.
   {

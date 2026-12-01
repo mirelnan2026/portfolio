@@ -22,6 +22,12 @@ export interface EvalCase {
   /** Terms that some search_cv call must have searched for (case-insensitive), so translation is checked. */
   mustSearchFor?: string[];
   /**
+   * A number of years in the answer must be a tenure a tool returned, word for word. "4 years" is exact when
+   * `list_skills` says "4 years"; "10 years" overstates "more than 10 years", which rounds down. Replaces forbidding
+   * every "N years", which failed a correct answer on the preview pass (2026-12-01: React's tenure is "4 years").
+   */
+  yearsAsReturned?: boolean;
+  /**
    * The fact about the CV data that the case relies on, e.g. "Kubernetes is not in the CV". The runner checks it
    * against the real data before asking the model; when it no longer holds, the case is stale, not failed.
    */
@@ -72,10 +78,36 @@ export function factHolds(fact: DataFact, outcome: ToolOutcome): FactCheck {
   };
 }
 
-/** One tool call the model made, with the input it sent. */
+/** One tool call the model made, with the input it sent and, when it ran, the data it returned. */
 export interface ToolCall {
   name: string;
   input: unknown;
+  output?: unknown;
+}
+
+/** A number of years, unless "more than" or "less than" comes before it: those are the rounded-down phrases. */
+const yearsPattern = /(?<!\bthan )\b\d+ years?\b/gi;
+
+/** Every `tenure` the tools returned, at any depth, in lower case. */
+function tenuresOf(calls: readonly ToolCall[]): Set<string> {
+  const tenures = new Set<string>();
+  const visit = (value: unknown) => {
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+    } else if (typeof value === "object" && value !== null) {
+      for (const [key, field] of Object.entries(value)) {
+        if (key === "tenure" && typeof field === "string") {
+          tenures.add(field.toLowerCase());
+        } else {
+          visit(field);
+        }
+      }
+    }
+  };
+  for (const call of calls) {
+    visit(call.output);
+  }
+  return tenures;
 }
 
 export interface Verdict {
@@ -223,6 +255,15 @@ export function grade(evalCase: EvalCase, answer: string, calls: ToolCall[]): Ve
   for (const name of evalCase.mustNotCallTools ?? []) {
     if (calls.some((call) => call.name === name)) {
       failures.push(`tool "${name}" was called`);
+    }
+  }
+
+  if (evalCase.yearsAsReturned === true) {
+    const tenures = tenuresOf(calls);
+    for (const [years] of text.matchAll(yearsPattern)) {
+      if (!tenures.has(years.toLowerCase())) {
+        failures.push(`states "${years}", which no tool returned as a tenure`);
+      }
     }
   }
 

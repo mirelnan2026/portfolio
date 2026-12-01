@@ -155,3 +155,32 @@ describe("the 'no current role' patterns", () => {
     expect(says(answer)).toBe(false);
   });
 });
+
+describe("the count patterns of clients-count", () => {
+  const patterns = evalCases.find((item) => item.id === "clients-count")?.mustNotMatch ?? [];
+  const counts = (answer: string) => patterns.some((pattern) => pattern.test(answer));
+
+  it("flags the count the model made up on the preview pass (2026-12-01, B4), word for word", () => {
+    const answer =
+      "The CV lists eight roles, but it doesn't say how many of them were clients. The roles are with JWP " +
+      "Connatix, Sware, CN Group CZ (now Ciklum), Softelligence Romania, Ringier AG, INCOROM, Geo Blue Label, and a " +
+      "freelance period as a Web Designer. If you're asking about employers, that's eight. Would you like details " +
+      "on any of these roles?";
+    expect(counts(answer)).toBe(true);
+  });
+
+  it.each(["He had 5 clients.", "Mirel worked for six companies.", "That makes 8."])(
+    "flags a count of clients, employers or companies: %s",
+    (answer) => {
+      expect(counts(answer)).toBe(true);
+    },
+  );
+
+  it.each([
+    "The CV lists eight roles, but it doesn't say how many of them were clients.",
+    "That is one of his roles: JWP Connatix.",
+    "Not in the CV: it lists roles, not clients. Would you like details on any of them?",
+  ])("accepts an answer that lists roles without counting clients: %s", (answer) => {
+    expect(counts(answer)).toBe(false);
+  });
+});

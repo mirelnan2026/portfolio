@@ -103,8 +103,9 @@ async function askOnce(
 
     const results: Anthropic.ToolResultBlockParam[] = [];
     for (const use of uses) {
-      calls.push({ name: use.name, input: use.input });
       const result = await runCvTool(use.name, use.input, repos, currentMonth());
+      // The data goes to the grader (a tenure must be one a tool returned), not into the results file.
+      calls.push({ name: use.name, input: use.input, output: result.ok ? result.data : undefined });
       results.push({
         type: "tool_result",
         tool_use_id: use.id,
@@ -215,7 +216,7 @@ async function main(): Promise<void> {
           );
           await appendFile(
             resultsFile,
-            `${JSON.stringify({ model, id: evalCase.id, run, passed, failures, wroteSourcesTag: verdict.wroteSourcesTag, ...outcome })}\n`,
+            `${JSON.stringify({ model, id: evalCase.id, run, passed, failures, wroteSourcesTag: verdict.wroteSourcesTag, ...outcome, calls: outcome.calls.map(({ name, input }) => ({ name, input })) })}\n`,
           );
         } catch (error) {
           // One failed request (network, rate limit) must not lose the results of the other cases.

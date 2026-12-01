@@ -502,7 +502,10 @@ code review checks security.
   made 3 answers in 5 open with that phrase; "his availability is all you say about where he is now" fixed it, and a
   rule's condition ("when every role has ended") can be echoed back to the visitor. The prompt's limit is 4 600 characters (a test): a
   compaction is a measured change like a rule (dropping the role's "using only the tools you are given" made refusals
-  open with "Not in the CV" 4 times in 15). A message that is not a question gets one fixed reply, word for word.
+  open with "Not in the CV" 4 times in 15). A message that is not a question gets one fixed reply, word for word. A number of years in an answer is graded against
+  the tools' output (`yearsAsReturned`: the runner keeps each call's data for the grader, never in the results file),
+  not forbidden outright: "4 years" is exact when `list_skills` says so, and forbidding every "N years" failed a correct
+  answer on the preview pass.
 - **Database:** the runtime uses a read-only Postgres role; migrations/seed use a separate role; TLS required; queries
   only through Drizzle (parameterized), no string-built SQL.
 - **Supply chain:** frozen lockfile in CI, `pnpm audit`, Dependabot, install scripts allowed only via `allowBuilds`;
