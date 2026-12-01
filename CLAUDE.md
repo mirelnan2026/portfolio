@@ -466,7 +466,16 @@ code review checks security.
   write the tag; `withoutSourcesTags` removes a note from the model's answer before signing, tool names included (a
   lone tag too), so a visitor cannot make it echo a note after an invented claim and never reads a bare tool name. The handler logs one line per turn, `{ event: "chat_turn", ok, steps, tools, sources, durationMs }` (`sources`: the chips' ids) (the loop's time, from the
   injected clock), never the question,
-  the answer or the IP (an inline `no-console` exception). Changing the signed fields drops the open conversations
+  the answer or the IP (an inline `no-console` exception). **Counters** (not stored conversations): the same
+  turn goes to `recordTurn` (a `ChatHandlerDeps` dependency, skipped for a visitor who left) as `TurnStats`: the
+  outcome `answerOutcome(answer)` reads from the answer alone (`answered`, `not-in-cv`, `confidential`,
+  `not-a-question`, `off-topic`, or `failed`; the fixed replies are checked against the prompt in a test), the chips'
+  ids, the question's number, steps and time. `server/chat-stats.ts` adds them with `HINCRBY` to one Upstash hash per
+  environment (`VERCEL_ENV`, `development` without it) and UTC day, `chat:stats:<env>:<YYYY-MM-DD>`, fields such as
+  `outcome:not-in-cv`, `source:skill:react`, `question:2`, `steps`, `durationMs`, `limited:minute`, in one pipeline
+  that also sets a 90-day expiry; the write runs in `waitUntil`, and a failure is reported (`feature: "chat-stats"`),
+  never thrown. The route counts a 429 by its limit (not a 503). No question text, answer text or IP is ever counted.
+  The Upstash client is shared (`server/upstash.ts`). Changing the signed fields drops the open conversations
   once, as a key rotation does.
 - **Chat request and loop (`apps/web/src/features/chat`):** the body is measured before it is parsed: above 128 KB the
   answer is `413`, and the body is never read beyond the limit. `parseChatRequest` verifies every answer of the

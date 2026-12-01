@@ -8,16 +8,16 @@ limiting), GitHub for code and CI.
 
 Every service the site depends on. Secrets are never written here, only the names of the variables they become.
 
-| Platform                     | Used for                                     | Secrets → where they go                                                                                                     |
-| ---------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| GitHub                       | repository, CI, Dependabot, secret scanning  | none                                                                                                                        |
-| Vercel                       | hosting, previews, Web Analytics             | none (holds the variables below)                                                                                            |
-| Neon                         | Postgres: the CV data                        | owner URL → `packages/db/.env.local` (`DATABASE_ADMIN_URL`); reader URL → `apps/web/.env.local` and Vercel (`DATABASE_URL`) |
-| Upstash                      | Redis: the rate-limit counters               | REST URL and token → `apps/web/.env.local` and Vercel (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`)                |
-| Anthropic                    | Claude API: the chat                         | API key → `apps/web/.env.local` and Vercel (`ANTHROPIC_API_KEY`); spend limit set in the console                            |
-| Registrar                    | the domain `mirelnan.dev` and its DNS        | none                                                                                                                        |
-| Google Search Console / Bing | indexing (Bing imported from Search Console) | none; verified by a DNS `TXT` record that must stay                                                                         |
-| Sentry (ADR 0014)            | server error alerts (EU region, free plan)   | project DSN → Vercel (`SENTRY_DSN`, Production and Preview); optional locally, never in CI                                  |
+| Platform                     | Used for                                                                                                | Secrets → where they go                                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| GitHub                       | repository, CI, Dependabot, secret scanning                                                             | none                                                                                                                        |
+| Vercel                       | hosting, previews, Web Analytics                                                                        | none (holds the variables below)                                                                                            |
+| Neon                         | Postgres: the CV data                                                                                   | owner URL → `packages/db/.env.local` (`DATABASE_ADMIN_URL`); reader URL → `apps/web/.env.local` and Vercel (`DATABASE_URL`) |
+| Upstash                      | Redis: the rate-limit counters, and the chat's daily counters (`chat:stats:<env>:<day>`, 90-day expiry) | REST URL and token → `apps/web/.env.local` and Vercel (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`)                |
+| Anthropic                    | Claude API: the chat                                                                                    | API key → `apps/web/.env.local` and Vercel (`ANTHROPIC_API_KEY`); spend limit set in the console                            |
+| Registrar                    | the domain `mirelnan.dev` and its DNS                                                                   | none                                                                                                                        |
+| Google Search Console / Bing | indexing (Bing imported from Search Console)                                                            | none; verified by a DNS `TXT` record that must stay                                                                         |
+| Sentry (ADR 0014)            | server error alerts (EU region, free plan)                                                              | project DSN → Vercel (`SENTRY_DSN`, Production and Preview); optional locally, never in CI                                  |
 
 Vercel variables are **Sensitive**, for Production **and** Preview. No store is connected through a Vercel
 integration: each variable is set by hand.
@@ -179,6 +179,22 @@ nowhere the question, an IP address, headers or cookies. `grep -rli sentry apps/
 production, then disable the old key.
 
 **Turning it off:** remove `SENTRY_DSN` from Vercel and redeploy; the app runs unchanged without it.
+
+## Reading the chat's counters
+
+What visitors asked is counted per day, never stored (no question or answer text, no IP). To read a day:
+
+1. Upstash console → the database → **Data Browser**.
+2. Search `chat:stats:production:*` (previews write `chat:stats:preview:*`, local runs `chat:stats:development:*`)
+   and open a day, `chat:stats:production:2026-12-01`: a hash.
+3. Read the fields: `turns` (questions answered or failed), `outcome:answered`, `outcome:not-in-cv`,
+   `outcome:confidential`, `outcome:not-a-question`, `outcome:off-topic`, `outcome:failed`; `source:<chip id>` (how
+   often a role, skill, case study or the working method came up); `question:<n>` (how far conversations go);
+   `steps` and `durationMs` (divide by `turns` for the averages); `limited:minute`, `limited:day` (rate limits
+   reached).
+
+Keys expire 90 days after their day's last write. A high share of `outcome:not-in-cv` means visitors ask for something
+the CV does not hold: compare it with the chips of the same day before changing the data or the prompt.
 
 ## Rolling back
 
