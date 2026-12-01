@@ -27,6 +27,17 @@ describe("tooManyRequests", () => {
       error: "Too many requests. Try again later.",
     });
   });
+
+  it("returns the limit's own line when it has one, and keeps the time in the header", async () => {
+    const response = tooManyRequests(
+      42,
+      "You've reached today's limit of questions. Try again tomorrow.",
+    );
+    expect(response.headers.get("Retry-After")).toBe("42");
+    await expect(response.json()).resolves.toEqual({
+      error: "You've reached today's limit of questions. Try again tomorrow.",
+    });
+  });
 });
 
 describe("rateLimitUnavailable", () => {

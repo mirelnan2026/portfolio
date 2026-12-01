@@ -55,6 +55,18 @@ describe("createRateLimit", () => {
     upstash.next = { ...upstash.next, success: false, reset: Date.now() + 3_000 };
     const response = await createRateLimit(policy)(request);
     expect(response?.status).toBe(429);
+    await expect(response?.json()).resolves.toEqual({
+      error: "Too many requests. Try again later.",
+    });
+  });
+
+  it("answers over the limit with the policy's own line, so the client knows which limit it hit", async () => {
+    upstash.next = { ...upstash.next, success: false, reset: Date.now() + 3_000 };
+    const line = "You've asked several questions in a row. Try again in a minute.";
+    const response = await createRateLimit({ ...policy, message: line })(request);
+    expect(response?.status).toBe(429);
+    expect(response?.headers.get("Retry-After")).toBe("3");
+    await expect(response?.json()).resolves.toEqual({ error: line });
   });
 
   // On a timeout the library answers success: true, so the reason decides.

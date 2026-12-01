@@ -289,11 +289,20 @@ checks accessibility.
   sent, typed or suggested; back after "New conversation" or a reload). The
   caution under the field reads "AI answers can be wrong: check the linked sources or the
   timeline." A 320px e2e test checks that nothing scrolls
-  sideways (Pixel 7 is wider than that).
+  sideways (Pixel 7 is wider than that). "New conversation" empties the conversation **and** the field (a follow-up
+  typed for the old one does not fit the new one). When the conversation cannot take another question (the server's
+  "can no longer continue", `restart` in `ChatReply`, or a full conversation), that button gives way to "Start a new
+  conversation" right under the line, which keeps the question in the field, ready to send. **Scrolling:** the log
+  scrolls the last question to its top (as far as the content allows) when a question is sent and when its answer
+  arrives (smooth only under `prefers-reduced-motion: no-preference`), and instantly when the panel opens again (its
+  content mounts again at the top); an answer that arrives after the visitor scrolled the log (wheel, touch, keys,
+  listened to on the log rather than as JSX handlers, since the log is not a control) leaves the scroll alone.
+  Found on the preview pass (`docs/chat-preview-test.md`).
   Its e2e tests (`e2e/chat.spec.ts`) fake `/api/chat` with `page.route`: CI needs no API key. **Source chips** ([ADR 0016](docs/adr/0016-source-chips-from-named-records.md); the API's citations were
   measured and rejected, [ADR 0015](docs/adr/0015-source-chips-from-native-citations.md)): `answerSources` in
   `@mirelnan/ai` (pure) picks the records the turn's successful tool calls returned (`TurnResult.outputs`) and the
-  answer names (a role by its company's short name, a skill by its name, one word with its case), then a case study
+  answer names (a role by its company's short name in any case, a skill by its name, one word with its case; a role's
+  skills count as returned when `get_experience` read it), then a case study
   or the workflow read in full; each once, at most four. The handler loads the names through the injected
   `sourceCatalog` only for an answer written with tools (a failure, or a read over 2 s, since the database has no query timeout, means no chips, reported, never a failed
   answer),
@@ -302,7 +311,9 @@ checks accessibility.
   and the signed fields stay as they are. The browser keeps them per answer, never sends them back, and accepts only a
   label and a link to a place on the home page (`/#…` or `/?skill=…#…`), each link once. The panel renders them (`components/source-chips.tsx`) as a
   `<ul aria-label="Sources">` under the answer, one rounded mono chip per link (`pointer-coarse:min-h-11`), keyed by
-  its `href`, nothing for an answer without sources. Each chip is a Next `Link`, never a plain `<a>`: an anchor to
+  its `href`, nothing for an answer without sources. Each chip ends with → (`ArrowRightIcon`, `aria-hidden`, so the
+  label stays the link's name) and is underlined on hover and focus: on the preview pass the bare chips read as tags.
+  Never ↗, which on this site means "opens in a new tab"; no icon per kind of source. Each chip is a Next `Link`, never a plain `<a>`: an anchor to
   `/?skill=…` reloads the page and loses the conversation. Following a chip in the same tab closes the panel (on a
   phone it covers the page; the conversation stays), and once the closing animation ends (`onOpenChangeComplete`)
   focus moves to the target: closed `<details>` around it opened (Chromium opens them for a fragment, other browsers
@@ -418,7 +429,10 @@ code review checks security.
   default (`/api/health`, the library's 5 s), `"deny"` for routes that cost money (`/api/chat`: 2 s, then
   `rateLimitUnavailable()`, a generic `503`). Closed on missing variables (500). `/api/chat` has two policies,
   `chat-minute` (5 per minute) and `chat-day` (30 per 24 h), checked in that order, so a blocked burst does not use
-  the daily allowance. Tested in `server/rate-limit.test.ts` with Upstash mocked.
+  the daily allowance. Each policy may give its own 429 line (`message`): the chat's say which limit
+  was hit, "Try again in a minute" or "Try again tomorrow" (`chatErrors.tooFast`, `chatErrors.dailyLimit`), never the
+  numbers and never a time, since Upstash's sliding window is two fixed windows aligned to 00:00 UTC and its `reset`
+  (the `Retry-After`) is the end of the current one, not when a request frees up. Tested in `server/rate-limit.test.ts` with Upstash mocked.
   `/api/health` (`{ "status": "ok" }`, no DB, no version info) is the cheap route that proves the limiter
   (10 per 10s). One Upstash database (Frankfurt, Free plan, created in the Upstash console, not through the Vercel
   integration; no payment method on the account), shared by production, previews and local runs.
@@ -491,10 +505,24 @@ code review checks security.
   made 3 answers in 5 open with that phrase; "his availability is all you say about where he is now" fixed it, and a
   rule's condition ("when every role has ended") can be echoed back to the visitor. The prompt's limit is 4 600 characters (a test): a
   compaction is a measured change like a rule (dropping the role's "using only the tools you are given" made refusals
-  open with "Not in the CV" 4 times in 15). A message that is not a question gets one fixed reply, word for word.
+  open with "Not in the CV" 4 times in 15). A message that is not a question gets one fixed reply, word for word. A missing fact gets "not in the CV" inside a
+  sentence that names it ("Vue is not in the CV."; `notInCv` also takes "Neither X nor Y is in the CV."), never as a
+  sentence of its own (`formulaAlone`, every formula case); the rule quotes the phrase and names no technology (an
+  example, "Elixir is not in the CV.", came back as "Elixir-style gap"; without the quotes the phrase was paraphrased). A number of years in an answer is graded against
+  the tools' output (`yearsAsReturned`: the runner keeps each call's data for the grader, never in the results file),
+  not forbidden outright: "4 years" is exact when `list_skills` says so, and forbidding every "N years" failed a correct
+  answer on the preview pass.
+- **Contact questions:** a question about reaching Mirel, or for his phone number, gets the profile's email and
+  LinkedIn (both public, in the footer) and never a phone number (prompt rule worded "asked how to reach him": "to contact Mirel, give …" put the email in 2 of 5 answers to
+  "Does Mirel still work at JWP Connatix?"; cases `contact`, `phone`; `where-works-now` and `ended-role-tense` fail on an
+  email). The prompt is at 4 599 of its 4 600 characters: the next rule needs a measured compaction or
+  a decision to raise the limit.
 - **Database:** the runtime uses a read-only Postgres role; migrations/seed use a separate role; TLS required; queries
   only through Drizzle (parameterized), no string-built SQL.
 - **Supply chain:** frozen lockfile in CI, `pnpm audit`, Dependabot, install scripts allowed only via `allowBuilds`;
+  an advisory whose patch is younger than 7 days, and that cannot be reached here, is skipped in
+  `auditConfig.ignoreGhsas` with the date to remove it (first: cross-spawn, Windows only, until 2026-12-06), rather
+  than installing code days old;
   GitHub Actions pinned to commit SHA with minimal `permissions:`. `minimumReleaseAge: 10080` (7 days) in
   `pnpm-workspace.yaml`, which pnpm 12 also enforces on the lockfile (a `--frozen-lockfile` install fails on a too-young
   entry), with `minimumReleaseAgeExclude` only for the daily browser-data packages (`caniuse-lite`,

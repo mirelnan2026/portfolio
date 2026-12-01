@@ -1,6 +1,7 @@
 # 0016. Source chips come from the records a turn returned and its answer names
 
-- Status: Accepted (2026-11-29; amended before acceptance: the chips are not signed, see Decision)
+- Status: Accepted (2026-11-29; amended before acceptance: the chips are not signed, see Decision), amended
+  2026-12-01 (see [Amendment](#amendment-2026-12-01-the-preview-pass))
 - Date: 2026-11-29
 - Relates to: [0012](0012-signed-tools-per-turn.md) (the tools are signed; the chips are not)
 - Replaces: [0015](0015-source-chips-from-native-citations.md) (rejected before it shipped)
@@ -77,3 +78,19 @@ the answer never mentions.
   `get_workflow`).
 - (+) The signed fields do not change, so no open conversation is dropped.
 - (−) Each answer written with tools reads three lists from the database to match and label its chips.
+
+## Amendment (2026-12-01): the preview pass
+
+The decision stands: a chip is still a record the turn returned and the answer names. The manual pass on a preview
+(`docs/chat-preview-test.md`) found two places where the matching was narrower than that rule:
+
+- **A company is matched in any case.** The data names one company "INCOROM"; an answer wrote "Incorom", and its role
+  lost its chip. "With its case" was meant for skills ("Go" is not "go"); a company's short name is not an ordinary
+  word. Only "Freelance" is one, and an answer saying "freelance" is about that role anyway.
+- **A role read in full returns its skills.** `get_experience` gives the role's skills as slugs, so they count as
+  returned, like `list_skills`: an answer about Sware that names NgRx and NGXS gets their chips, after the role's.
+  The cap of four still applies.
+
+Both are tested with the answers from the pass, word for word. A role named only as a reference point ("Before JWP
+Connatix, …") still gets its chip: telling a reference from a subject would need the sentence parsed. It is recorded
+in the test as a known limit.

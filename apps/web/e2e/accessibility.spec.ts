@@ -27,57 +27,72 @@ for (const path of pages) {
   }
 }
 
+/** The answer the faked `/api/chat` gives, with its source chips (ADR 0016), so axe checks the list and its links. */
+const answered = {
+  status: 200,
+  json: {
+    answer: {
+      role: "assistant",
+      conversationId: "3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+      content: "Mirel's most recent role was Senior Frontend Engineer at JWP Connatix.",
+      tools: ["list_experiences"],
+      position: 1,
+      issuedAt: "2026-11-26T10:00:00.000Z",
+      expiresAt: "2026-11-26T10:15:00.000Z",
+      signature: "a".repeat(64),
+    },
+    sources: [
+      {
+        label: "JWP Connatix · Senior Frontend Engineer (Angular, React)",
+        href: "/#experience-jwp-connatix",
+      },
+      { label: "Angular", href: "/?skill=angular#skills" },
+    ],
+  },
+};
+
 /**
- * The chat panel's states, each checked by axe: open and empty, with an answer and its sources, and with an error. `/api/chat` is
- * faked (see chat.spec.ts), so the check needs no API key. Needs a build with CHAT_ENABLED=true.
+ * The chat panel's states, each checked by axe: open and empty, with an answer and its sources, with an error, and
+ * with a conversation that can no longer continue (its line and the button to start a new one). Each state is the
+ * replies to one question after another. `/api/chat` is faked (see chat.spec.ts), so the check needs no API key.
+ * Needs a build with CHAT_ENABLED=true.
  */
 const chatStates = {
-  open: undefined,
-  answered: {
-    status: 200,
-    json: {
-      answer: {
-        role: "assistant",
-        conversationId: "3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
-        content: "Mirel's most recent role was Senior Frontend Engineer at JWP Connatix.",
-        tools: ["list_experiences"],
-        position: 1,
-        issuedAt: "2026-11-26T10:00:00.000Z",
-        expiresAt: "2026-11-26T10:15:00.000Z",
-        signature: "a".repeat(64),
-      },
-      // The answer with its source chips (ADR 0016), so axe checks the list and its links too.
-      sources: [
-        {
-          label: "JWP Connatix · Senior Frontend Engineer (Angular, React)",
-          href: "/#experience-jwp-connatix",
-        },
-        { label: "Angular", href: "/?skill=angular#skills" },
-      ],
-    },
+  open: { replies: [], shows: null },
+  answered: { replies: [answered], shows: "most recent role" },
+  error: {
+    replies: [{ status: 429, json: { error: "Too many requests. Try again later." } }],
+    shows: "Too many requests",
   },
-  error: { status: 429, json: { error: "Too many requests. Try again later." } },
-} as const;
+  ended: {
+    replies: [
+      answered,
+      {
+        status: 400,
+        json: { error: "This conversation can no longer continue. Start a new one." },
+      },
+    ],
+    shows: "can no longer continue",
+  },
+};
 
-for (const [state, reply] of Object.entries(chatStates)) {
+for (const [state, { replies, shows }] of Object.entries(chatStates)) {
   for (const colorScheme of ["light", "dark"] as const) {
     test(`the chat panel (${state}) meets WCAG 2.2 AA in ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
-      if (reply) {
-        await page.route("**/api/chat", (route) => route.fulfill(reply));
-      }
+      let calls = 0;
+      await page.route("**/api/chat", (route) => route.fulfill(replies[calls++] ?? answered));
       await page.goto("/");
       await page.getByRole("button", { name: "Ask about me" }).click();
       const dialog = page.getByRole("dialog", { name: "Ask about me" });
       await expect(dialog).toBeVisible();
-      if (reply) {
+      for (const _reply of replies) {
         await dialog.getByRole("textbox", { name: "Your question" }).fill("Where does Mirel work?");
         await dialog.getByRole("button", { name: "Send" }).click();
-        await expect(
-          state === "error"
-            ? dialog.getByRole("alert")
-            : dialog.getByRole("log", { name: "Conversation" }),
-        ).toContainText(state === "error" ? "Too many requests" : "most recent role");
+        await expect(dialog.getByRole("status")).toHaveText("");
+      }
+      if (shows !== null) {
+        await expect(dialog).toContainText(shows);
       }
       const { violations } = await new AxeBuilder({ page }).withTags(wcagAA).analyze();
       expect(

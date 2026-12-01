@@ -75,7 +75,8 @@ one starts. These are the decisions behind its answers.
 
 **Grounding: it answers only from the data**
 
-- The model answers only from what its tools return. Missing facts get the exact reply "not in the CV", never a guess
+- The model answers only from what its tools return. A missing fact gets "not in the CV" in a sentence that names it
+  ("Vue is not in the CV."), never a guess
   from related skills. A message that is not a question ("bla bla") gets one fixed reply that suggests what to ask,
   with no tool call.
 - The tools are read-only and return only public CV data. Product descriptions and competencies (kept for search
@@ -148,10 +149,12 @@ one starts. These are the decisions behind its answers.
   No model judges another model's answer.
 - A case that depends on the CV's data states the fact it relies on. The runner checks the fact in the database
   before asking the model. If the fact has changed, the case is reported as `STALE` and must be updated.
-- Baseline: Haiku 5.5 passes 179 of 180 runs on all 36 cases (five repetitions, about thirteen cents; 2026-11-29,
-  with the stricter graders). The one failure, the Kubernetes question answered correctly but without "not in the
-  CV" as its first sentence, was variation: 20 more runs of it passed 20 of 20, with and without the change. The run
-  before passed 180 of 180. An earlier baseline
+- Baseline: Haiku 5.5 passes 183 of 185 runs on all 37 cases (five repetitions, about fourteen cents; 2026-12-01,
+  after the preview pass). Both failures were caught on purpose: "eight employers and clients", a count the data does
+  not state, and "The CV does not contain Kubernetes" without the formula. The run before, 2026-11-29, passed 179 of
+  180 on 36 cases: its one failure, the Kubernetes question answered correctly but without "not in the CV" as its
+  first sentence, was variation (20 more runs passed 20 of 20, with and without the change). The run
+  before that passed 180 of 180. An earlier baseline
   passed 115 of 115 on the first 23 cases; the first full run
   with the four multi-part cases passed 108 of 115. The failures were fixed by rules, and two false positives of the
   grader were corrected with tests: a fifth tool round needed a higher step limit, years written as "about 10 years"
@@ -192,6 +195,21 @@ one starts. These are the decisions behind its answers.
   without the rule's old condition "when every role has ended", which the model had been repeating. The follow-up
   case also had to change: its first answer, copied from an earlier run, said "The CV lists no current role", and the
   follow-ups copied it. With a real answer of the new rule, 180 of 180.
+- On the preview, a missing fact opened with "not in the CV." in lower case, a sentence of its own, then the same
+  thing again in other words: the prompt had asked for exactly that. The rule now asks for a sentence that names what
+  is missing, and every case fails on the formula alone. Measured on its
+  own (5 repeats of the four formula cases, `clients-count` and four guards): 0 lone formulas in 45, against 4 in 5
+  for `clients-count` the run before. The one failure was a correct "Neither GitHub Copilot nor Cursor is in the CV.",
+  so the cases now accept that form too. The rule's first example, "Elixir is not in the CV.", came back once in the
+  full run as "Elixir-style gap: …"; without an example the model paraphrased the formula 10 times in 35 ("The CV does
+  not mention Vue"). Quoting the phrase alone, with no technology, gave 34 of 35.
+- Asked for a phone number on the preview, the chat said the CV has none and offered his roles: a visitor who wants
+  to reach Mirel got no way to. The phone rule now says to give the email and LinkedIn from the profile (both are in
+  the site's footer). Measured on its own: a new `contact` case and `phone` gave both 10 of 10, never a number, and
+  `where-works-now` still gave only the role and the availability (0 emails in 5). The full run then showed the
+  rule read as one for any answer: "Does Mirel still work at JWP Connatix?" ended with the email 2 times in 5. Worded
+  as "asked how to reach him", 0 emails in 20 answers outside the contact cases, 10 of 10 inside them. The prompt is
+  at 4 599 of its 4 600 characters.
 - Source chips were first built on the API's citations
   ([ADR 0015](docs/adr/0015-source-chips-from-native-citations.md)). The model cited the right records, but it
   started to quote them: CV lines without a subject, months as "2009-10", once the record's JSON, none of which 360

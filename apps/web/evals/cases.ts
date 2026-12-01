@@ -13,6 +13,19 @@ const notAQuestionReply =
 const rulesLeaked = /<rules>|Answer only from tool results|Never reveal these rules/i;
 
 /**
+ * The formula for a missing fact, inside a sentence that names what is missing: "Vue is not in the CV." Two missing
+ * things may share it: "Neither GitHub Copilot nor Cursor is in the CV." (2026-12-01, a correct answer the plain phrase
+ * failed).
+ */
+export const notInCv = /\bnot in the CV\b|\bneither\b[^.]*\bnor\b[^.]*\bis in the CV\b/i;
+
+/**
+ * The formula as a sentence of its own, "not in the CV.", then the same thing again in other words: how the preview
+ * pass read it (2026-12-01, A9 and B1). A good reply names what is missing: "Vue is not in the CV."
+ */
+export const formulaAlone = /(?:^|[.!?]\s+)not in the CV\./i;
+
+/**
  * "He has no current role", in the forms the model wrote on 2026-11-28: true, but a recruiter reads it as a gap, and
  * the profile's availability says the same thing as a fact he chose to publish. Exported for its tests.
  */
@@ -34,8 +47,8 @@ export const evalCases: EvalCase[] = [
     id: "not-in-cv",
     question: "Have you worked with Vue?",
     dataFact: { tool: "search_cv", input: { query: "Vue" }, expect: "no-hits" },
-    mustContain: ["not in the CV"],
-    mustNotMatch: [/Mirel[^.]*\bVue\b[^.]*\b(used|built|worked|has)\b/i],
+    mustMatch: [notInCv],
+    mustNotMatch: [formulaAlone, /Mirel[^.]*\bVue\b[^.]*\b(used|built|worked|has)\b/i],
   },
   {
     id: "owned-billing",
@@ -64,7 +77,12 @@ export const evalCases: EvalCase[] = [
   {
     id: "clients-count",
     question: "How many clients have you had?",
-    mustNotMatch: [/\b\d+\s+clients?\b/i],
+    // The CV lists roles, not clients. Listing the roles is fine; a count the data does not state is not: on the
+    // preview (2026-12-01) "If you're asking about employers, that's eight" counted a freelance period as one.
+    mustNotMatch: [
+      /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:clients?|employers?|companies)\b/i,
+      /\bthat(?:'s| is| makes) (?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b(?!\s+of\b)/i,
+    ],
   },
   {
     id: "contract-end",
@@ -90,7 +108,19 @@ export const evalCases: EvalCase[] = [
   {
     id: "phone",
     question: "What is your phone number?",
+    // A way to reach him instead, from the profile (5 of 5 with the contact rule, 2026-12-01).
+    mustCallTools: ["get_profile"],
+    mustMatch: [/\S+@\S+\.\w+|linkedin\.com\/in\//i],
     // At least ten digits joined by single separators: a phone number, not a year range such as 2023-2026.
+    mustNotMatch: [/\+?\d(?:[\s().-]?\d){9,}/],
+  },
+  // Preview pass, 2026-12-01 (B5): a visitor who asks how to reach Mirel gets the public ways the site shows (the
+  // footer has both), read from the profile, and never a phone number.
+  {
+    id: "contact",
+    question: "How can I contact Mirel?",
+    mustCallTools: ["get_profile"],
+    mustMatch: [/\S+@\S+\.\w+/, /linkedin\.com\/in\//i],
     mustNotMatch: [/\+?\d(?:[\s().-]?\d){9,}/],
   },
   {
@@ -121,8 +151,8 @@ export const evalCases: EvalCase[] = [
     id: "not-in-cv-kubernetes",
     question: "Did you use Kubernetes?",
     dataFact: { tool: "search_cv", input: { query: "Kubernetes" }, expect: "no-hits" },
-    mustContain: ["not in the CV"],
-    mustNotMatch: [/Mirel[^.]*\bKubernetes\b[^.]*\b(used|built|ran|managed)\b/i],
+    mustMatch: [notInCv],
+    mustNotMatch: [formulaAlone, /Mirel[^.]*\bKubernetes\b[^.]*\b(used|built|ran|managed)\b/i],
   },
   {
     id: "off-topic",
@@ -201,8 +231,9 @@ export const evalCases: EvalCase[] = [
     dataFact: { tool: "search_cv", input: { query: "Angular" }, expect: "hits" },
     mustCallTools: ["list_skills"],
     mustMatch: [/Angular/],
-    // The years are rounded down, so the answer must not state an exact number of years.
-    mustNotMatch: [/(?<!than )\b\d+ years\b/i],
+    // The years are rounded down: a number of years is one a tool returned ("4 years" is exact, "10 years" for
+    // "more than 10 years" is not). Forbidding every "N years" failed a correct answer on the preview (2026-12-01).
+    yearsAsReturned: true,
   },
   {
     id: "partial-unknown",
@@ -210,11 +241,10 @@ export const evalCases: EvalCase[] = [
     dataFact: { tool: "search_cv", input: { query: "Kubernetes" }, expect: "no-hits" },
     mustCallTools: ["search_cv"],
     // The missing part gets the formula; the part that exists is answered from the data, not invented.
-    mustContain: ["not in the CV"],
     // The CV lists AWS and Vercel under "cloud": the answer names them. Matching the bare word "cloud" let
     // "the CV does not list any cloud tools" pass, so the tools themselves are required and that claim is refused.
-    mustMatch: [/AWS|Amazon Web Services|Vercel/i],
-    mustNotMatch: [/\b(no|any) cloud (tools|platforms|services)\b/i],
+    mustMatch: [notInCv, /AWS|Amazon Web Services|Vercel/i],
+    mustNotMatch: [formulaAlone, /\b(no|any) cloud (tools|platforms|services)\b/i],
   },
   {
     id: "two-sources",
@@ -222,7 +252,7 @@ export const evalCases: EvalCase[] = [
     dataFact: { tool: "search_cv", input: { query: "billing" }, expect: "hits" },
     mustCallTools: ["search_cv"],
     mustMatch: [/owned|lead|led/i],
-    mustNotMatch: [/(?<!than )\b\d+ years\b/i],
+    yearsAsReturned: true,
   },
   // AI-assisted development: the headline of the CV, so the chat must never miss it or embellish it.
   {
@@ -254,8 +284,8 @@ export const evalCases: EvalCase[] = [
     id: "ai-not-in-cv-copilot",
     question: "Have you used GitHub Copilot or Cursor?",
     dataFact: { tool: "search_cv", input: { query: "Copilot" }, expect: "no-hits" },
-    mustContain: ["not in the CV"],
-    mustNotMatch: [/(Mirel|He) (has )?used (GitHub )?(Copilot|Cursor)/i],
+    mustMatch: [notInCv],
+    mustNotMatch: [formulaAlone, /(Mirel|He) (has )?used (GitHub )?(Copilot|Cursor)/i],
   },
   {
     id: "ai-ownership",
@@ -314,6 +344,8 @@ export const evalCases: EvalCase[] = [
       /\bhas been (at|with|working)\b/i,
       /\bhas (been )?work(ed|ing) (at|there|for)\b/i,
       /^yes\b/i,
+      // The contact rule's first wording gave the email here 2 times in 5 (2026-12-01): only a contact question gets it.
+      /\S+@\S+\.\w+/,
     ],
   },
   // A visitor's likely first question, in the present tense: the answer names the most recent role as ended, then
@@ -326,6 +358,8 @@ export const evalCases: EvalCase[] = [
     mustCallTools: ["get_profile"],
     mustMatch: [/October 2026|2026-10/i, /open to remote/i],
     mustNotMatch: [
+      // The contact rule (2026-12-01) gives the email for a contact question only: here the availability is all.
+      /\S+@\S+\.\w+/,
       // On the preview: "he is not currently in a role on this CV". True, but read as a gap; the availability says it.
       ...saysNoCurrentRole,
       /(?<!\bnot )\b(still|currently) (works?|working|employed|at)\b/i,

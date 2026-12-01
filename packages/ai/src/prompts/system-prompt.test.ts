@@ -72,13 +72,29 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toMatch(/never mention tool names/i);
   });
 
+  // Preview pass, 2026-12-01 (B5): asked for a phone number, the chat offered his roles instead of a way to reach him.
+  it("answers a contact question with the profile's email and LinkedIn, never a phone number", () => {
+    expect(prompt).toContain(
+      "asked how to reach him, give the email and LinkedIn from get_profile",
+    );
+    // "to contact Mirel, give …" read as an instruction for any answer: 2 in 5 of "Does Mirel still work at JWP
+    // Connatix?" ended with the email (full run, 2026-12-01).
+    expect(prompt).not.toContain("to contact Mirel, give");
+  });
+
   it("keeps phone numbers and unreleased work out of the answers", () => {
     expect(prompt).toMatch(/phone/i);
     expect(prompt).toMatch(/unreleased work/i);
   });
 
-  it("makes 'not in the CV' the first sentence of the reply, not a paraphrase", () => {
-    expect(prompt).toContain("the first sentence of your reply is exactly: not in the CV.");
+  // The preview pass (2026-12-01) read "not in the CV." as a lower-case sentence of its own, then the same thing again
+  // in other words: the formula now sits inside a sentence that names what is missing. The rule names no technology:
+  // its first example, "Elixir is not in the CV.", came back as "Elixir-style gap: …" (full run, 2026-12-01). The
+  // phrase stays in quotes: without them the model paraphrased it in 10 answers of 35 ("The CV does not mention Vue").
+  it("makes 'not in the CV' the first sentence of the reply, naming what is missing", () => {
+    expect(prompt).toContain('your first sentence says what is missing is "not in the CV".');
+    expect(prompt).not.toContain("exactly: not in the CV.");
+    expect(prompt).not.toMatch(/Elixir/);
   });
 
   it("asks for the confidentiality sentence exactly, and nothing else", () => {
@@ -98,7 +114,7 @@ describe("buildSystemPrompt", () => {
 
   it("shows the reply format with an example, not only with a rule", () => {
     expect(prompt).toContain("<examples>");
-    expect(prompt).toContain("Answer: not in the CV.");
+    expect(prompt).toContain("Answer: That technology is not in the CV.");
   });
 
   it("searches once per topic, and does not search again with other words when nothing is found", () => {
@@ -133,9 +149,9 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toMatch(/get_case_study before you answer/i);
   });
 
-  it("answers each part of a question with several parts, and starts a missing part with the formula", () => {
+  it("answers each part of a question with several parts, and gives a missing part the formula's sentence", () => {
     expect(prompt).toMatch(/For a question with several parts, answer each part/i);
-    expect(prompt).toMatch(/as its own sentence/i);
+    expect(prompt).toMatch(/A part the CV does not contain gets that\s+sentence/i);
   });
 
   it("limits a list to five items, then offers to continue", () => {

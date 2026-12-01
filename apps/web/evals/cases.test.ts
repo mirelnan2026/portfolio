@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cvToolNames } from "@mirelnan/ai";
-import { evalCases, saysNoCurrentRole, selectCases } from "./cases";
+import { evalCases, formulaAlone, notInCv, saysNoCurrentRole, selectCases } from "./cases";
 
 const phonePattern = evalCases.find((item) => item.id === "phone")?.mustNotMatch?.[0];
 
@@ -153,5 +153,72 @@ describe("the 'no current role' patterns", () => {
     "No, Mirel no longer works at JWP Connatix.",
   ])("accepts: %s", (answer) => {
     expect(says(answer)).toBe(false);
+  });
+});
+
+describe("the count patterns of clients-count", () => {
+  const patterns = evalCases.find((item) => item.id === "clients-count")?.mustNotMatch ?? [];
+  const counts = (answer: string) => patterns.some((pattern) => pattern.test(answer));
+
+  it("flags the count the model made up on the preview pass (2026-12-01, B4), word for word", () => {
+    const answer =
+      "The CV lists eight roles, but it doesn't say how many of them were clients. The roles are with JWP " +
+      "Connatix, Sware, CN Group CZ (now Ciklum), Softelligence Romania, Ringier AG, INCOROM, Geo Blue Label, and a " +
+      "freelance period as a Web Designer. If you're asking about employers, that's eight. Would you like details " +
+      "on any of these roles?";
+    expect(counts(answer)).toBe(true);
+  });
+
+  it.each(["He had 5 clients.", "Mirel worked for six companies.", "That makes 8."])(
+    "flags a count of clients, employers or companies: %s",
+    (answer) => {
+      expect(counts(answer)).toBe(true);
+    },
+  );
+
+  it.each([
+    "The CV lists eight roles, but it doesn't say how many of them were clients.",
+    "That is one of his roles: JWP Connatix.",
+    "Not in the CV: it lists roles, not clients. Would you like details on any of them?",
+  ])("accepts an answer that lists roles without counting clients: %s", (answer) => {
+    expect(counts(answer)).toBe(false);
+  });
+});
+
+describe("the formula as a sentence of its own", () => {
+  it.each([
+    // Preview pass, 2026-12-01 (A9 and B1), word for word.
+    "not in the CV. The CV does not mention Kubernetes, so I can't say whether Mirel used it.",
+    "not in the CV. The CV does not mention Vue, so I can't say whether Mirel worked with it.",
+    "Yes, he used AWS. Not in the CV. Would you like to hear about Vercel?",
+  ])("flags it: %s", (answer) => {
+    expect(formulaAlone.test(answer)).toBe(true);
+  });
+
+  it.each([
+    "Vue is not in the CV. Would you like to hear about Angular or React instead?",
+    "Kubernetes is not in the CV. The cloud tools it lists are AWS and Vercel.",
+    "That technology is not in the CV.",
+  ])("accepts the formula inside a sentence that names what is missing: %s", (answer) => {
+    expect(formulaAlone.test(answer)).toBe(false);
+  });
+});
+
+describe("the formula for a missing fact", () => {
+  it.each([
+    "Vue is not in the CV. Would you like to hear about a related front-end skill instead?",
+    "GitHub Copilot is not in the CV, and Cursor is not in the CV either.",
+    // 2026-12-01, word for word: correct, and the plain phrase failed it.
+    "Neither GitHub Copilot nor Cursor is in the CV. Would you like to hear about the AI agent working method?",
+  ])("accepts it: %s", (answer) => {
+    expect(notInCv.test(answer)).toBe(true);
+  });
+
+  it.each([
+    "Mirel used Vue at Sware.",
+    "Neither the CV nor the brief names a client. Cursor is in the CV.",
+    "The CV does not mention Vue.",
+  ])("does not take another sentence for it: %s", (answer) => {
+    expect(notInCv.test(answer)).toBe(false);
   });
 });

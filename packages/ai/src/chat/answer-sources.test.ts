@@ -24,6 +24,11 @@ const catalog: SourceCatalog = {
       company: "CN Group CZ s.r.o. (now Ciklum)",
       role: "Full Stack Developer (Node.js, Angular)",
     },
+    {
+      slug: "incorom",
+      company: "INCOROM",
+      role: "Full Stack Developer (PHP, jQuery)",
+    },
   ],
   skills: [
     { slug: "angular", name: "Angular" },
@@ -32,6 +37,10 @@ const catalog: SourceCatalog = {
     { slug: "nodejs", name: "Node.js" },
     { slug: "go", name: "Go" },
     { slug: "spec-driven-development", name: "Spec-Driven Development" },
+    { slug: "php", name: "PHP" },
+    { slug: "angular-material", name: "Angular Material" },
+    { slug: "ngrx", name: "NgRx" },
+    { slug: "ngxs", name: "NGXS" },
   ],
   caseStudies: [
     { slug: "dark-launch-behind-flag", title: "Shipping a product nobody could see" },
@@ -96,12 +105,78 @@ describe("answerSources, roles", () => {
     ).toEqual(["experience:sware"]);
   });
 
-  it("matches whole words with their case, so a company inside another word is not named", () => {
+  it("matches whole words, so a company inside another word is not named", () => {
     expect(sources("The software was shipped.", [listExperiences])).toEqual([]);
+    expect(sources("The swarecom team shipped it.", [listExperiences])).toEqual([]);
+  });
+
+  it("recognises a company written in another case", () => {
+    // Preview pass, 2026-12-01 (A8), word for word: "Incorom" for INCOROM lost its chip.
+    const answer =
+      "Yes, Mirel used PHP. At Ringier, he contributed to developing web applications with Node.js, React and PHP " +
+      "(Laravel). At Incorom, he contributed to developing web applications with PHP (Laravel), JavaScript and AJAX.";
+    const hits = ["ringier", "incorom"].map((experienceSlug) => ({
+      kind: "skill",
+      experienceSlug,
+      skill: "PHP",
+      category: "backend",
+      sourceSlug: "cv",
+    }));
+    expect(sources(answer, [{ name: "search_cv", data: hits }])).toEqual([
+      "skill:php",
+      "experience:ringier",
+      "experience:incorom",
+    ]);
   });
 });
 
 describe("answerSources, skills", () => {
+  /** A role read in full, as `get_experience` returns it: its skills are references by slug. */
+  const swareRead = (skills: unknown): ToolOutput => ({
+    name: "get_experience",
+    data: { ...summaries[1], highlights: [], phases: [], skills },
+  });
+  const usage = (skillSlug: string) => ({
+    skillSlug,
+    phaseSlug: null,
+    contextNote: null,
+    sourceSlug: "cv",
+  });
+
+  it("takes the skills of a role read in full, when the answer names them", () => {
+    // Preview pass, 2026-12-01 (A7), word for word: the role was read, its skills got no chip.
+    const answer =
+      "Mirel worked at Sware as a Frontend Engineer (Angular) on a remote contract, from September 2020 to February " +
+      "2023. He contributed to building web applications in Angular 12+ with Angular Material and Syncfusion " +
+      "component libraries. He also implemented reactive state management with NgRx and NGXS, and built reusable " +
+      "component libraries and responsive layouts, as one member of the team.";
+    const read = swareRead(["angular", "angular-material", "ngrx", "ngxs"].map(usage));
+    // Four at most: NGXS, named last, is left out.
+    expect(sources(answer, [read])).toEqual([
+      "experience:sware",
+      "skill:angular",
+      "skill:angular-material",
+      "skill:ngrx",
+    ]);
+  });
+
+  it("gives no chip to a skill of the role the answer does not name, or one it names outside the role", () => {
+    const read = swareRead([usage("angular"), usage("ngrx")]);
+    expect(sources("At Sware he worked with Angular, and later with React.", [read])).toEqual([
+      "experience:sware",
+      "skill:angular",
+    ]);
+  });
+
+  it("keeps the role's chip when its skills come in an unexpected shape", () => {
+    expect(sources("At Sware he worked with Angular.", [swareRead("angular")])).toEqual([
+      "experience:sware",
+    ]);
+    expect(
+      sources("At Sware he worked with Angular.", [swareRead([null, { skillSlug: 3 }])]),
+    ).toEqual(["experience:sware"]);
+  });
+
   it("gives a chip to a listed skill the answer names, in the order the answer names things", () => {
     const answer = "Mirel used React at Ringier and Angular at JWP Connatix.";
     expect(sources(answer, [listExperiences, listSkills])).toEqual([

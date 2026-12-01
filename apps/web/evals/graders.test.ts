@@ -401,3 +401,53 @@ describe("grade, tools that must not be called", () => {
     ).toBe(true);
   });
 });
+
+describe("grade, years a tool returned", () => {
+  const years: EvalCase = { id: "years", question: "q", yearsAsReturned: true };
+  const listSkills = (tenures: Record<string, string>): ToolCall => ({
+    name: "list_skills",
+    input: {},
+    output: Object.entries(tenures).map(([name, tenure]) => ({ slug: name, name, tenure })),
+  });
+  const calls = [listSkills({ Angular: "more than 10 years", "React.js": "4 years" })];
+
+  it("accepts an exact number of years a tool returned", () => {
+    // Preview pass, 2026-12-01 (A3), word for word: the old pattern failed this correct answer.
+    const answer =
+      'Angular, by a clear margin. Mirel\'s skills list gives his Angular tenure as "more than 10 years" and his ' +
+      'React.js tenure as "4 years".';
+    expect(grade(years, answer, calls).failures).toEqual([]);
+  });
+
+  it.each([
+    ["10 years", "Mirel has used Angular for 10 years."],
+    ["5 years", "He used React.js for 5 years."],
+    ["4 years", "He used React.js for 4 years."],
+  ])("fails a number of years no tool returned (%s)", (stated, answer) => {
+    const without = stated === "4 years" ? [] : calls;
+    expect(grade(years, answer, without).failures).toEqual([
+      `states "${stated}", which no tool returned as a tenure`,
+    ]);
+  });
+
+  it("finds every number of years, not only the first", () => {
+    const answer = "Angular for 4 years, React.js for 3 years.";
+    expect(grade(years, answer, calls).failures).toEqual([
+      'states "3 years", which no tool returned as a tenure',
+    ]);
+  });
+
+  it("reads tenures at any depth, and ignores a call without output", () => {
+    const nested: ToolCall = {
+      name: "search_cv",
+      input: { query: "React" },
+      output: { results: [{ skill: { tenure: "2 years" } }] },
+    };
+    const failed: ToolCall = { name: "list_skills", input: {} };
+    expect(grade(years, "React for 2 years.", [failed, nested]).failures).toEqual([]);
+  });
+
+  it("checks nothing when the case does not ask for it", () => {
+    expect(grade({ id: "c", question: "q" }, "He used it for 10 years.", []).failures).toEqual([]);
+  });
+});

@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpIcon } from "lucide-react";
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -53,6 +53,21 @@ function focusTarget(id: string) {
 }
 
 /**
+ * Scrolls the conversation so the last question sits at its top, as far as the content allows: the newest exchange is
+ * read from its start, a long answer included. Measured against the log itself (it is the offset parent).
+ */
+function scrollToLastQuestion(log: HTMLElement, smooth: boolean) {
+  const questions = log.querySelectorAll<HTMLElement>("[data-question]");
+  const last = questions[questions.length - 1];
+  if (last === undefined) {
+    return;
+  }
+  const top = last.offsetTop - parseFloat(getComputedStyle(log).paddingTop);
+  const animate = smooth && window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
+  log.scrollTo({ top, behavior: animate ? "smooth" : "instant" });
+}
+
+/**
  * "Ask about me": a side sheet (460px, full screen on phones) holding the conversation. The state lives here, outside
  * the sheet's content, so closing and reopening keeps it. Answers are rendered as text, never as HTML.
  */
@@ -65,11 +80,25 @@ export function ChatPanel() {
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   /** The element a followed chip leads to, read once when the panel has closed. */
   const followedRef = useRef<string | null>(null);
+  const logRef = useRef<HTMLDivElement | null>(null);
+  /** Set when a question is sent or answered; the next commit scrolls to it, once the entry is in the page. */
+  const scrollPendingRef = useRef(false);
+  /** The visitor scrolled the conversation while waiting: the answer then leaves the scroll where they put it. */
+  const readerScrolledRef = useRef(false);
   const fieldId = useId();
   const suggestionsId = useId();
 
   const full = isConversationFull(entries);
   const pending = pendingQuestion !== null;
+  /** The conversation cannot take another question: only a new one can. */
+  const mustRestart = entries.length > 0 && (full || error?.restart === true);
+
+  useLayoutEffect(() => {
+    if (scrollPendingRef.current && logRef.current !== null) {
+      scrollPendingRef.current = false;
+      scrollToLastQuestion(logRef.current, true);
+    }
+  });
 
   /** Sends a question typed in the field, or a suggestion pressed (which leaves what the visitor is typing alone). */
   async function send(text: string, fromField: boolean) {
@@ -77,6 +106,8 @@ export function ChatPanel() {
       return;
     }
     const asked = text.trim();
+    readerScrolledRef.current = false;
+    scrollPendingRef.current = true;
     setPendingQuestion(asked);
     if (fromField) {
       setQuestion("");
@@ -98,6 +129,7 @@ export function ChatPanel() {
     setPendingQuestion(null);
     if (reply.ok) {
       const { answer, sources } = reply;
+      scrollPendingRef.current = !readerScrolledRef.current;
       setEntries((current) => [
         ...current,
         { role: "user", content: asked },
@@ -142,11 +174,44 @@ export function ChatPanel() {
     }
   }
 
+  /** "New conversation": nothing carries over, a question typed for the old conversation included. */
   function startOver() {
+    setQuestion("");
+    restart();
+  }
+
+  /** A conversation that cannot continue: the question in the field stays, ready to send in the new one. */
+  function restart() {
     setEntries([]);
     setError(null);
     fieldRef.current?.focus();
   }
+
+  /**
+   * The conversation mounts again on every opening: it opens on the newest exchange, not at the top. Wheel, touch or
+   * keys on it mean the visitor is reading, so an answer that arrives then leaves the scroll where they put it (the
+   * flag is cleared with each question sent). Listeners, not JSX handlers: the log is not a control. Stable, so React
+   * calls it only when the log mounts or unmounts, not on every render.
+   */
+  const attachLog = useCallback((log: HTMLDivElement | null) => {
+    logRef.current = log;
+    if (log === null) {
+      return;
+    }
+    scrollToLastQuestion(log, false);
+    const reading = () => {
+      readerScrolledRef.current = true;
+    };
+    const events = ["wheel", "touchmove", "keydown"] as const;
+    for (const event of events) {
+      log.addEventListener(event, reading, { passive: true });
+    }
+    return () => {
+      for (const event of events) {
+        log.removeEventListener(event, reading);
+      }
+    };
+  }, []);
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     // Enter sends; Shift+Enter is a new line; Enter while an input method composes a word is the composer's.
@@ -171,7 +236,12 @@ export function ChatPanel() {
           <SheetDescription className="hidden sm:block">{description}</SheetDescription>
         </SheetHeader>
 
-        <div role="log" aria-label="Conversation" className="flex-1 overflow-y-auto p-4">
+        <div
+          ref={attachLog}
+          role="log"
+          aria-label="Conversation"
+          className="relative flex-1 overflow-y-auto p-4"
+        >
           {/* The same line for sight only: assistive technology already has it as the description. */}
           <p aria-hidden="true" className="mb-4 text-sm text-muted-foreground sm:hidden">
             {description}
@@ -181,6 +251,7 @@ export function ChatPanel() {
               entry.role === "user" ? (
                 <li
                   key={index}
+                  data-question
                   className="max-w-[85%] self-end rounded-2xl rounded-br-sm bg-muted px-3.5 py-2.5 whitespace-pre-line"
                 >
                   <span className="sr-only">You: </span>
@@ -197,7 +268,10 @@ export function ChatPanel() {
               ),
             )}
             {pendingQuestion !== null && (
-              <li className="max-w-[85%] self-end rounded-2xl rounded-br-sm bg-muted px-3.5 py-2.5 whitespace-pre-line">
+              <li
+                data-question
+                className="max-w-[85%] self-end rounded-2xl rounded-br-sm bg-muted px-3.5 py-2.5 whitespace-pre-line"
+              >
                 <span className="sr-only">You: </span>
                 {pendingQuestion}
               </li>
@@ -215,6 +289,15 @@ export function ChatPanel() {
           <p role="alert" className="mx-4 mb-3 rounded-md border border-input px-3 py-2">
             {error.message}
           </p>
+        )}
+
+        {/* Both lines ask for a new conversation: the way to start one is right under them. */}
+        {mustRestart && (
+          <div className="px-4 pb-3">
+            <Button type="button" variant="outline" size="sm" onClick={restart}>
+              Start a new conversation
+            </Button>
+          </div>
         )}
 
         {/* Only an empty conversation offers them: gone once a question is sent, back after a new conversation. */}
@@ -283,7 +366,7 @@ export function ChatPanel() {
             <p className="text-xs text-muted-foreground">
               AI answers can be wrong: check the linked sources or the timeline.
             </p>
-            {entries.length > 0 && (
+            {entries.length > 0 && !mustRestart && (
               <Button type="button" variant="ghost" size="xs" onClick={startOver}>
                 New conversation
               </Button>
