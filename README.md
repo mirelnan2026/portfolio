@@ -132,6 +132,8 @@ one starts. These are the decisions behind its answers.
   refuses instead of running unchecked. Each limit says which it is ("Try again in a minute",
   "Try again tomorrow"), without the numbers or a time.
 - A visitor who closes the page cancels the model request in flight, and no further round starts.
+- One variable, `CHAT_ENABLED`, turns the whole chat off in production: the panel leaves the page and `/api/chat`
+  answers 404 before the rate limits and the model ([ADR 0017](docs/adr/0017-ai-feature-flags-as-kill-switches.md)).
 - The answer comes back whole, not streamed, because it is signed once it is complete.
 - Total spend is capped outside the code, by a monthly limit on the Anthropic workspace that holds the production key,
   with an alert before it is reached; when it is reached the chat says it is unavailable, it never spends beyond it

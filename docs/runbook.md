@@ -133,7 +133,7 @@ prerendered, so a change takes effect with the next deploy.
 
 **Launching:** add the variable for **Production** and redeploy production. **Hiding it again** (an incident): remove
 the Production variable and redeploy. **Once the feature stays:** remove the flag, its comparison and its
-declarations in a pull request.
+declarations in a pull request, unless a decision keeps it as a kill switch (the chat's does, ADR 0017).
 
 ### The chat (`CHAT_ENABLED`)
 
@@ -142,8 +142,14 @@ The "Ask about me" panel is built only when `CHAT_ENABLED` is exactly `true`.
 - **Before launch:** on Vercel, `CHAT_ENABLED` = `true` for **Preview** only. It is not a secret, so it can be a plain
   variable. CI sets it in `ci.yml`, so the e2e and axe tests can open the panel against a faked `/api/chat`.
 - **At launch:** add it for **Production** and redeploy production.
-- **To hide the chat again** (an incident, a model problem): remove the Production variable and redeploy. The route
-  `/api/chat` stays deployed either way; the variable only decides whether the page links to it.
+- **To turn the chat off** (an incident, a model problem, a cost spike), the flag is its kill switch
+  ([ADR 0017](adr/0017-ai-feature-flags-as-kill-switches.md)): in Vercel → Settings → Environment Variables, set
+  `CHAT_ENABLED` for **Production** to empty (or delete it), then redeploy production (the value is
+  inlined at build, and `turbo.json` hashes it, so the build is not reused from the cache). The panel leaves the page and `/api/chat` answers `404` before the rate limits and the
+  model. Check: `curl -s -o /dev/null -w "%{http_code}" -X POST https://mirelnan.dev/api/chat` prints `404`. To
+  stop the spending at once, before the redeploy is live, revoke the production key in the Anthropic Console (the
+  chat then says it is unavailable) and create a new one afterwards (see "Rotating the Anthropic API key").
+- **To turn it back on:** set it to `true` again and redeploy.
 - Locally: `CHAT_ENABLED=true` in `apps/web/.env.local`, or on the command line
   (`CHAT_ENABLED=true pnpm --filter @mirelnan/web build`, or `dev`), shows the panel. A variable set on the command
   line wins over `.env.local`, so `CHAT_ENABLED=false pnpm --filter @mirelnan/web build` builds the page as

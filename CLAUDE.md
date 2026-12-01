@@ -90,7 +90,12 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   reference, so the page loads the chunk). Declare each flag in `next.config.ts`, turbo.json `build.env`, the CI job's
   `env`, Vercel Preview (plain) and `.env.example` (empty). Verify with a build with the flag off: a text unique to the
   feature is in neither the HTML nor `.next/static`. At launch add it for Production (the chat first passes the manual pass in
-  `docs/chat-preview-test.md` on a preview); once the feature stays, remove the flag. A flag decides only what the page shows: routes behind it keep their own protections.
+  `docs/chat-preview-test.md` on a preview); once the feature stays, remove the flag, except the flag of a feature that calls a paid model,
+  which stays as its kill switch, one per feature ([ADR 0017](docs/adr/0017-ai-feature-flags-as-kill-switches.md)):
+  `CHAT_ENABLED` now, `JOB_MATCH_ENABLED` when job match ships. Each of the feature's routes checks its flag first
+  (an API route answers `404` before the rate limits and the model, a page calls `notFound()`), so turning it off
+  (Production variable + redeploy) takes the entry points and the routes away. Other flags decide only
+  what the page shows: their routes keep their own protections.
 
 ## Conventions
 
