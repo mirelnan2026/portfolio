@@ -115,6 +115,11 @@ one starts. These are the decisions behind its answers.
   names inside it, so the visitor never reads one
   ([ADR 0012](docs/adr/0012-signed-tools-per-turn.md)). The server logs which tools answered each question and how
   long it took, never the question or the answer.
+- What visitors ask is counted, never kept: for each question, the kind of answer it got (from the CV, "not in the
+  CV", a confidentiality refusal, not a question, off topic, or a failure), the records its chips point to, its
+  number in the conversation and its time, plus each rate limit reached. The kind is read from the answer, never the
+  question. The counts are summed per day and environment in Redis and expire after 90 days; no text, no IP, no
+  cookie.
 
 **Limits**
 
@@ -124,7 +129,8 @@ one starts. These are the decisions behind its answers.
   so it was measured and rejected. The evaluations use the same request settings as production.
 - Measured on Haiku 5.5: about $0.001 to $0.002 per question, and a few seconds.
 - Per visitor: 5 questions a minute and 30 a day. If the rate limiter does not answer within 2 seconds, the chat
-  refuses instead of running unchecked.
+  refuses instead of running unchecked. Each limit says which it is ("Try again in a minute",
+  "Try again tomorrow"), without the numbers or a time.
 - A visitor who closes the page cancels the model request in flight, and no further round starts.
 - The answer comes back whole, not streamed, because it is signed once it is complete.
 - Total spend is capped outside the code, by a monthly limit on the Anthropic workspace that holds the production key,

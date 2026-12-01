@@ -7,6 +7,7 @@ import {
 } from "@mirelnan/ai";
 import { toYearMonth } from "@mirelnan/domain";
 import { signAssistantTurn } from "../../server/chat-turn-signature";
+import { type AnswerOutcome, answerOutcome } from "./answer-outcome";
 import type { SourceLink } from "./client";
 import { parseChatRequest } from "./request";
 import { sourceLinks } from "./source-links";
@@ -20,6 +21,19 @@ const answerTtlSeconds = 15 * 60;
 
 const noStore = { "Cache-Control": "no-store" };
 
+/**
+ * One question's counts for the chat's statistics: what kind of answer it got, the chips' ids, its number in the
+ * conversation, and the loop's requests and time. No question, no answer text, no IP.
+ */
+export interface TurnStats {
+  outcome: AnswerOutcome | "failed";
+  sources: readonly string[];
+  /** 1 for the first question of a conversation. */
+  question: number;
+  steps: number;
+  durationMs: number;
+}
+
 export interface ChatHandlerDeps {
   client: Anthropic;
   repos: CvRepositories;
@@ -30,6 +44,8 @@ export interface ChatHandlerDeps {
   reportError: (error: unknown) => void;
   /** The names the source chips are matched on and labelled with (ADR 0016), from the repositories. */
   sourceCatalog: () => Promise<SourceCatalog>;
+  /** Counts the question in the chat's statistics; it must not throw or wait (the route counts in the background). */
+  recordTurn: (stats: TurnStats) => void;
 }
 
 interface AnswerSources {
@@ -104,6 +120,18 @@ export async function handleChatRequest(
   });
   const finished = deps.now();
   const sources = turn.ok ? await sourcesOf(turn.answer, turn.outputs, deps) : noSources;
+  const durationMs = finished.getTime() - started.getTime();
+  // A visitor who left asked nothing that was answered: the question is not counted.
+  if (!request.signal.aborted) {
+    deps.recordTurn({
+      outcome: turn.ok ? answerOutcome(turn.answer) : "failed",
+      sources: sources.ids,
+      // The messages end with the question: 1, 3, 5 … messages are questions 1, 2, 3 …
+      question: Math.ceil(parsed.messages.length / 2),
+      steps: turn.steps,
+      durationMs,
+    });
+  }
   // What the loop did, for the server log: tools, chips, request count and time, never the question, the answer or
   // the IP.
   // eslint-disable-next-line no-console -- the one info line per turn the server keeps (ADR 0012)
@@ -114,7 +142,7 @@ export async function handleChatRequest(
       steps: turn.steps,
       tools: turn.tools,
       sources: sources.ids,
-      durationMs: finished.getTime() - started.getTime(),
+      durationMs,
     }),
   );
   if (!turn.ok) {

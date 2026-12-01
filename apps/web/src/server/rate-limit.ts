@@ -1,9 +1,8 @@
 import "server-only";
 import { type Duration, Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
 import { ipAddress, waitUntil } from "@vercel/functions";
 import { rateLimitUnavailable, retryAfterSeconds, tooManyRequests } from "@/lib/rate-limit";
-import { readRateLimitEnv } from "./env";
+import { upstashRedis } from "./upstash";
 
 export interface RateLimitPolicy {
   /** Part of the Redis key, so each route counts on its own. */
@@ -16,17 +15,6 @@ export interface RateLimitPolicy {
   onTimeout?: "allow" | "deny";
   /** The line a client over this limit reads, so it knows which limit it hit; generic when left out. */
   message?: string;
-}
-
-// One client per instance, created on the first request (the build never reads these variables).
-let redis: Redis | undefined;
-
-function getRedis(): Redis {
-  if (!redis) {
-    const env = readRateLimitEnv(process.env);
-    redis = new Redis({ url: env.UPSTASH_REDIS_REST_URL, token: env.UPSTASH_REDIS_REST_TOKEN });
-  }
-  return redis;
 }
 
 /**
@@ -45,7 +33,7 @@ export function createRateLimit({
 
   return async function rateLimit(request: Request): Promise<Response | null> {
     limiter ??= new Ratelimit({
-      redis: getRedis(),
+      redis: upstashRedis(),
       limiter: Ratelimit.slidingWindow(requests, window),
       prefix: `ratelimit:${name}`,
       timeout,

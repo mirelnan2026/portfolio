@@ -48,6 +48,7 @@ function deps(client: Anthropic, overrides: Partial<ChatHandlerDeps> = {}): Chat
     newConversationId: () => newId,
     reportError: () => undefined,
     sourceCatalog: () => Promise.resolve(emptyCatalog),
+    recordTurn: () => undefined,
     ...overrides,
   };
 }
@@ -414,5 +415,77 @@ describe("handleChatRequest, a refused request", () => {
     const reportError = vi.fn();
     await handleChatRequest(post({ messages: [user("Hi")] }), deps(client, { reportError }));
     expect(reportError).toHaveBeenCalledExactlyOnceWith(failure);
+  });
+});
+
+describe("handleChatRequest, the chat's statistics", () => {
+  it("counts an answer by its kind, its chips, its number in the conversation, its requests and time", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const reads = [
+      new Date("2026-11-26T10:05:00.000Z"),
+      new Date("2026-11-26T10:05:00.250Z"),
+      new Date("2026-11-26T10:05:03.250Z"),
+    ];
+    const recordTurn = vi.fn();
+    const { client } = fakeModel(
+      "Vue is not in the CV. Would you like to hear about Angular instead?",
+    );
+    await handleChatRequest(
+      post({ messages: [user("Where did Mirel work?"), earlier(1), user("Did he use Vue?")] }),
+      deps(client, { recordTurn, now: () => reads.shift() ?? now }),
+    );
+    expect(recordTurn).toHaveBeenCalledExactlyOnceWith({
+      outcome: "not-in-cv",
+      sources: [],
+      question: 2,
+      steps: 1,
+      durationMs: 3_000,
+    });
+  });
+
+  it("counts a failed answer as failed, never with its error", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const recordTurn = vi.fn();
+    const { client } = fakeModel(new Error("upstream detail"));
+    await handleChatRequest(post({ messages: [user("Hi")] }), deps(client, { recordTurn }));
+    expect(recordTurn).toHaveBeenCalledExactlyOnceWith({
+      outcome: "failed",
+      sources: [],
+      question: 1,
+      steps: 1,
+      durationMs: 0,
+    });
+  });
+
+  it("does not count a refused request, or a question whose visitor left", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const recordTurn = vi.fn();
+    const { client } = fakeModel("never counted");
+    await handleChatRequest(post({ messages: [] }), deps(client, { recordTurn }));
+
+    const controller = new AbortController();
+    controller.abort();
+    const request = new Request("https://mirelnan.dev/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages: [user("Hi")] }),
+      signal: controller.signal,
+    });
+    await handleChatRequest(request, deps(client, { recordTurn }));
+    expect(recordTurn).not.toHaveBeenCalled();
+  });
+
+  it("never hands the question or the answer to the counters", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const recordTurn = vi.fn();
+    const { client } = fakeModel("Mirel specifies first.");
+    await handleChatRequest(
+      post({ messages: [user("A private question about Mirel")] }),
+      deps(client, { recordTurn }),
+    );
+    const counted = JSON.stringify(recordTurn.mock.calls);
+    expect(counted).not.toContain("private question");
+    expect(counted).not.toContain("specifies");
   });
 });
