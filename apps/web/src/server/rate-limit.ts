@@ -14,6 +14,8 @@ export interface RateLimitPolicy {
   timeout?: number;
   /** When Upstash does not answer in time: let the request through, or refuse it with a 503. */
   onTimeout?: "allow" | "deny";
+  /** The line a client over this limit reads, so it knows which limit it hit; generic when left out. */
+  message?: string;
 }
 
 // One client per instance, created on the first request (the build never reads these variables).
@@ -37,6 +39,7 @@ export function createRateLimit({
   window,
   timeout,
   onTimeout = "allow",
+  message,
 }: RateLimitPolicy) {
   let limiter: Ratelimit | undefined;
 
@@ -54,6 +57,6 @@ export function createRateLimit({
     waitUntil(pending);
     // On a timeout the library answers success: true; a route that costs money refuses instead.
     if (reason === "timeout" && onTimeout === "deny") return rateLimitUnavailable();
-    return success ? null : tooManyRequests(retryAfterSeconds(reset, Date.now()));
+    return success ? null : tooManyRequests(retryAfterSeconds(reset, Date.now()), message);
   };
 }

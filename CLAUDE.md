@@ -429,7 +429,10 @@ code review checks security.
   default (`/api/health`, the library's 5 s), `"deny"` for routes that cost money (`/api/chat`: 2 s, then
   `rateLimitUnavailable()`, a generic `503`). Closed on missing variables (500). `/api/chat` has two policies,
   `chat-minute` (5 per minute) and `chat-day` (30 per 24 h), checked in that order, so a blocked burst does not use
-  the daily allowance. Tested in `server/rate-limit.test.ts` with Upstash mocked.
+  the daily allowance. Each policy may give its own 429 line (`message`): the chat's say which limit
+  was hit, "Try again in a minute" or "Try again tomorrow" (`chatErrors.tooFast`, `chatErrors.dailyLimit`), never the
+  numbers and never a time, since Upstash's sliding window is two fixed windows aligned to 00:00 UTC and its `reset`
+  (the `Retry-After`) is the end of the current one, not when a request frees up. Tested in `server/rate-limit.test.ts` with Upstash mocked.
   `/api/health` (`{ "status": "ok" }`, no DB, no version info) is the cheap route that proves the limiter
   (10 per 10s). One Upstash database (Frankfurt, Free plan, created in the Upstash console, not through the Vercel
   integration; no payment method on the account), shared by production, previews and local runs.

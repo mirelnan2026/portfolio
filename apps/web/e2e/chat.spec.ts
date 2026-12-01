@@ -444,15 +444,14 @@ test("renders the model's text as text, never as markup", async ({ page }) => {
 });
 
 test("shows the server's line when the visitor asks too often, as an alert", async ({ page }) => {
-  await fakeChat(page, () => ({
-    status: 429,
-    json: { error: "Too many requests. Try again later." },
-  }));
+  // The per-minute limit's own line (2026-12-01): the visitor learns to wait a minute, not to give up.
+  const line = "You've asked several questions in a row. Try again in a minute.";
+  await fakeChat(page, () => ({ status: 429, json: { error: line } }));
   const dialog = await openChat(page);
 
   await ask(page, "Where does Mirel work?");
 
-  await expect(dialog.getByRole("alert")).toHaveText("Too many requests. Try again later.");
+  await expect(dialog.getByRole("alert")).toHaveText(line);
   // The question comes back to the field, so the visitor can send it again later.
   await expect(dialog.getByRole("textbox", { name: "Your question" })).toHaveValue(
     "Where does Mirel work?",

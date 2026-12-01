@@ -135,6 +135,8 @@ describe("readChatReply", () => {
 
   it.each([
     [429, "Too many requests. Try again later."],
+    [429, chatErrors.tooFast],
+    [429, chatErrors.dailyLimit],
     [503, "The service is unavailable right now. Try again later."],
     [502, "This question needs too many steps. Try a narrower one."],
     [400, "Your question is too long."],

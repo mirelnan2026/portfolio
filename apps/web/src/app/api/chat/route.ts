@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { CvRepositories, SourceCatalog } from "@mirelnan/ai";
 import { handleChatRequest } from "@/features/chat/handler";
+import { chatErrors } from "@/features/chat/messages";
 import { createAnthropicClient } from "@/server/anthropic";
 import { repositories } from "@/server/container";
 import { readChatSigningEnv } from "@/server/env";
@@ -18,8 +19,15 @@ const perMinute = createRateLimit({
   requests: 5,
   window: "1 m",
   ...chatPolicy,
+  message: chatErrors.tooFast,
 });
-const perDay = createRateLimit({ name: "chat-day", requests: 30, window: "24 h", ...chatPolicy });
+const perDay = createRateLimit({
+  name: "chat-day",
+  requests: 30,
+  window: "24 h",
+  ...chatPolicy,
+  message: chatErrors.dailyLimit,
+});
 
 // Only the ports the CV tools read: the products never reach the AI layer.
 const { profile, experiences, projects, skills, caseStudies, workflow } = repositories;
