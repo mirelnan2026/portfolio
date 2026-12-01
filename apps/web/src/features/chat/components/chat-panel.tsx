@@ -240,7 +240,15 @@ export function ChatPanel() {
   return (
     <Sheet open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
       <SheetTrigger
-        render={<Button variant="outline" size="sm" aria-keyshortcuts="Meta+K Control+K" />}
+        // Phones get the floating button instead (ChatFab): the header there has room for the name and the menu only.
+        render={
+          <Button
+            variant="outline"
+            size="sm"
+            aria-keyshortcuts="Meta+K Control+K"
+            className="hidden sm:inline-flex"
+          />
+        }
       >
         <MessageCircleIcon aria-hidden="true" />
         Ask about me

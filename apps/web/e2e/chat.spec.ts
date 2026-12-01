@@ -1,5 +1,14 @@
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 
+/** The chat's own button: in the header from `sm` up, floating at the bottom right on phones (variant F). */
+function chatButton(page: Page) {
+  const phone = (page.viewportSize()?.width ?? 1280) < 640;
+  return phone
+    ? // Last in the page: after the hero's button of the same name.
+      page.getByRole("button", { name: "Ask about me" }).last()
+    : page.getByRole("banner").getByRole("button", { name: "Ask about me" });
+}
+
 /**
  * The chat panel, against the production build with CHAT_ENABLED=true (CI and previews). `/api/chat` is replaced by
  * a fake in every test: the browser's side is under test, never the model, so CI needs no API key and spends nothing.
@@ -39,7 +48,7 @@ async function fakeChat(
 
 async function openChat(page: Page) {
   await page.goto("/");
-  await page.getByRole("banner").getByRole("button", { name: "Ask about me" }).click();
+  await chatButton(page).click();
   return page.getByRole("dialog", { name: "Ask about me" });
 }
 
@@ -59,9 +68,7 @@ test("opens from the header, moves focus to the question field, and closes with 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   // Focus goes back to what opened the panel (WCAG 2.4.3).
-  await expect(
-    page.getByRole("banner").getByRole("button", { name: "Ask about me" }),
-  ).toBeFocused();
+  await expect(chatButton(page)).toBeFocused();
 });
 
 test("opens from the hero too, and gives focus back to the hero's button when closed", async ({
@@ -109,12 +116,62 @@ test("ignores the shortcut with Shift, and names it on the header's button", asy
   await expect(page.getByRole("dialog", { name: "Ask about me" })).toHaveCount(0);
 
   const trigger = page.getByRole("banner").getByRole("button", { name: "Ask about me" });
+  // On phones the header's button is hidden (the floating one takes its place); from `sm` up it names the shortcut.
+  test.skip(isMobile, "the header's chat button is for wider screens");
   await expect(trigger).toHaveAttribute("aria-keyshortcuts", "Meta+K Control+K");
-  // The visible hint is filled in after hydration, from `sm` up, and never changes the button's name.
-  if (!isMobile) {
-    await expect(trigger.locator("kbd")).toHaveText(/^(⌘K|Ctrl K)$/);
-  }
+  // The visible hint is filled in after hydration and never changes the button's name.
+  await expect(trigger.locator("kbd")).toHaveText(/^(⌘K|Ctrl K)$/);
   await expect(trigger).toHaveAccessibleName("Ask about me");
+});
+
+test("on phones, a floating button opens the chat instead of the header's, and gets focus back", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "the floating button is for phones");
+  await page.goto("/");
+  const header = page.getByRole("banner").getByRole("button", { name: "Ask about me" });
+  await expect(header).toBeHidden();
+  const floating = chatButton(page);
+  await expect(floating).toBeVisible();
+  // It stays in view down the page, the point of it.
+  await page.getByRole("heading", { name: "Experience" }).scrollIntoViewIfNeeded();
+  await expect(floating).toBeInViewport();
+
+  await floating.click();
+  const dialog = page.getByRole("dialog", { name: "Ask about me" });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(floating).toBeFocused();
+});
+
+test("on wider screens, the header's button opens the chat and there is no floating one", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the header's chat button is for wider screens");
+  await page.goto("/");
+  await expect(
+    page.getByRole("banner").getByRole("button", { name: "Ask about me" }),
+  ).toBeVisible();
+  // The hero's button and the header's: the floating one is not shown.
+  await expect(
+    page.getByRole("button", { name: "Ask about me" }).filter({ visible: true }),
+  ).toHaveCount(2);
+});
+
+test("the hero offers the CV and the chat, then the ways to get in touch as links", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const hero = page.getByRole("main").locator("section").first();
+  await expect(hero.getByRole("link", { name: /Download CV/ })).toBeVisible();
+  await expect(hero.getByRole("button", { name: "Ask about me" })).toBeVisible();
+  await expect(hero.getByRole("link", { name: "Email" })).toHaveAttribute("href", /^mailto:/);
+  const linkedIn = hero.getByRole("link", { name: /LinkedIn/ });
+  await expect(linkedIn).toHaveAttribute("target", "_blank");
+  await expect(linkedIn).toHaveAccessibleName("LinkedIn (opens in a new tab)");
 });
 
 test("shows the question and the answer in the conversation log", async ({ page }) => {
@@ -408,7 +465,7 @@ test("following a role closes the panel, moves focus to the role, and keeps the 
   await expect(page.locator("#experience-jwp-connatix")).toBeFocused();
   await expect(page.locator("#experience-jwp-connatix")).toBeInViewport();
 
-  await page.getByRole("banner").getByRole("button", { name: "Ask about me" }).click();
+  await chatButton(page).click();
   await expect(dialog.getByRole("log", { name: "Conversation" })).toContainText("most recent role");
 });
 
@@ -420,7 +477,7 @@ test("following a skill selects it without reloading the page", async ({ page })
   await expect(page).toHaveURL(/\/\?skill=angular#skills$/);
   await expect(page.getByRole("button", { name: /^Angular/, pressed: true })).toBeVisible();
   // A reload would have lost the conversation: it is still there.
-  await page.getByRole("banner").getByRole("button", { name: "Ask about me" }).click();
+  await chatButton(page).click();
   await expect(dialog.getByRole("log", { name: "Conversation" })).toContainText("most recent role");
 });
 
@@ -451,13 +508,11 @@ test("after a followed chip, the panel closed with Escape gives focus back to it
   await dialog.getByRole("link", { name: /^JWP Connatix/ }).click();
   await expect(dialog).toBeHidden();
 
-  await page.getByRole("banner").getByRole("button", { name: "Ask about me" }).click();
+  await chatButton(page).click();
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await expect(
-    page.getByRole("banner").getByRole("button", { name: "Ask about me" }),
-  ).toBeFocused();
+  await expect(chatButton(page)).toBeFocused();
 });
 
 test("after a followed chip, the panel reopened with Ctrl+K gives focus back to where the visitor was", async ({
@@ -742,7 +797,7 @@ test.describe("scrolling the conversation", () => {
 
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
-    await page.getByRole("banner").getByRole("button", { name: "Ask about me" }).click();
+    await chatButton(page).click();
 
     // Preview, 2026-12-01: the panel reopened at the top of a long conversation.
     await expect.poll(() => topInView(log, log.getByText("Question 3?"))).toBe(true);

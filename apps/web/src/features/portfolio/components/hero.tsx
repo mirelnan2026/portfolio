@@ -9,7 +9,7 @@ const cvHref = "/mirel-nan-cv.pdf";
 
 interface HeroProps {
   profile: Profile;
-  /** A way into another feature (the chat's button), passed by the page so this component imports no feature. */
+  /** A second action beside the CV (the chat's button), passed by the page so this component imports no feature. */
   action?: ReactNode;
 }
 
@@ -39,29 +39,39 @@ export function Hero({ profile, action }: HeroProps) {
         )}
       </p>
       <p className="max-w-[42rem] text-muted-foreground">{profile.intro}</p>
-      {/* Phones, as the design canvas has it: the CV across the row, LinkedIn and Email side by side, then the chat
-          across the row. From sm up, one wrapping row. */}
-      <div className="grid grid-cols-2 gap-3 pt-2 sm:flex sm:flex-wrap sm:items-center">
-        <a href={cvHref} download className={cn(buttonVariants({ size: "lg" }), "col-span-2")}>
-          <DownloadIcon aria-hidden="true" />
-          Download CV <span className="sr-only">(PDF)</span>
-        </a>
-        <a
-          href={profile.linkedinUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
-        >
-          LinkedIn <span aria-hidden="true">↗</span>
-          <span className="sr-only">(opens in a new tab)</span>
-        </a>
-        <a
-          href={`mailto:${profile.email}`}
-          className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
-        >
-          Email
-        </a>
-        {action && <div className="col-span-2 grid sm:contents">{action}</div>}
+      {/* Variant F of the design canvas: the CV and the chat as the two actions (side by side on phones), then the
+          ways to get in touch as a line of links. Without the chat, the CV spans the row. */}
+      <div className="flex flex-col gap-4 pt-2">
+        <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
+          <a
+            href={cvHref}
+            download
+            className={cn(buttonVariants({ size: "lg" }), action ? undefined : "col-span-2")}
+          >
+            <DownloadIcon aria-hidden="true" />
+            Download CV <span className="sr-only">(PDF)</span>
+          </a>
+          {action}
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Get in touch:{" "}
+          <a
+            href={`mailto:${profile.email}`}
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            Email
+          </a>
+          {" · "}
+          <a
+            href={profile.linkedinUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            LinkedIn <span aria-hidden="true">↗</span>
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        </p>
       </div>
     </section>
   );
