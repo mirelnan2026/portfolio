@@ -1,5 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+/** The chat's own button: in the header from `sm` up, floating at the bottom right on phones (variant F). */
+function chatButton(page: Page) {
+  const phone = (page.viewportSize()?.width ?? 1280) < 640;
+  return phone
+    ? // Last in the page: after the hero's button of the same name.
+      page.getByRole("button", { name: "Ask about me" }).last()
+    : page.getByRole("banner").getByRole("button", { name: "Ask about me" });
+}
 
 /** The WCAG 2.0, 2.1 and 2.2 rules at levels A and AA. */
 const wcagAA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -83,7 +92,7 @@ for (const [state, { replies, shows }] of Object.entries(chatStates)) {
       let calls = 0;
       await page.route("**/api/chat", (route) => route.fulfill(replies[calls++] ?? answered));
       await page.goto("/");
-      await page.getByRole("button", { name: "Ask about me" }).click();
+      await chatButton(page).click();
       const dialog = page.getByRole("dialog", { name: "Ask about me" });
       await expect(dialog).toBeVisible();
       for (const _reply of replies) {

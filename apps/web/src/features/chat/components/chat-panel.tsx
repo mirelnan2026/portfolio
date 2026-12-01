@@ -1,7 +1,15 @@
 "use client";
 
-import { ArrowUpIcon } from "lucide-react";
-import { useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { ArrowUpIcon, MessageCircleIcon } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -22,9 +30,11 @@ import {
   type ChatReply,
   type SourceLink,
 } from "../client";
+import { useChatOpen } from "../chat-open";
 import { chatErrors } from "../messages";
 import { chatSuggestions } from "../suggestions";
 import { ElapsedTime } from "./elapsed-time";
+import { ShortcutHint } from "./shortcut-hint";
 import { SourceChips } from "./source-chips";
 
 const description = "Answers come only from Mirel's CV.";
@@ -72,7 +82,8 @@ function scrollToLastQuestion(log: HTMLElement, smooth: boolean) {
  * the sheet's content, so closing and reopening keeps it. Answers are rendered as text, never as HTML.
  */
 export function ChatPanel() {
-  const [open, setOpen] = useState(false);
+  // Shared with the hero's button and ⌘K / Ctrl+K (`ChatOpenProvider` in the root layout).
+  const { open, setOpen } = useChatOpen();
   const [entries, setEntries] = useState<ChatEntry[]>([]);
   const [question, setQuestion] = useState("");
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
@@ -161,11 +172,16 @@ export function ChatPanel() {
   }
 
   function onOpenChange(isOpen: boolean) {
-    if (isOpen) {
-      followedRef.current = null;
-    }
     setOpen(isOpen);
   }
+
+  // However it opened (its button, the hero's, ⌘K), an open panel forgets a chip followed earlier, at once: cleared
+  // only when the opening animation ended, an Escape pressed before that sent focus to the old chip's target.
+  useEffect(() => {
+    if (open) {
+      followedRef.current = null;
+    }
+  }, [open]);
 
   /** Once the closing animation is over, the page is where the chip led: focus goes there. */
   function onOpenChangeComplete(isOpen: boolean) {
@@ -223,7 +239,21 @@ export function ChatPanel() {
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
-      <SheetTrigger render={<Button variant="outline" size="sm" />}>Ask about me</SheetTrigger>
+      <SheetTrigger
+        // Phones get the floating button instead (ChatFab): the header there has room for the name and the menu only.
+        render={
+          <Button
+            variant="outline"
+            size="sm"
+            aria-keyshortcuts="Meta+K Control+K"
+            className="hidden sm:inline-flex"
+          />
+        }
+      >
+        <MessageCircleIcon aria-hidden="true" />
+        Ask about me
+        <ShortcutHint />
+      </SheetTrigger>
       <SheetContent
         side="right"
         initialFocus={fieldRef}

@@ -3,6 +3,7 @@ import { caseStudyCards } from "@/features/portfolio/case-studies";
 import { CaseStudies } from "@/features/portfolio/components/case-studies";
 import { EducationAndLanguages } from "@/features/portfolio/components/education-languages";
 import { Experience } from "@/features/portfolio/components/experience";
+import { ChatButton } from "@/features/chat/components/chat-button";
 import { Hero } from "@/features/portfolio/components/hero";
 import { Highlights } from "@/features/portfolio/components/highlights";
 import { HowIWork } from "@/features/portfolio/components/how-i-work";
@@ -76,7 +77,11 @@ export default async function HomePage() {
       {/* Structured data for search and AI: our own records, with "<" escaped (see jsonLdText). */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(jsonLd) }} />
 
-      <Hero profile={profile} />
+      {/* Compared here, not in a helper (ADR 0013): a false build leaves the chat's button out of the page. */}
+      <Hero
+        profile={profile}
+        action={process.env.CHAT_ENABLED === "true" ? <ChatButton /> : null}
+      />
       <Highlights cards={highlightCards(experiences)} />
       <Experience
         experiences={experiences}

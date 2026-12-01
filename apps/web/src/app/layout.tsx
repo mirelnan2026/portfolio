@@ -7,6 +7,8 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { SkipLink } from "@/components/layout/skip-link";
 import { getProfile } from "@/features/portfolio/queries";
 import { pageSections } from "@/features/portfolio/sections";
+import { ChatOpenProvider } from "@/features/chat/chat-open";
+import { ChatFab } from "@/features/chat/components/chat-fab";
 import { ChatPanel } from "@/features/chat/components/chat-panel";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
@@ -27,6 +29,24 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const profile = await getProfile();
+  const page = (
+    <>
+      <SiteHeader
+        sections={pageSections}
+        actions={process.env.CHAT_ENABLED === "true" ? <ChatPanel /> : null}
+      />
+      <main id="main">{children}</main>
+      <SiteFooter name={profile.name} email={profile.email} linkedinUrl={profile.linkedinUrl} />
+      {/* The chat's floating button on phones, and room under the footer so it never covers the footer's links. */}
+      {/* A ternary, as everywhere the flag decides (ADR 0013): with `&&` the bundler kept ChatFab in a false build. */}
+      {process.env.CHAT_ENABLED === "true" ? (
+        <>
+          <div aria-hidden="true" className="h-20 sm:hidden" />
+          <ChatFab />
+        </>
+      ) : null}
+    </>
+  );
 
   return (
     // next-themes sets the `dark` class on <html> before React hydrates, so the server HTML and the
@@ -44,13 +64,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           disableTransitionOnChange
         >
           <SkipLink />
-          {/* Compared here, not in a helper: next.config inlines the value, so a false build drops the import. */}
-          <SiteHeader
-            sections={pageSections}
-            actions={process.env.CHAT_ENABLED === "true" ? <ChatPanel /> : null}
-          />
-          <main id="main">{children}</main>
-          <SiteFooter name={profile.name} email={profile.email} linkedinUrl={profile.linkedinUrl} />
+          {/* Compared here, not in a helper: next.config inlines the value, so a false build drops the imports.
+              The provider holds whether the panel is open, for the header's button, the hero's, the floating one
+              and ⌘K. */}
+          {process.env.CHAT_ENABLED === "true" ? <ChatOpenProvider>{page}</ChatOpenProvider> : page}
         </ThemeProvider>
 
         {/* Cookieless page views, served first-party from /_vercel/insights (no consent banner needed). */}

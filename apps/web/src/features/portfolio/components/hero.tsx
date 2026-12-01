@@ -1,16 +1,23 @@
 import type { Profile } from "@mirelnan/domain";
 import { cn } from "cn";
 import { DownloadIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { buttonVariants } from "@/components/ui/button";
 
 /** The CV PDF without the phone number, served from `public/`. */
 const cvHref = "/mirel-nan-cv.pdf";
 
+interface HeroProps {
+  profile: Profile;
+  /** A second action beside the CV (the chat's button), passed by the page so this component imports no feature. */
+  action?: ReactNode;
+}
+
 /**
  * The first screen: who, what, where, and the ways to get in touch. Every word comes from the profile;
  * the headline's part after " · " is the differentiator, so it gets the accent.
  */
-export function Hero({ profile }: { profile: Profile }) {
+export function Hero({ profile, action }: HeroProps) {
   const [role, ...focus] = profile.headline.split(" · ");
 
   return (
@@ -32,26 +39,39 @@ export function Hero({ profile }: { profile: Profile }) {
         )}
       </p>
       <p className="max-w-[42rem] text-muted-foreground">{profile.intro}</p>
-      <div className="flex flex-wrap items-center gap-3 pt-2">
-        <a href={cvHref} download className={cn(buttonVariants({ size: "lg" }))}>
-          <DownloadIcon aria-hidden="true" />
-          Download CV <span className="sr-only">(PDF)</span>
-        </a>
-        <a
-          href={profile.linkedinUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
-        >
-          LinkedIn <span aria-hidden="true">↗</span>
-          <span className="sr-only">(opens in a new tab)</span>
-        </a>
-        <a
-          href={`mailto:${profile.email}`}
-          className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
-        >
-          Email
-        </a>
+      {/* Variant F of the design canvas: the CV and the chat as the two actions (side by side on phones), then the
+          ways to get in touch as a line of links. Without the chat, the CV spans the row. */}
+      <div className="flex flex-col gap-4 pt-2">
+        <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
+          <a
+            href={cvHref}
+            download
+            className={cn(buttonVariants({ size: "lg" }), action ? undefined : "col-span-2")}
+          >
+            <DownloadIcon aria-hidden="true" />
+            Download CV <span className="sr-only">(PDF)</span>
+          </a>
+          {action}
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Get in touch:{" "}
+          <a
+            href={`mailto:${profile.email}`}
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            Email
+          </a>
+          {" · "}
+          <a
+            href={profile.linkedinUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            LinkedIn <span aria-hidden="true">↗</span>
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        </p>
       </div>
     </section>
   );

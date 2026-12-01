@@ -124,7 +124,8 @@ prerendered, so a change takes effect with the next deploy.
 
 1. `apps/web/next.config.ts` → `env`: `<FEATURE>_ENABLED: process.env.<FEATURE>_ENABLED ?? ""`.
 2. In the module that imports the feature, compare inline: `process.env.<FEATURE>_ENABLED === "true" ? … : null`,
-   with a comment saying why it is not a helper.
+   with a comment saying why it is not a helper. A ternary, never `&&`: a `&&` left the floating chat button in the
+   bundle of a false build.
 3. Declare it in `turbo.json` `build.env`, in the CI job's `env` in `ci.yml` (`"true"`, so the e2e tests reach it)
    and in `apps/web/.env.example` (empty).
 4. On Vercel, add it for **Preview** only, as a plain variable (it is not a secret).
