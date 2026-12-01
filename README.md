@@ -11,14 +11,14 @@ for every claim, and accessibility, security and SEO rules enforced by tooling a
 
 ## Features
 
-| Feature                                                                                  | Status        |
-| ---------------------------------------------------------------------------------------- | ------------- |
-| Portfolio page rendered from Postgres, light / dark / system themes, keyboard-first      | ✅ live       |
-| Experience timeline, skills with years from roles and projects, case studies             | ✅ live       |
-| A skill filter with shareable links (`?skill=react`), section navigation, a share image  | ✅ live       |
-| **Ask about me** — a Claude chat grounded in the CV through tool use, with source links  | 🚧 in preview |
-| **Job match** — paste a job description, get requirement → evidence → level              | 🚧 planned    |
-| **MCP server** — the same CV tools for Claude Desktop, Claude Code and other MCP clients | 🚧 planned    |
+| Feature                                                                                  | Status     |
+| ---------------------------------------------------------------------------------------- | ---------- |
+| Portfolio page rendered from Postgres, light / dark / system themes, keyboard-first      | ✅ live    |
+| Experience timeline, skills with years from roles and projects, case studies             | ✅ live    |
+| A skill filter with shareable links (`?skill=react`), section navigation, a share image  | ✅ live    |
+| **Ask about me** — a Claude chat grounded in the CV through tool use, with source links  | ✅ live    |
+| **Job match** — paste a job description, get requirement → evidence → level              | 🚧 planned |
+| **MCP server** — the same CV tools for Claude Desktop, Claude Code and other MCP clients | 🚧 planned |
 
 ## Architecture highlights
 
@@ -70,8 +70,8 @@ The tables, their relations and the rules the database enforces are in
 
 ## How the chat is built to answer well
 
-The chat is not live yet (🚧). It is built step by step, and each step is tested, measured or reviewed before the next
-one starts. These are the decisions behind its answers.
+The chat is live (✅, since 2026-12-01). It was built step by step, and each step was tested, measured or reviewed
+before the next one started. These are the decisions behind its answers.
 
 **Grounding: it answers only from the data**
 

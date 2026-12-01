@@ -294,9 +294,9 @@ checks accessibility.
   worked…"), never as the owner, and an answer written from the CV ends with source chips that link to the role, skill, case
   study or working method it names (ADR 0016; a chip per phase is a later change). Job match is its own route, `/job-match` (linked from the header and the hero as "Match me to your role"),
   so the home page stays static; requirement → linked evidence → level, where the level is shown as text and dots
-  (Strong / Partial / Gap), never by colour alone. Until they work, the entry points are hidden: nothing on the page
-  mentions the chat or job match. The chat is hidden by the feature flag `CHAT_ENABLED` (see
-  "Feature flags" under Architecture): CI and Vercel Preview set it, Production does not until launch. The root layout
+  (Strong / Partial / Gap), never by colour alone. Until it works, job match's entry points are hidden: nothing on the
+  page mentions it. The chat is hidden by the feature flag `CHAT_ENABLED` (see
+  "Feature flags" under Architecture): CI, Vercel Preview and Production set it (launched 2026-12-01; turning it off is the kill switch). The root layout
   passes `<ChatPanel />` to `SiteHeader` through its `actions` slot (layout components never import from
   `features/`), behind `process.env.CHAT_ENABLED === "true"` written in the layout itself; the check is that a build
   with `CHAT_ENABLED=false` leaves no "Your question" in `.next/static`. The panel (`features/chat/components/chat-panel.tsx`)
