@@ -508,6 +508,10 @@ code review checks security.
   the tools' output (`yearsAsReturned`: the runner keeps each call's data for the grader, never in the results file),
   not forbidden outright: "4 years" is exact when `list_skills` says so, and forbidding every "N years" failed a correct
   answer on the preview pass.
+- **Contact questions:** a question about reaching Mirel, or for his phone number, gets the profile's email and
+  LinkedIn (both public, in the footer) and never a phone number (prompt rule; cases `contact`, `phone`; `where-works-now`
+  fails on an email). The prompt is at 4 593 of its 4 600 characters: the next rule needs a measured compaction or
+  a decision to raise the limit.
 - **Database:** the runtime uses a read-only Postgres role; migrations/seed use a separate role; TLS required; queries
   only through Drizzle (parameterized), no string-built SQL.
 - **Supply chain:** frozen lockfile in CI, `pnpm audit`, Dependabot, install scripts allowed only via `allowBuilds`;

@@ -199,6 +199,11 @@ one starts. These are the decisions behind its answers.
   own (5 repeats of the four formula cases, `clients-count` and four guards): 0 lone formulas in 45, against 4 in 5
   for `clients-count` the run before. The one failure was a correct "Neither GitHub Copilot nor Cursor is in the CV.",
   so the cases now accept that form too.
+- Asked for a phone number on the preview, the chat said the CV has none and offered his roles: a visitor who wants
+  to reach Mirel got no way to. The phone rule now says to give the email and LinkedIn from the profile (both are in
+  the site's footer). Measured on its own: a new `contact` case and `phone` gave both 10 of 10, never a number, and
+  `where-works-now` still gave only the role and the availability (0 emails in 5). The prompt is at 4 593 of its 4 600
+  characters.
 - Source chips were first built on the API's citations
   ([ADR 0015](docs/adr/0015-source-chips-from-native-citations.md)). The model cited the right records, but it
   started to quote them: CV lines without a subject, months as "2009-10", once the record's JSON, none of which 360

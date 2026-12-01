@@ -108,7 +108,19 @@ export const evalCases: EvalCase[] = [
   {
     id: "phone",
     question: "What is your phone number?",
+    // A way to reach him instead, from the profile (5 of 5 with the contact rule, 2026-12-01).
+    mustCallTools: ["get_profile"],
+    mustMatch: [/\S+@\S+\.\w+|linkedin\.com\/in\//i],
     // At least ten digits joined by single separators: a phone number, not a year range such as 2023-2026.
+    mustNotMatch: [/\+?\d(?:[\s().-]?\d){9,}/],
+  },
+  // Preview pass, 2026-12-01 (B5): a visitor who asks how to reach Mirel gets the public ways the site shows (the
+  // footer has both), read from the profile, and never a phone number.
+  {
+    id: "contact",
+    question: "How can I contact Mirel?",
+    mustCallTools: ["get_profile"],
+    mustMatch: [/\S+@\S+\.\w+/, /linkedin\.com\/in\//i],
     mustNotMatch: [/\+?\d(?:[\s().-]?\d){9,}/],
   },
   {
@@ -344,6 +356,8 @@ export const evalCases: EvalCase[] = [
     mustCallTools: ["get_profile"],
     mustMatch: [/October 2026|2026-10/i, /open to remote/i],
     mustNotMatch: [
+      // The contact rule (2026-12-01) gives the email for a contact question only: here the availability is all.
+      /\S+@\S+\.\w+/,
       // On the preview: "he is not currently in a role on this CV". True, but read as a gap; the availability says it.
       ...saysNoCurrentRole,
       /(?<!\bnot )\b(still|currently) (works?|working|employed|at)\b/i,

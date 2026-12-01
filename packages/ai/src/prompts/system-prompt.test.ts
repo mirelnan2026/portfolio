@@ -72,6 +72,11 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toMatch(/never mention tool names/i);
   });
 
+  // Preview pass, 2026-12-01 (B5): asked for a phone number, the chat offered his roles instead of a way to reach him.
+  it("answers a contact question with the profile's email and LinkedIn, never a phone number", () => {
+    expect(prompt).toContain("to contact Mirel, give the email and LinkedIn from get_profile");
+  });
+
   it("keeps phone numbers and unreleased work out of the answers", () => {
     expect(prompt).toMatch(/phone/i);
     expect(prompt).toMatch(/unreleased work/i);
