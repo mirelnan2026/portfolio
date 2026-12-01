@@ -54,7 +54,12 @@ function returnedBy(outputs: readonly ToolOutput[]): Returned {
         for (const item of listOf(data)) add(returned.experiences, text(item, "slug"));
         break;
       case "get_experience":
-        if (isFields(data)) add(returned.experiences, text(data, "slug"));
+        if (isFields(data)) {
+          add(returned.experiences, text(data, "slug"));
+          // The role's skills come back with it (amended 2026-12-01): an answer about the role names them.
+          for (const usage of listOf(data.skills))
+            add(returned.skillSlugs, text(usage, "skillSlug"));
+        }
         break;
       case "search_cv":
         for (const hit of listOf(data)) {
@@ -97,13 +102,14 @@ function shortName(company: string): string {
 }
 
 /**
- * Where the answer first names `name` as a whole word, or -1. A one-word name keeps its case, so the verb "go" is not
- * Go; a name of several words cannot be an ordinary word, and answers write it in lower case ("spec-driven
- * development"), so its case is ignored.
+ * Where the answer first names `name` as a whole word, or -1. A skill of one word keeps its case, so the verb "go" is
+ * not Go; a name of several words cannot be an ordinary word, and answers write it in lower case ("spec-driven
+ * development"), so its case is ignored. `anyCase` ignores it for any name: a company is not an ordinary word, and
+ * answers do not keep its case ("Incorom" for INCOROM, on the preview pass of 2026-12-01).
  */
-function firstMention(answer: string, name: string): number {
+function firstMention(answer: string, name: string, anyCase = false): number {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const flags = /\s/.test(name) ? "iu" : "u";
+  const flags = anyCase || /\s/.test(name) ? "iu" : "u";
   return answer.search(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, flags));
 }
 
@@ -119,14 +125,14 @@ export function answerSources(
 ): string[] {
   const returned = returnedBy(outputs);
   const named: { source: string; at: number }[] = [];
-  const name = (source: string, label: string) => {
-    const at = firstMention(answer, label);
+  const name = (source: string, label: string, anyCase = false) => {
+    const at = firstMention(answer, label, anyCase);
     if (at !== -1) named.push({ source, at });
   };
 
   for (const experience of catalog.experiences) {
     if (returned.experiences.has(experience.slug)) {
-      name(`experience:${experience.slug}`, shortName(experience.company));
+      name(`experience:${experience.slug}`, shortName(experience.company), true);
     }
   }
   for (const skill of catalog.skills) {

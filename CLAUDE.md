@@ -301,7 +301,8 @@ checks accessibility.
   Its e2e tests (`e2e/chat.spec.ts`) fake `/api/chat` with `page.route`: CI needs no API key. **Source chips** ([ADR 0016](docs/adr/0016-source-chips-from-named-records.md); the API's citations were
   measured and rejected, [ADR 0015](docs/adr/0015-source-chips-from-native-citations.md)): `answerSources` in
   `@mirelnan/ai` (pure) picks the records the turn's successful tool calls returned (`TurnResult.outputs`) and the
-  answer names (a role by its company's short name, a skill by its name, one word with its case), then a case study
+  answer names (a role by its company's short name in any case, a skill by its name, one word with its case; a role's
+  skills count as returned when `get_experience` read it), then a case study
   or the workflow read in full; each once, at most four. The handler loads the names through the injected
   `sourceCatalog` only for an answer written with tools (a failure, or a read over 2 s, since the database has no query timeout, means no chips, reported, never a failed
   answer),
