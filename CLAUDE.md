@@ -289,7 +289,15 @@ checks accessibility.
   sent, typed or suggested; back after "New conversation" or a reload). The
   caution under the field reads "AI answers can be wrong: check the linked sources or the
   timeline." A 320px e2e test checks that nothing scrolls
-  sideways (Pixel 7 is wider than that).
+  sideways (Pixel 7 is wider than that). "New conversation" empties the conversation **and** the field (a follow-up
+  typed for the old one does not fit the new one). When the conversation cannot take another question (the server's
+  "can no longer continue", `restart` in `ChatReply`, or a full conversation), that button gives way to "Start a new
+  conversation" right under the line, which keeps the question in the field, ready to send. **Scrolling:** the log
+  scrolls the last question to its top (as far as the content allows) when a question is sent and when its answer
+  arrives (smooth only under `prefers-reduced-motion: no-preference`), and instantly when the panel opens again (its
+  content mounts again at the top); an answer that arrives after the visitor scrolled the log (wheel, touch, keys,
+  listened to on the log rather than as JSX handlers, since the log is not a control) leaves the scroll alone.
+  Found on the preview pass (`docs/chat-preview-test.md`).
   Its e2e tests (`e2e/chat.spec.ts`) fake `/api/chat` with `page.route`: CI needs no API key. **Source chips** ([ADR 0016](docs/adr/0016-source-chips-from-named-records.md); the API's citations were
   measured and rejected, [ADR 0015](docs/adr/0015-source-chips-from-native-citations.md)): `answerSources` in
   `@mirelnan/ai` (pure) picks the records the turn's successful tool calls returned (`TurnResult.outputs`) and the

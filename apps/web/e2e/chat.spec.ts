@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 
 /**
  * The chat panel, against the production build with CHAT_ENABLED=true (CI and previews). `/api/chat` is replaced by
@@ -240,7 +240,7 @@ test("offers suggestions only while the conversation is empty, and again after a
   await expect(log).toContainText(firstAnswer.content);
   await expect(suggestions).toHaveCount(0);
 
-  await dialog.getByRole("button", { name: "New conversation" }).click();
+  await dialog.getByRole("button", { name: "New conversation", exact: true }).click();
   await expect(suggestions).toBeVisible();
 
   // A typed question ends them too.
@@ -483,27 +483,183 @@ test("offers a new conversation when the server says this one can no longer cont
   page,
 }) => {
   let calls = 0;
-  await fakeChat(page, () => {
+  const sent = await fakeChat(page, () => {
     calls++;
-    return calls === 1
-      ? { status: 200, json: { answer: firstAnswer } }
-      : {
+    return calls === 2
+      ? {
           status: 400,
           json: { error: "This conversation can no longer continue. Start a new one." },
-        };
+        }
+      : { status: 200, json: { answer: firstAnswer } };
   });
   const dialog = await openChat(page);
+  const log = dialog.getByRole("log", { name: "Conversation" });
+  const field = dialog.getByRole("textbox", { name: "Your question" });
+  await ask(page, "Where does Mirel work?");
+  await expect(log).toContainText("most recent role");
+  await ask(page, "Since when?");
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "This conversation can no longer continue. Start a new one.",
+  );
+  // One way out, next to the line that asks for it (preview, 2026-12-01: the line had no action of its own).
+  await expect(dialog.getByRole("button", { name: "New conversation", exact: true })).toHaveCount(
+    0,
+  );
+
+  await dialog.getByRole("button", { name: "Start a new conversation" }).click();
+
+  await expect(log).not.toContainText("most recent role");
+  await expect(dialog.getByRole("alert")).toBeHidden();
+  await expect(dialog.getByRole("button", { name: "Start a new conversation" })).toHaveCount(0);
+  // The question that could not be sent stays, ready for the new conversation.
+  await expect(field).toHaveValue("Since when?");
+  await expect(field).toBeFocused();
+  await dialog.getByRole("button", { name: "Send" }).click();
+  await expect(log).toContainText("most recent role");
+  expect(sent.at(-1)?.messages).toEqual([{ role: "user", content: "Since when?" }]);
+});
+
+test("offers a new conversation when this one is full, and keeps the question typed", async ({
+  page,
+}) => {
+  await fakeChat(page, (body) => ({
+    status: 200,
+    json: { answer: signedAnswer(`Answer ${String(body.messages.length)}.`, body.messages.length) },
+  }));
+  const dialog = await openChat(page);
+  const field = dialog.getByRole("textbox", { name: "Your question" });
+  const log = dialog.getByRole("log", { name: "Conversation" });
+  // At most 19 messages ending with a question (chatLimits.maxMessages): ten questions fill it.
+  for (let question = 1; question <= 10; question++) {
+    await ask(page, `Question ${String(question)}?`);
+    await expect(log).toContainText(`Answer ${String(question * 2 - 1)}.`);
+  }
+  await expect(dialog.getByRole("status")).toHaveText(
+    "This conversation has reached its limit. Start a new one to ask more.",
+  );
+  await expect(dialog.getByRole("button", { name: "New conversation", exact: true })).toHaveCount(
+    0,
+  );
+  await field.fill("And before that?");
+  await expect(dialog.getByRole("button", { name: "Send" })).toBeDisabled();
+
+  await dialog.getByRole("button", { name: "Start a new conversation" }).click();
+
+  await expect(log).not.toContainText("Answer 1.");
+  await expect(dialog.getByRole("status")).toHaveText("");
+  await expect(field).toHaveValue("And before that?");
+  await expect(dialog.getByRole("button", { name: "Send" })).toBeEnabled();
+});
+
+test("a new conversation empties the field too", async ({ page }) => {
+  await fakeChat(page, () => ({ status: 200, json: { answer: firstAnswer } }));
+  const dialog = await openChat(page);
+  const field = dialog.getByRole("textbox", { name: "Your question" });
   await ask(page, "Where does Mirel work?");
   await expect(dialog.getByRole("log", { name: "Conversation" })).toContainText("most recent role");
-  await ask(page, "Since when?");
+  // Preview, 2026-12-01: a follow-up typed for the old conversation stayed in the field of the new one.
+  await field.fill("Since when?");
 
-  await dialog.getByRole("button", { name: "New conversation" }).click();
+  await dialog.getByRole("button", { name: "New conversation", exact: true }).click();
 
-  await expect(dialog.getByRole("log", { name: "Conversation" })).not.toContainText(
-    "most recent role",
+  await expect(field).toHaveValue("");
+  await expect(field).toBeFocused();
+});
+
+/** A long answer, so a few questions make the conversation taller than the panel. */
+const longAnswer = (position: number) =>
+  signedAnswer(
+    `Answer ${String(position)}. ` + "Mirel worked on the content management suite. ".repeat(12),
+    position,
   );
-  await expect(dialog.getByRole("alert")).toBeHidden();
-  await expect(dialog.getByRole("textbox", { name: "Your question" })).toBeFocused();
+
+/** Whether the element's top edge is inside the conversation's visible area. */
+async function topInView(log: Locator, element: Locator): Promise<boolean> {
+  const logBox = await log.boundingBox();
+  const box = await element.boundingBox();
+  if (logBox === null || box === null) {
+    return false;
+  }
+  return box.y >= logBox.y - 1 && box.y < logBox.y + logBox.height;
+}
+
+test.describe("scrolling the conversation", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("brings each new question and its answer into view", async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 640 });
+    await fakeChat(page, (body) => ({
+      status: 200,
+      json: { answer: longAnswer(body.messages.length) },
+    }));
+    const dialog = await openChat(page);
+    const log = dialog.getByRole("log", { name: "Conversation" });
+    for (let question = 1; question <= 3; question++) {
+      await ask(page, `Question ${String(question)}?`);
+      await expect(log).toContainText(`Answer ${String(question * 2 - 1)}.`);
+    }
+    expect(await log.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+
+    // Preview, 2026-12-01: the newest exchange stayed below the fold. Its question sits at the top.
+    await expect.poll(() => topInView(log, log.getByText("Question 3?"))).toBe(true);
+    await expect.poll(() => topInView(log, log.getByText("Answer 5."))).toBe(true);
+    await expect.poll(() => topInView(log, log.getByText("Question 1?"))).toBe(false);
+  });
+
+  test("leaves the conversation where the visitor scrolled while waiting", async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 640 });
+    let release: () => void = () => undefined;
+    await page.route("**/api/chat", async (route) => {
+      const { messages } = route.request().postDataJSON() as { messages: unknown[] };
+      if (messages.length >= 5) {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+      }
+      await route.fulfill({ status: 200, json: { answer: longAnswer(messages.length) } });
+    });
+    const dialog = await openChat(page);
+    const log = dialog.getByRole("log", { name: "Conversation" });
+    for (let question = 1; question <= 2; question++) {
+      await ask(page, `Question ${String(question)}?`);
+      await expect(log).toContainText(`Answer ${String(question * 2 - 1)}.`);
+    }
+    await ask(page, "Question 3?");
+    await expect(dialog.getByRole("status")).toHaveText(/thinking/i);
+    // The visitor scrolls back to the first answer to reread it.
+    await log.dispatchEvent("wheel");
+    await log.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+
+    release();
+    await expect(log).toContainText("Answer 5.");
+    // Past the time a scroll would take: nothing moved them.
+    await page.waitForTimeout(600);
+    expect(await log.evaluate((element) => element.scrollTop)).toBe(0);
+  });
+
+  test("opens again on the newest exchange", async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 640 });
+    await fakeChat(page, (body) => ({
+      status: 200,
+      json: { answer: longAnswer(body.messages.length) },
+    }));
+    const dialog = await openChat(page);
+    const log = dialog.getByRole("log", { name: "Conversation" });
+    for (let question = 1; question <= 3; question++) {
+      await ask(page, `Question ${String(question)}?`);
+      await expect(log).toContainText(`Answer ${String(question * 2 - 1)}.`);
+    }
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await page.getByRole("button", { name: "Ask about me" }).click();
+
+    // Preview, 2026-12-01: the panel reopened at the top of a long conversation.
+    await expect.poll(() => topInView(log, log.getByText("Question 3?"))).toBe(true);
+    await expect.poll(() => topInView(log, log.getByText("Question 1?"))).toBe(false);
+  });
 });
 
 test("does not send an empty question", async ({ page }) => {
