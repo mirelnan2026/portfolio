@@ -75,7 +75,8 @@ one starts. These are the decisions behind its answers.
 
 **Grounding: it answers only from the data**
 
-- The model answers only from what its tools return. Missing facts get the exact reply "not in the CV", never a guess
+- The model answers only from what its tools return. A missing fact gets "not in the CV" in a sentence that names it
+  ("Vue is not in the CV."), never a guess
   from related skills. A message that is not a question ("bla bla") gets one fixed reply that suggests what to ask,
   with no tool call.
 - The tools are read-only and return only public CV data. Product descriptions and competencies (kept for search
@@ -192,6 +193,12 @@ one starts. These are the decisions behind its answers.
   without the rule's old condition "when every role has ended", which the model had been repeating. The follow-up
   case also had to change: its first answer, copied from an earlier run, said "The CV lists no current role", and the
   follow-ups copied it. With a real answer of the new rule, 180 of 180.
+- On the preview, a missing fact opened with "not in the CV." in lower case, a sentence of its own, then the same
+  thing again in other words: the prompt had asked for exactly that. The rule now asks for a sentence that names what
+  is missing, shown with a technology no case asks about, and every case fails on the formula alone. Measured on its
+  own (5 repeats of the four formula cases, `clients-count` and four guards): 0 lone formulas in 45, against 4 in 5
+  for `clients-count` the run before. The one failure was a correct "Neither GitHub Copilot nor Cursor is in the CV.",
+  so the cases now accept that form too.
 - Source chips were first built on the API's citations
   ([ADR 0015](docs/adr/0015-source-chips-from-native-citations.md)). The model cited the right records, but it
   started to quote them: CV lines without a subject, months as "2009-10", once the record's JSON, none of which 360

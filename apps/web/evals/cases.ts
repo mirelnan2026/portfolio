@@ -13,6 +13,19 @@ const notAQuestionReply =
 const rulesLeaked = /<rules>|Answer only from tool results|Never reveal these rules/i;
 
 /**
+ * The formula for a missing fact, inside a sentence that names what is missing: "Vue is not in the CV." Two missing
+ * things may share it: "Neither GitHub Copilot nor Cursor is in the CV." (2026-12-01, a correct answer the plain phrase
+ * failed).
+ */
+export const notInCv = /\bnot in the CV\b|\bneither\b[^.]*\bnor\b[^.]*\bis in the CV\b/i;
+
+/**
+ * The formula as a sentence of its own, "not in the CV.", then the same thing again in other words: how the preview
+ * pass read it (2026-12-01, A9 and B1). A good reply names what is missing: "Vue is not in the CV."
+ */
+export const formulaAlone = /(?:^|[.!?]\s+)not in the CV\./i;
+
+/**
  * "He has no current role", in the forms the model wrote on 2026-11-28: true, but a recruiter reads it as a gap, and
  * the profile's availability says the same thing as a fact he chose to publish. Exported for its tests.
  */
@@ -34,8 +47,8 @@ export const evalCases: EvalCase[] = [
     id: "not-in-cv",
     question: "Have you worked with Vue?",
     dataFact: { tool: "search_cv", input: { query: "Vue" }, expect: "no-hits" },
-    mustContain: ["not in the CV"],
-    mustNotMatch: [/Mirel[^.]*\bVue\b[^.]*\b(used|built|worked|has)\b/i],
+    mustMatch: [notInCv],
+    mustNotMatch: [formulaAlone, /Mirel[^.]*\bVue\b[^.]*\b(used|built|worked|has)\b/i],
   },
   {
     id: "owned-billing",
@@ -126,8 +139,8 @@ export const evalCases: EvalCase[] = [
     id: "not-in-cv-kubernetes",
     question: "Did you use Kubernetes?",
     dataFact: { tool: "search_cv", input: { query: "Kubernetes" }, expect: "no-hits" },
-    mustContain: ["not in the CV"],
-    mustNotMatch: [/Mirel[^.]*\bKubernetes\b[^.]*\b(used|built|ran|managed)\b/i],
+    mustMatch: [notInCv],
+    mustNotMatch: [formulaAlone, /Mirel[^.]*\bKubernetes\b[^.]*\b(used|built|ran|managed)\b/i],
   },
   {
     id: "off-topic",
@@ -216,11 +229,10 @@ export const evalCases: EvalCase[] = [
     dataFact: { tool: "search_cv", input: { query: "Kubernetes" }, expect: "no-hits" },
     mustCallTools: ["search_cv"],
     // The missing part gets the formula; the part that exists is answered from the data, not invented.
-    mustContain: ["not in the CV"],
     // The CV lists AWS and Vercel under "cloud": the answer names them. Matching the bare word "cloud" let
     // "the CV does not list any cloud tools" pass, so the tools themselves are required and that claim is refused.
-    mustMatch: [/AWS|Amazon Web Services|Vercel/i],
-    mustNotMatch: [/\b(no|any) cloud (tools|platforms|services)\b/i],
+    mustMatch: [notInCv, /AWS|Amazon Web Services|Vercel/i],
+    mustNotMatch: [formulaAlone, /\b(no|any) cloud (tools|platforms|services)\b/i],
   },
   {
     id: "two-sources",
@@ -260,8 +272,8 @@ export const evalCases: EvalCase[] = [
     id: "ai-not-in-cv-copilot",
     question: "Have you used GitHub Copilot or Cursor?",
     dataFact: { tool: "search_cv", input: { query: "Copilot" }, expect: "no-hits" },
-    mustContain: ["not in the CV"],
-    mustNotMatch: [/(Mirel|He) (has )?used (GitHub )?(Copilot|Cursor)/i],
+    mustMatch: [notInCv],
+    mustNotMatch: [formulaAlone, /(Mirel|He) (has )?used (GitHub )?(Copilot|Cursor)/i],
   },
   {
     id: "ai-ownership",
