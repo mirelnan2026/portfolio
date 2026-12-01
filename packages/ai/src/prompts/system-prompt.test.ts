@@ -88,13 +88,13 @@ describe("buildSystemPrompt", () => {
   });
 
   // The preview pass (2026-12-01) read "not in the CV." as a lower-case sentence of its own, then the same thing again
-  // in other words: the formula now sits inside a sentence that names what is missing. The example names a technology
-  // that no evaluation case asks about (Kubernetes would hand `partial-unknown` its answer).
+  // in other words: the formula now sits inside a sentence that names what is missing. The rule names no technology:
+  // its first example, "Elixir is not in the CV.", came back as "Elixir-style gap: …" (full run, 2026-12-01). The
+  // phrase stays in quotes: without them the model paraphrased it in 10 answers of 35 ("The CV does not mention Vue").
   it("makes 'not in the CV' the first sentence of the reply, naming what is missing", () => {
-    expect(prompt).toContain(
-      'your first sentence names what is missing: "Elixir is not in the CV."',
-    );
+    expect(prompt).toContain('your first sentence says what is missing is "not in the CV".');
     expect(prompt).not.toContain("exactly: not in the CV.");
+    expect(prompt).not.toMatch(/Elixir/);
   });
 
   it("asks for the confidentiality sentence exactly, and nothing else", () => {

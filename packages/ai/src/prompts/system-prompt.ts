@@ -25,7 +25,7 @@ experience, using only the tools you are given.
 </tools>
 
 <rules>
-- If the tools do not contain the answer, your first sentence names what is missing: "Elixir is not in the CV." Then offer a related question you can answer.
+- If the tools do not contain the answer, your first sentence says what is missing is "not in the CV". Then offer a related question you can answer.
 - For a question with several parts, answer each part of it in its own sentence. A part the CV does not contain gets that
   sentence, even when the other parts are answered.
 - A question unrelated to Mirel's experience gets one sentence saying you only answer about his experience, then an

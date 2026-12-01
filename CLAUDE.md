@@ -507,7 +507,8 @@ code review checks security.
   compaction is a measured change like a rule (dropping the role's "using only the tools you are given" made refusals
   open with "Not in the CV" 4 times in 15). A message that is not a question gets one fixed reply, word for word. A missing fact gets "not in the CV" inside a
   sentence that names it ("Vue is not in the CV."; `notInCv` also takes "Neither X nor Y is in the CV."), never as a
-  sentence of its own (`formulaAlone`, every formula case); the prompt's example names a technology no case asks about. A number of years in an answer is graded against
+  sentence of its own (`formulaAlone`, every formula case); the rule quotes the phrase and names no technology (an
+  example, "Elixir is not in the CV.", came back as "Elixir-style gap"; without the quotes the phrase was paraphrased). A number of years in an answer is graded against
   the tools' output (`yearsAsReturned`: the runner keeps each call's data for the grader, never in the results file),
   not forbidden outright: "4 years" is exact when `list_skills` says so, and forbidding every "N years" failed a correct
   answer on the preview pass.

@@ -195,10 +195,12 @@ one starts. These are the decisions behind its answers.
   follow-ups copied it. With a real answer of the new rule, 180 of 180.
 - On the preview, a missing fact opened with "not in the CV." in lower case, a sentence of its own, then the same
   thing again in other words: the prompt had asked for exactly that. The rule now asks for a sentence that names what
-  is missing, shown with a technology no case asks about, and every case fails on the formula alone. Measured on its
+  is missing, and every case fails on the formula alone. Measured on its
   own (5 repeats of the four formula cases, `clients-count` and four guards): 0 lone formulas in 45, against 4 in 5
   for `clients-count` the run before. The one failure was a correct "Neither GitHub Copilot nor Cursor is in the CV.",
-  so the cases now accept that form too.
+  so the cases now accept that form too. The rule's first example, "Elixir is not in the CV.", came back once in the
+  full run as "Elixir-style gap: …"; without an example the model paraphrased the formula 10 times in 35 ("The CV does
+  not mention Vue"). Quoting the phrase alone, with no technology, gave 34 of 35.
 - Asked for a phone number on the preview, the chat said the CV has none and offered his roles: a visitor who wants
   to reach Mirel got no way to. The phone rule now says to give the email and LinkedIn from the profile (both are in
   the site's footer). Measured on its own: a new `contact` case and `phone` gave both 10 of 10, never a number, and
