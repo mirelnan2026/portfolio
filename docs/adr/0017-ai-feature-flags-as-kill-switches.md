@@ -1,9 +1,9 @@
-# 0017. The chat's flag stays, as its kill switch
+# 0017. Paid AI features keep their flags, as kill switches
 
 - Status: Accepted
 - Date: 2026-12-01
 - Supersedes: [0013](0013-build-time-feature-flags.md), in part: "once the feature stays, remove the flag" no longer
-  applies to `CHAT_ENABLED`
+  applies to a feature that calls a paid model (`CHAT_ENABLED`, and `JOB_MATCH_ENABLED` when job match ships)
 
 ## Context
 
@@ -17,14 +17,17 @@ Turning the flag off would have hidden the button, but anyone could still `POST 
 
 ## Decision
 
-- `CHAT_ENABLED` stays after launch, as the chat's kill switch.
-- The route checks it too, first thing in `POST`, before the rate limits and the model: off, it answers `404`
-  (`no-store`), the same as a route that does not exist. The comparison is written inline in `route.ts`, as in the
+- A feature that calls a paid model keeps its flag after launch, as its kill switch, one flag per feature, so one can
+  be turned off without the other: `CHAT_ENABLED` for the chat now, `JOB_MATCH_ENABLED` for job match when it ships
+  (its page `/job-match`, its entry points and `/api/job-match`).
+- Every route of the feature checks its flag first: an API route answers `404` (`no-store`) before the rate limits
+  and the model, a page calls `notFound()`. For the chat:
+  `/api/chat` checks it first thing in `POST`: off, it answers `404`, the same as a route that does not exist. The comparison is written inline in `route.ts`, as in the
   layout (ADR 0013), and the value is inlined at build, so the page and the route always agree within a deployment.
-- Turning the chat off: set `CHAT_ENABLED` to anything but `true` for Production (or delete it) and redeploy. The
-  runbook has the steps and the check.
-- The rest of ADR 0013 stands: build-time flags, inline comparisons, the bundle check with the flag off. Other
-  features' flags are still removed once they stay, unless their own decision keeps them.
+- Turning a feature off: set its flag to anything but `true` for Production (or delete it) and redeploy. The runbook
+  has the steps and the check.
+- The rest of ADR 0013 stands: build-time flags, inline comparisons, the bundle check with the flag off. A feature
+  that spends nothing is still un-flagged once it stays.
 
 ## Alternatives considered
 
@@ -38,8 +41,9 @@ Turning the flag off would have hidden the button, but anyone could still `POST 
 
 ## Consequences
 
-- (+) One variable takes the chat off the page and its route off the internet, with no code change.
+- (+) One variable takes a feature off the page and its routes off the internet, with no code change; the chat and
+  job match can be stopped independently.
 - (+) The route cannot be reached in a deployment that hides the panel, before or after launch.
 - (−) Off takes a redeploy (minutes), not seconds; the Anthropic key's revocation stays the instant brake.
-- (−) The flag is permanent code: one comparison in the layout, one in the route, its declarations in
-  `next.config.ts`, `turbo.json`, CI and `.env.example`.
+- (−) Each flag is permanent code: a comparison where the feature is imported, one in each route, its declarations
+  in `next.config.ts`, `turbo.json`, CI and `.env.example`.

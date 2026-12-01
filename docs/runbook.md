@@ -143,7 +143,7 @@ The "Ask about me" panel is built only when `CHAT_ENABLED` is exactly `true`.
   variable. CI sets it in `ci.yml`, so the e2e and axe tests can open the panel against a faked `/api/chat`.
 - **At launch:** add it for **Production** and redeploy production.
 - **To turn the chat off** (an incident, a model problem, a cost spike), the flag is its kill switch
-  ([ADR 0017](adr/0017-chat-flag-as-kill-switch.md)): in Vercel → Settings → Environment Variables, set
+  ([ADR 0017](adr/0017-ai-feature-flags-as-kill-switches.md)): in Vercel → Settings → Environment Variables, set
   `CHAT_ENABLED` for **Production** to empty (or delete it), then redeploy production (the value is
   inlined at build, and `turbo.json` hashes it, so the build is not reused from the cache). The panel leaves the page and `/api/chat` answers `404` before the rate limits and the
   model. Check: `curl -s -o /dev/null -w "%{http_code}" -X POST https://mirelnan.dev/api/chat` prints `404`. To
