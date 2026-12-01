@@ -140,9 +140,9 @@ declarations in a pull request, unless a decision keeps it as a kill switch (the
 
 The "Ask about me" panel is built only when `CHAT_ENABLED` is exactly `true`.
 
-- **Before launch:** on Vercel, `CHAT_ENABLED` = `true` for **Preview** only. It is not a secret, so it can be a plain
-  variable. CI sets it in `ci.yml`, so the e2e and axe tests can open the panel against a faked `/api/chat`.
-- **At launch:** add it for **Production** and redeploy production.
+- **Where it is set:** on Vercel, `CHAT_ENABLED` = `true` for **Production** and **Preview** (Production since the
+  launch, 2026-12-01). It is not a secret, so it can be a plain variable. CI sets it in `ci.yml`, so the e2e and axe
+  tests can open the panel against a faked `/api/chat`.
 - **To turn the chat off** (an incident, a model problem, a cost spike), the flag is its kill switch
   ([ADR 0017](adr/0017-ai-feature-flags-as-kill-switches.md)): in Vercel → Settings → Environment Variables, set
   `CHAT_ENABLED` for **Production** to empty (or delete it), then redeploy production (the value is
@@ -154,7 +154,7 @@ The "Ask about me" panel is built only when `CHAT_ENABLED` is exactly `true`.
 - Locally: `CHAT_ENABLED=true` in `apps/web/.env.local`, or on the command line
   (`CHAT_ENABLED=true pnpm --filter @mirelnan/web build`, or `dev`), shows the panel. A variable set on the command
   line wins over `.env.local`, so `CHAT_ENABLED=false pnpm --filter @mirelnan/web build` builds the page as
-  production sees it before launch.
+  production sees it with the chat turned off.
 - **Check that the chat is really out:** after that `false` build, `grep -rl "Your question" apps/web/.next/static`
   finds nothing. The HTML hiding the button is not enough: the panel's JavaScript must not be in the page either.
 
