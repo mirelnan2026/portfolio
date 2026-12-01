@@ -1,16 +1,23 @@
 import type { Profile } from "@mirelnan/domain";
 import { cn } from "cn";
 import { DownloadIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { buttonVariants } from "@/components/ui/button";
 
 /** The CV PDF without the phone number, served from `public/`. */
 const cvHref = "/mirel-nan-cv.pdf";
 
+interface HeroProps {
+  profile: Profile;
+  /** A way into another feature (the chat's button), passed by the page so this component imports no feature. */
+  action?: ReactNode;
+}
+
 /**
  * The first screen: who, what, where, and the ways to get in touch. Every word comes from the profile;
  * the headline's part after " · " is the differentiator, so it gets the accent.
  */
-export function Hero({ profile }: { profile: Profile }) {
+export function Hero({ profile, action }: HeroProps) {
   const [role, ...focus] = profile.headline.split(" · ");
 
   return (
@@ -37,6 +44,7 @@ export function Hero({ profile }: { profile: Profile }) {
           <DownloadIcon aria-hidden="true" />
           Download CV <span className="sr-only">(PDF)</span>
         </a>
+        {action}
         <a
           href={profile.linkedinUrl}
           target="_blank"

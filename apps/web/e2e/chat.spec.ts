@@ -62,6 +62,59 @@ test("opens from the header, moves focus to the question field, and closes with 
   await expect(page.getByRole("button", { name: "Ask about me" })).toBeFocused();
 });
 
+test("opens from the hero too, and gives focus back to the hero's button when closed", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const heroButton = page.getByRole("button", { name: "Ask about my work" });
+  await heroButton.click();
+  const dialog = page.getByRole("dialog", { name: "Ask about me" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("textbox", { name: "Your question" })).toBeFocused();
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  // Back to the button that opened it, not the header's (WCAG 2.4.3).
+  await expect(heroButton).toBeFocused();
+});
+
+test("opens and closes with Ctrl+K or ⌘K, from anywhere on the page", async ({ page }) => {
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", { name: "Ask about me" });
+  const download = page.getByRole("link", { name: /Download CV/ });
+  await download.focus();
+
+  await page.keyboard.press("Control+k");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("textbox", { name: "Your question" })).toBeFocused();
+  // Pressed again inside the panel, it closes it, and focus goes back where it was.
+  await page.keyboard.press("Control+k");
+  await expect(dialog).toBeHidden();
+  await expect(download).toBeFocused();
+
+  await page.keyboard.press("Meta+k");
+  await expect(dialog).toBeVisible();
+});
+
+test("ignores the shortcut with Shift, and names it on the header's button", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/");
+  await page.keyboard.press("Control+Shift+k");
+  // Past the opening animation: nothing opened.
+  await page.waitForTimeout(600);
+  await expect(page.getByRole("dialog", { name: "Ask about me" })).toHaveCount(0);
+
+  const trigger = page.getByRole("button", { name: "Ask about me" });
+  await expect(trigger).toHaveAttribute("aria-keyshortcuts", "Meta+K Control+K");
+  // The visible hint is filled in after hydration, from `sm` up, and never changes the button's name.
+  if (!isMobile) {
+    await expect(trigger.locator("kbd")).toHaveText(/^(⌘K|Ctrl K)$/);
+  }
+  await expect(trigger).toHaveAccessibleName("Ask about me");
+});
+
 test("shows the question and the answer in the conversation log", async ({ page }) => {
   await fakeChat(page, () => ({ status: 200, json: { answer: firstAnswer } }));
   const dialog = await openChat(page);
@@ -401,6 +454,26 @@ test("after a followed chip, the panel closed with Escape gives focus back to it
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("button", { name: "Ask about me" })).toBeFocused();
+});
+
+test("after a followed chip, the panel reopened with Ctrl+K gives focus back to where the visitor was", async ({
+  page,
+}) => {
+  const dialog = await askWithSources(page);
+  await dialog.getByRole("link", { name: /^JWP Connatix/ }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#experience-jwp-connatix")).toBeFocused();
+  // The visitor moves on before opening the panel again.
+  const download = page.getByRole("link", { name: /Download CV/ });
+  await download.focus();
+
+  // Opened by the shortcut, the panel never passes through its own open handler: the followed chip must be
+  // forgotten anyway, or closing it would send focus back to the old chip's target.
+  await page.keyboard.press("Control+k");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(download).toBeFocused();
 });
 
 test("a chip opened in a new tab leaves the panel open", async ({ page, context, isMobile }) => {
