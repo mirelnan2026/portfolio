@@ -1,6 +1,7 @@
 # 0013. Unreleased features are hidden by build-time flags
 
-- Status: Accepted
+- Status: Accepted; superseded in part by [0017](0017-chat-flag-as-kill-switch.md) (the chat's flag stays, as its kill
+  switch)
 - Date: 2026-11-28
 
 ## Context

@@ -69,6 +69,15 @@ let client: Anthropic | undefined;
 let key: Buffer | undefined;
 
 export async function POST(request: Request): Promise<Response> {
+  // The chat's kill switch (ADR 0017): with CHAT_ENABLED off, the route answers as if it did not exist, before the
+  // rate limits and the model, so nothing can spend through it. Compared inline, as in the layout (ADR 0013): the
+  // value is inlined at build by next.config.ts, so off means off for this whole deployment.
+  if (process.env.CHAT_ENABLED !== "true") {
+    return Response.json(
+      { error: "Not found." },
+      { status: 404, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   // Checked in order, so a blocked burst does not use the daily allowance. A 503 (the limiter did not answer) is not
   // a limit reached, so only a 429 is counted.
   const minute = await perMinute(request);
