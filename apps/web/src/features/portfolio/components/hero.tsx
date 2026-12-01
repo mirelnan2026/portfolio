@@ -39,12 +39,13 @@ export function Hero({ profile, action }: HeroProps) {
         )}
       </p>
       <p className="max-w-[42rem] text-muted-foreground">{profile.intro}</p>
-      <div className="flex flex-wrap items-center gap-3 pt-2">
-        <a href={cvHref} download className={cn(buttonVariants({ size: "lg" }))}>
+      {/* Phones, as the design canvas has it: the CV across the row, LinkedIn and Email side by side, then the chat
+          across the row. From sm up, one wrapping row. */}
+      <div className="grid grid-cols-2 gap-3 pt-2 sm:flex sm:flex-wrap sm:items-center">
+        <a href={cvHref} download className={cn(buttonVariants({ size: "lg" }), "col-span-2")}>
           <DownloadIcon aria-hidden="true" />
           Download CV <span className="sr-only">(PDF)</span>
         </a>
-        {action}
         <a
           href={profile.linkedinUrl}
           target="_blank"
@@ -60,6 +61,7 @@ export function Hero({ profile, action }: HeroProps) {
         >
           Email
         </a>
+        {action && <div className="col-span-2 grid sm:contents">{action}</div>}
       </div>
     </section>
   );

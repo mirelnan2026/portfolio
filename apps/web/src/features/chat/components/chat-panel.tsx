@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpIcon } from "lucide-react";
+import { ArrowUpIcon, MessageCircleIcon } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -242,6 +242,7 @@ export function ChatPanel() {
       <SheetTrigger
         render={<Button variant="outline" size="sm" aria-keyshortcuts="Meta+K Control+K" />}
       >
+        <MessageCircleIcon aria-hidden="true" />
         Ask about me
         <ShortcutHint />
       </SheetTrigger>

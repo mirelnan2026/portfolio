@@ -83,7 +83,7 @@ for (const [state, { replies, shows }] of Object.entries(chatStates)) {
       let calls = 0;
       await page.route("**/api/chat", (route) => route.fulfill(replies[calls++] ?? answered));
       await page.goto("/");
-      await page.getByRole("button", { name: "Ask about me" }).click();
+      await page.getByRole("banner").getByRole("button", { name: "Ask about me" }).click();
       const dialog = page.getByRole("dialog", { name: "Ask about me" });
       await expect(dialog).toBeVisible();
       for (const _reply of replies) {

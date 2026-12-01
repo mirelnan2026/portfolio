@@ -39,7 +39,7 @@ async function fakeChat(
 
 async function openChat(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Ask about me" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Ask about me" }).click();
   return page.getByRole("dialog", { name: "Ask about me" });
 }
 
@@ -59,14 +59,16 @@ test("opens from the header, moves focus to the question field, and closes with 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   // Focus goes back to what opened the panel (WCAG 2.4.3).
-  await expect(page.getByRole("button", { name: "Ask about me" })).toBeFocused();
+  await expect(
+    page.getByRole("banner").getByRole("button", { name: "Ask about me" }),
+  ).toBeFocused();
 });
 
 test("opens from the hero too, and gives focus back to the hero's button when closed", async ({
   page,
 }) => {
   await page.goto("/");
-  const heroButton = page.getByRole("button", { name: "Ask about my work" });
+  const heroButton = page.getByRole("main").getByRole("button", { name: "Ask about me" });
   await heroButton.click();
   const dialog = page.getByRole("dialog", { name: "Ask about me" });
   await expect(dialog).toBeVisible();
@@ -106,7 +108,7 @@ test("ignores the shortcut with Shift, and names it on the header's button", asy
   await page.waitForTimeout(600);
   await expect(page.getByRole("dialog", { name: "Ask about me" })).toHaveCount(0);
 
-  const trigger = page.getByRole("button", { name: "Ask about me" });
+  const trigger = page.getByRole("banner").getByRole("button", { name: "Ask about me" });
   await expect(trigger).toHaveAttribute("aria-keyshortcuts", "Meta+K Control+K");
   // The visible hint is filled in after hydration, from `sm` up, and never changes the button's name.
   if (!isMobile) {
@@ -406,7 +408,7 @@ test("following a role closes the panel, moves focus to the role, and keeps the 
   await expect(page.locator("#experience-jwp-connatix")).toBeFocused();
   await expect(page.locator("#experience-jwp-connatix")).toBeInViewport();
 
-  await page.getByRole("button", { name: "Ask about me" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Ask about me" }).click();
   await expect(dialog.getByRole("log", { name: "Conversation" })).toContainText("most recent role");
 });
 
@@ -418,7 +420,7 @@ test("following a skill selects it without reloading the page", async ({ page })
   await expect(page).toHaveURL(/\/\?skill=angular#skills$/);
   await expect(page.getByRole("button", { name: /^Angular/, pressed: true })).toBeVisible();
   // A reload would have lost the conversation: it is still there.
-  await page.getByRole("button", { name: "Ask about me" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Ask about me" }).click();
   await expect(dialog.getByRole("log", { name: "Conversation" })).toContainText("most recent role");
 });
 
@@ -449,11 +451,13 @@ test("after a followed chip, the panel closed with Escape gives focus back to it
   await dialog.getByRole("link", { name: /^JWP Connatix/ }).click();
   await expect(dialog).toBeHidden();
 
-  await page.getByRole("button", { name: "Ask about me" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Ask about me" }).click();
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("button", { name: "Ask about me" })).toBeFocused();
+  await expect(
+    page.getByRole("banner").getByRole("button", { name: "Ask about me" }),
+  ).toBeFocused();
 });
 
 test("after a followed chip, the panel reopened with Ctrl+K gives focus back to where the visitor was", async ({
@@ -738,7 +742,7 @@ test.describe("scrolling the conversation", () => {
 
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
-    await page.getByRole("button", { name: "Ask about me" }).click();
+    await page.getByRole("banner").getByRole("button", { name: "Ask about me" }).click();
 
     // Preview, 2026-12-01: the panel reopened at the top of a long conversation.
     await expect.poll(() => topInView(log, log.getByText("Question 3?"))).toBe(true);

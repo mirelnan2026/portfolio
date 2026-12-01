@@ -262,7 +262,8 @@ checks accessibility.
   steps Specify → Implement → Own the result stored as data (`WorkflowStep { slug, title, body, sourceSlug }`, table
   `workflow_steps`, port `WorkflowRepository`), worded in the first person from the employment brief's answer on AI
   tools, so the chat can answer "How do you work with AI tools?" from the same records.
-- **AI in the UI:** the chat opens from an "Ask about me" button in the header, from "Ask about my work" in the hero
+- **AI in the UI:** the chat opens from an "Ask about me" button in the header, from a second "Ask about me" in the hero (after Email,
+  teal on `brand-soft` as in the design canvas; one name for one function, WCAG 3.2.4; the header's has a chat icon)
   and with ⌘K / Ctrl+K anywhere on the page (which toggles it), as a 460px side sheet on desktop and full screen on
   phones. One panel, in the header; whether it is open lives in `ChatOpenProvider` (`features/chat/chat-open.tsx`, a
   context, like an Angular service holding a `BehaviorSubject`), which the root layout puts around the header and
