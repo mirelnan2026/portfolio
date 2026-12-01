@@ -97,6 +97,15 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   (an API route answers `404` before the rate limits and the model, a page calls `notFound()`), so turning it off
   (Production variable + redeploy) takes the entry points and the routes away. Other flags decide only
   what the page shows: their routes keep their own protections.
+- **Error pages:** `app/error.tsx` (a page that failed in the browser; the root layout's header and footer stay) and
+  `app/global-error.tsx` (the root layout failed: its own `<html>`, `globals.css`, fonts from `lib/fonts.ts`, its own
+  `ThemeProvider`, React `<title>`, no header or footer, home as a plain `<a>` for a full load) both render
+  `components/error-notice.tsx`: "Something went wrong", "Try again" (Next's `retry`) and "Back to the portfolio",
+  focus moved to the `h1`, never the error's message, digest or stack. Pages are prerendered, so only browser errors
+  reach them. Tested through a hook that is not a feature flag: `E2E_ERROR_PAGES=true` (CI only, never on Vercel,
+  inlined by `next.config.ts`, declared in turbo.json and `.env.example`) renders `E2eErrorTrigger` in `app/page.tsx`
+  (`boundary="page"`) and in the root layout (`"global"`), behind the same inline ternary; it throws after hydration
+  while the address has `?e2e-error=<boundary>`. A build with it off has no `e2e-error` in `.next/static`.
 
 ## Conventions
 
@@ -587,7 +596,9 @@ code review checks security.
   all on by default; `stackFrameVariables` would capture the visitor's question), `beforeSend: scrubErrorEvent`
   (`server/scrub-error-event.ts`, pure and tested: of the request only the method and the URL without its query;
   no user, breadcrumbs or extra), the environment from `VERCEL_ENV` (`"development"` without it), and no
-  `tracesSampleRate` (unset means no tracing; a test checks it is absent), no Replay, no profiling. The chat's handled
+  `tracesSampleRate` (unset means no tracing; a test checks it is absent), no Replay, no profiling. The Anthropic
+  client is built with `openTelemetry: false` (`server/anthropic.ts`, tested): the SDK's own spans injected a context
+  that is not the active one, and Sentry's propagator warned on every model request. The chat's handled
   failures reach Sentry through `reportError`, a dependency of `ChatHandlerDeps` passed on to `runChatTurn` (called in
   its `catch`, never for a cancelled request, a refusal or an empty answer), wired in the route as
   `reportError(error, { feature: "chat" })`: the error alone, never the question, the answer, the conversation or the
