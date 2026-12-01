@@ -515,6 +515,9 @@ code review checks security.
 - **Database:** the runtime uses a read-only Postgres role; migrations/seed use a separate role; TLS required; queries
   only through Drizzle (parameterized), no string-built SQL.
 - **Supply chain:** frozen lockfile in CI, `pnpm audit`, Dependabot, install scripts allowed only via `allowBuilds`;
+  an advisory whose patch is younger than 7 days, and that cannot be reached here, is skipped in
+  `auditConfig.ignoreGhsas` with the date to remove it (first: cross-spawn, Windows only, until 2026-12-06), rather
+  than installing code days old;
   GitHub Actions pinned to commit SHA with minimal `permissions:`. `minimumReleaseAge: 10080` (7 days) in
   `pnpm-workspace.yaml`, which pnpm 12 also enforces on the lockfile (a `--frozen-lockfile` install fails on a too-young
   entry), with `minimumReleaseAgeExclude` only for the daily browser-data packages (`caniuse-lite`,
