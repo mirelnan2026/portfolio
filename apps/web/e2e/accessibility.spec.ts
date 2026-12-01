@@ -113,3 +113,28 @@ for (const [state, { replies, shows }] of Object.entries(chatStates)) {
     });
   }
 }
+
+/**
+ * The two error pages, made to appear by the test hook (`?e2e-error=…`, built only with E2E_ERROR_PAGES=true):
+ * error.tsx inside the site's header and footer, global-error.tsx as its own document.
+ */
+for (const boundary of ["page", "global"] as const) {
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`the ${boundary} error page meets WCAG 2.2 AA in ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(`/?e2e-error=${boundary}`);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Something went wrong");
+      // global-error brings its own theme provider: without it, "dark" would check the light colours again.
+      if (colorScheme === "dark") {
+        await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+      }
+      const { violations } = await new AxeBuilder({ page }).withTags(wcagAA).analyze();
+      expect(
+        violations.map((violation) => ({
+          rule: violation.id,
+          elements: violation.nodes.map((node) => node.target.join(" ")),
+        })),
+      ).toEqual([]);
+    });
+  }
+}

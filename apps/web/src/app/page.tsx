@@ -3,6 +3,7 @@ import { caseStudyCards } from "@/features/portfolio/case-studies";
 import { CaseStudies } from "@/features/portfolio/components/case-studies";
 import { EducationAndLanguages } from "@/features/portfolio/components/education-languages";
 import { Experience } from "@/features/portfolio/components/experience";
+import { E2eErrorTrigger } from "@/components/e2e-error-trigger";
 import { ChatButton } from "@/features/chat/components/chat-button";
 import { Hero } from "@/features/portfolio/components/hero";
 import { Highlights } from "@/features/portfolio/components/highlights";
@@ -94,6 +95,8 @@ export default async function HomePage() {
       <CaseStudies cards={caseStudyCards(caseStudies, experiences, projects, skills)} />
       <HowIWork intro={workflowIntro(profile.summary)} steps={workflow} />
       <EducationAndLanguages education={education} languages={languages} />
+      {/* Test hook for error.tsx, only in CI builds (E2E_ERROR_PAGES); a ternary, so other builds drop it. */}
+      {process.env.E2E_ERROR_PAGES === "true" ? <E2eErrorTrigger boundary="page" /> : null}
     </div>
   );
 }

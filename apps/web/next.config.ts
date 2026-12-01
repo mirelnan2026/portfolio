@@ -14,7 +14,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Inlined at build, so `process.env.CHAT_ENABLED === "true"` in the root layout is a constant: when it is false
   // the bundler drops the ChatPanel import, and none of the chat's JavaScript reaches the page.
-  env: { CHAT_ENABLED: process.env.CHAT_ENABLED ?? "" },
+  // E2E_ERROR_PAGES adds the test hook that throws on `?e2e-error=page|global`: set in CI only, never on Vercel.
+  env: {
+    CHAT_ENABLED: process.env.CHAT_ENABLED ?? "",
+    E2E_ERROR_PAGES: process.env.E2E_ERROR_PAGES ?? "",
+  },
   // Next asks for a promise; the list is known at build time.
   headers: () =>
     Promise.resolve([

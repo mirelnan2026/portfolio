@@ -42,6 +42,8 @@ jobs:
       DATABASE_URL: postgresql://postgres@localhost:5432/portfolio?sslmode=disable
       # The chat is built in CI so the e2e and axe tests can open it; /api/chat is faked there (no API key).
       CHAT_ENABLED: "true"
+      # Builds the test hook that makes the error pages appear (`?e2e-error=page|global`); never set on Vercel.
+      E2E_ERROR_PAGES: "true"
 
     steps:
       # Third-party actions are pinned to a commit SHA (a tag can be moved); the comment names the release.

@@ -9,8 +9,9 @@ the repository interfaces of `@mirelnan/domain`, wired once in `src/server/conta
 
 ```
 src/
-├─ app/                    routing only: layout, page, 404, /accessibility, robots, sitemap, the share image,
-│                          /llms.txt, /api/health
+├─ app/                    routing only: layout, page, 404, the error pages (error.tsx inside the site,
+│                          global-error.tsx when the root layout fails), /accessibility, robots, sitemap,
+│                          the share image, /llms.txt, /api/health
 ├─ features/portfolio/     the portfolio feature
 │  ├─ queries.ts           every read, cached ("use cache" + cacheLife("max")), server-only
 │  ├─ *.ts                 pure, tested helpers: highlights, timeline, skills, case studies, metadata,
@@ -25,16 +26,18 @@ src/
 │                          "Try asking" questions (each an evaluation case), components/chat-panel.tsx the panel,
 │                          components/source-chips.tsx the links under an answer
 │                          and components/elapsed-time.tsx the seconds shown while it thinks
+├─ components/             error-notice.tsx (what both error pages show), e2e-error-trigger.tsx (the error
+│                          pages' test hook, built only with E2E_ERROR_PAGES)
 ├─ components/layout/      header, section navigation, theme toggle, skip link, footer
 ├─ components/ui/          shadcn/ui components on Base UI, with our accessibility fixes
-├─ lib/                    security headers, deployment flags, the canonical origin, the 429 and 503 responses
+├─ lib/                    the fonts (shared with global-error), security headers, deployment flags, the canonical origin, the 429 and 503 responses
 ├─ server/                 env validation, the composition root, the rate limiter and the chat turn
 │                          signature (server-only; the signature functions are pure, see ADR 0010); error
 │                          reporting to Sentry and its pure event scrubber (ADR 0014)
 └─ instrumentation.ts      starts Sentry once per server instance (Node.js runtime) and reports errors that
                            escape a route or a render
 e2e/                       Playwright specs: axe on every page and theme and on the chat's states, smoke,
-                           headers, SEO, the chat panel against a faked /api/chat
+                           headers, SEO, the chat panel against a faked /api/chat, the two error pages
 ```
 
 ## How data reaches the page
@@ -71,6 +74,7 @@ rendered as text, never as HTML.
 | `ANTHROPIC_API_KEY`        | `.env.local`, Vercel (Sensitive) | Claude API key for the chat; read on the first chat request, never at build                                                  |
 | `CHAT_SIGNING_KEY`         | `.env.local`, Vercel (Sensitive) | HMAC key for the chat's assistant turns (ADR 0010): 32 random bytes, base64url; a different key per environment              |
 | `CHAT_ENABLED`             | `.env.local`, CI, Vercel Preview | `true` builds the chat panel into the page; inlined at build, so a change needs a new deploy; not on Production until launch |
+| `E2E_ERROR_PAGES`          | CI only                          | `true` builds the test hook that shows an error page on `?e2e-error=page` or `?e2e-error=global`; never set on Vercel        |
 | `SENTRY_DSN`               | Vercel (Sensitive), optional     | Sentry's address for server errors (ADR 0014); read when the server starts, never at build; without it reporting is off      |
 
 Copy `.env.example` to `.env.local`; the reader URL comes from `pnpm --filter @mirelnan/db db:reader`.
