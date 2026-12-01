@@ -74,7 +74,12 @@ describe("buildSystemPrompt", () => {
 
   // Preview pass, 2026-12-01 (B5): asked for a phone number, the chat offered his roles instead of a way to reach him.
   it("answers a contact question with the profile's email and LinkedIn, never a phone number", () => {
-    expect(prompt).toContain("to contact Mirel, give the email and LinkedIn from get_profile");
+    expect(prompt).toContain(
+      "asked how to reach him, give the email and LinkedIn from get_profile",
+    );
+    // "to contact Mirel, give …" read as an instruction for any answer: 2 in 5 of "Does Mirel still work at JWP
+    // Connatix?" ended with the email (full run, 2026-12-01).
+    expect(prompt).not.toContain("to contact Mirel, give");
   });
 
   it("keeps phone numbers and unreleased work out of the answers", () => {

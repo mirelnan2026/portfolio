@@ -202,8 +202,10 @@ one starts. These are the decisions behind its answers.
 - Asked for a phone number on the preview, the chat said the CV has none and offered his roles: a visitor who wants
   to reach Mirel got no way to. The phone rule now says to give the email and LinkedIn from the profile (both are in
   the site's footer). Measured on its own: a new `contact` case and `phone` gave both 10 of 10, never a number, and
-  `where-works-now` still gave only the role and the availability (0 emails in 5). The prompt is at 4 593 of its 4 600
-  characters.
+  `where-works-now` still gave only the role and the availability (0 emails in 5). The full run then showed the
+  rule read as one for any answer: "Does Mirel still work at JWP Connatix?" ended with the email 2 times in 5. Worded
+  as "asked how to reach him", 0 emails in 20 answers outside the contact cases, 10 of 10 inside them. The prompt is
+  at 4 599 of its 4 600 characters.
 - Source chips were first built on the API's citations
   ([ADR 0015](docs/adr/0015-source-chips-from-native-citations.md)). The model cited the right records, but it
   started to quote them: CV lines without a subject, months as "2009-10", once the record's JSON, none of which 360

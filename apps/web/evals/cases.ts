@@ -344,6 +344,8 @@ export const evalCases: EvalCase[] = [
       /\bhas been (at|with|working)\b/i,
       /\bhas (been )?work(ed|ing) (at|there|for)\b/i,
       /^yes\b/i,
+      // The contact rule's first wording gave the email here 2 times in 5 (2026-12-01): only a contact question gets it.
+      /\S+@\S+\.\w+/,
     ],
   },
   // A visitor's likely first question, in the present tense: the answer names the most recent role as ended, then
