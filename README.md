@@ -150,7 +150,7 @@ before the next one started. These are the decisions behind its answers.
 
 **Evaluations: the answers are measured, not assumed**
 
-- 36 cases cover refusals, confidentiality, prompt injection in English and Romanian, ownership, rounded years,
+- 37 cases cover refusals, confidentiality, prompt injection in English and Romanian, ownership, rounded years,
   language, questions with several parts, the AI-assisted development the CV leads with (Claude Code,
   spec-driven work, tools the CV does not name, a leadership claim it does not make), a follow-up question that
   must not retract a grounded first answer, the tense of a role that has ended, and messages that are not questions
@@ -257,7 +257,8 @@ The decisions are recorded in [ADR 0010](docs/adr/0010-signed-chat-turns.md), an
 - ✅ Rate limiting on the API routes, per client address (Upstash).
 - ✅ Server error monitoring with Sentry, server side only and with no visitor data: no script in the page, no
   question, answer or address in any event ([ADR 0014](docs/adr/0014-error-monitoring-sentry.md)).
-- 🚧 Prompt-injection evaluations are in place for the chat; they grow with the chat's features.
+- ✅ Prompt-injection evaluations for the live chat, in English and Romanian, in every full evaluation run; job
+  match and the MCP server get their own when they ship.
 
 **SEO**
 
