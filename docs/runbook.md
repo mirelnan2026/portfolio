@@ -1,6 +1,7 @@
 # Runbook
 
-How to operate the site: deploying, changing data, rotating credentials and recovering from a bad release.
+How to operate the site: deploying, changing data, rotating credentials and recovering from a bad release. What
+to watch on the live site, and how, is in [`monitoring.md`](monitoring.md).
 It assumes the setup described in the README: Vercel for hosting, Neon for Postgres, Upstash for Redis (rate
 limiting), GitHub for code and CI.
 
@@ -189,19 +190,8 @@ production, then disable the old key.
 
 ## Reading the chat's counters
 
-What visitors asked is counted per day, never stored (no question or answer text, no IP). To read a day:
-
-1. Upstash console → the database → **Data Browser**.
-2. Search `chat:stats:production:*` (previews write `chat:stats:preview:*`, local runs `chat:stats:development:*`)
-   and open a day, `chat:stats:production:2026-12-01`: a hash.
-3. Read the fields: `turns` (questions answered or failed), `outcome:answered`, `outcome:not-in-cv`,
-   `outcome:confidential`, `outcome:not-a-question`, `outcome:off-topic`, `outcome:failed`; `source:<chip id>` (how
-   often a role, skill, case study or the working method came up); `question:<n>` (how far conversations go);
-   `steps` and `durationMs` (divide by `turns` for the averages); `limited:minute`, `limited:day` (rate limits
-   reached).
-
-Keys expire 90 days after their day's last write. A high share of `outcome:not-in-cv` means visitors ask for something
-the CV does not hold: compare it with the chips of the same day before changing the data or the prompt.
+Moved to [`monitoring.md`](monitoring.md#the-chats-daily-counters), with the log line, the signals to watch and how a
+finding becomes a change.
 
 ## Rolling back
 

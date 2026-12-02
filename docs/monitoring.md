@@ -1,0 +1,186 @@
+# Monitoring
+
+How the live site is watched, what each signal means, and how a finding becomes a change. The procedures for
+operating the platforms (deploys, rotations, rollbacks) are in the [runbook](runbook.md).
+
+The site keeps **no conversation**: no question text, no answer text, no IP address is stored or logged anywhere
+([ADR 0010](adr/0010-signed-chat-turns.md), [ADR 0014](adr/0014-error-monitoring-sentry.md)). Every signal below is a
+count, a time or an error. What visitors actually asked cannot be read back, on purpose; the
+[improvement loop](#from-a-signal-to-a-change) works around it with the owner's own questions and the evaluations.
+
+## Where the signals are
+
+| Source                           | What it shows                                                                  | Kept                               |
+| -------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------- |
+| Vercel → Logs                    | one `chat_turn` line per chat question; server errors (`chat turn failed: …`)  | short (the plan's log retention)   |
+| Upstash → Data Browser           | the chat's daily counters, `chat:stats:<env>:<YYYY-MM-DD>`                     | 90 days after the day's last write |
+| Sentry (`portfolio-web`)         | server errors, tagged `feature: chat` or `feature: chat-stats`, by environment | the free plan's retention          |
+| Anthropic Console → Usage / Cost | what each workspace really spent (production key: `portfolio-production`)      | the console's history              |
+| Vercel → Web Analytics           | page views, referrers, countries, devices (cookieless)                         | the plan's retention               |
+| Google Search Console            | indexing, search queries, Core Web Vitals from real visitors                   | 16 months                          |
+
+Environments are kept apart everywhere: production, `preview` (pull requests) and `development` (local runs) have
+their own Redis keys, their own Sentry environment and their own Vercel log filter. Test on a preview: on
+production, ask only the one check question after a deploy, so the production numbers stay the visitors' own.
+
+## The chat's log line
+
+Every question writes one line, at `info` level, whatever its outcome:
+
+```json
+{
+  "event": "chat_turn",
+  "ok": true,
+  "outcome": "not-in-cv",
+  "steps": 2,
+  "tools": ["search_cv"],
+  "sources": ["skill:aws", "skill:vercel"],
+  "durationMs": 3599,
+  "inputTokens": 6400,
+  "outputTokens": 410,
+  "costMicroUsd": 845
+}
+```
+
+| Field                                         | Meaning                                                                                                              |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `ok`                                          | the visitor got an answer (`false`: a failure, a refusal, a cut-off or empty answer)                                 |
+| `outcome`                                     | the kind of answer: `answered`, `not-in-cv`, `confidential`, `not-a-question`, `off-topic`, `failed`, or `abandoned` |
+| `steps`                                       | model requests for this question (at most 6); 2 is one tool round and the answer                                     |
+| `tools`                                       | the CV tools that returned data, each once, in order; `[]` = answered without reading                                |
+| `sources`                                     | the ids of the chips shown under the answer                                                                          |
+| `durationMs`                                  | the loop's time, from the first model request to the answer                                                          |
+| `inputTokens`, `outputTokens`, `costMicroUsd` | what the question used and cost, in millionths of a dollar, priced when it was asked                                 |
+
+**Reading it:** Vercel → the project → **Logs**, filter `environment:production` and the path `/api/chat`; open a
+line for its `message`. To keep lines beyond the retention, use **Copy** (JSONL) and save them locally.
+
+- `tools: []` with `ok: true` on a question about Mirel means the model answered without reading the CV. Look at the
+  answer if it was your own question: a "not in the CV" written without a tool call is a guess.
+- `outcome` is the same kind of answer the counters count ([what each outcome means](#what-each-outcome-means)),
+  plus `abandoned` for a visitor who left: such a line can have `ok: true`, when the answer was ready but nobody was
+  there to read it.
+- A failure also writes `chat turn failed: <cause>` at `error` level, and the same error reaches Sentry.
+- Lines that are not the application's, such as `[tls-profile] applied 'aws' -> …`, come from the platform's runtime:
+  informational, nothing to do unless they come with connection errors in the same request.
+
+## The chat's daily counters
+
+One Redis hash per environment and UTC day, written after each answer (never in the way of it). To read a day:
+
+1. Upstash console → the database → **Data Browser**.
+2. Search `chat:stats:production:*` (previews write `chat:stats:preview:*`, local runs `chat:stats:development:*`)
+   and open a day, `chat:stats:production:2026-12-01`: a hash.
+3. Read the fields:
+
+| Field                                                                                                                            | Meaning                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `turns`                                                                                                                          | questions answered or failed (not abandoned, not rate-limited)                                     |
+| `outcome:answered`, `outcome:not-in-cv`, `outcome:confidential`, `outcome:not-a-question`, `outcome:off-topic`, `outcome:failed` | the kind of answer, read from the answer, never the question                                       |
+| `question:<n>`                                                                                                                   | questions that were the n-th of their conversation (1 to 10); `question:1` = conversations started |
+| `source:<chip id>`                                                                                                               | how often a role, skill, case study or the working method was linked                               |
+| `steps`, `durationMs`                                                                                                            | sums: divide by `turns` for the averages                                                           |
+| `inputTokens`, `outputTokens`, `costMicroUsd`                                                                                    | sums, abandoned questions included                                                                 |
+| `abandoned`                                                                                                                      | visitors who left before the answer (not in `turns`; their cost is in `costMicroUsd`)              |
+| `limited:minute`, `limited:day`                                                                                                  | questions refused by a rate limit (they never reach the model)                                     |
+
+### What each outcome means
+
+The outcome is read from the answer alone (`apps/web/src/features/chat/answer-outcome.ts`), never from the question,
+in this order:
+
+| Outcome          | When                                                                                                                                                 | How to read it                                                                                                                                                                                                           |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `confidential`   | the answer is exactly the confidentiality reply                                                                                                      | someone asked about internal details of client work; a few are normal, a run of them on one day is someone probing                                                                                                       |
+| `not-a-question` | the answer opens with "I didn't catch a question there."                                                                                             | greetings, tests, stray text; many of them with `limited:*` is someone scripting the chat                                                                                                                                |
+| `off-topic`      | the answer opens with "I only answer questions about Mirel's …"                                                                                      | questions that are not about Mirel (general coding help, other people); a high share means the chat is used as a free assistant                                                                                          |
+| `not-in-cv`      | the answer contains "not in the CV" (or "Neither X nor Y is in the CV")                                                                              | a visitor asked for something the CV lacks, **including partial answers** ("Kubernetes is not in the CV. The cloud tools are AWS and Vercel."); worth a look, since each is a fact a recruiter wanted                    |
+| `answered`       | none of the above                                                                                                                                    | answered from the CV; a paraphrase of the formula ("The CV does not mention Vue") also lands here, so `not-in-cv` can be slightly under-counted                                                                          |
+| `failed`         | no answer reached the visitor: a model or tool error, a timeout, a refusal, an answer cut off by the token limit, an empty answer, or too many steps | always worth a look: the cause is in the `chat turn failed` log line and Sentry (a refusal, a cut-off or empty answer and too many steps are not errors, so they reach neither: look for `ok: false` with no error line) |
+
+### Tokens and cost
+
+| Field          | What it counts                                                                                                                                                                             | How to read it                                                                                                                                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inputTokens`  | everything sent to the model, summed over the question's requests: the system prompt and the tool definitions (sent again on every request), the conversation so far, and the tool results | most of a question's tokens. It grows with `steps` (each request sends everything again) and with the conversation's length, so a 5th question costs more than a 1st; a jump with the same `steps` means a prompt, tool or data change |
+| `outputTokens` | everything the model wrote: its hidden thinking, its tool calls and the answer                                                                                                             | fewer than input, but priced higher. Thinking is most of it, so a short answer can still have many output tokens                                                                                                                       |
+| `costMicroUsd` | the cost in millionths of a dollar, from the two counts and the price table in `apps/web/src/features/chat/pricing.ts`, priced when the question was asked                                 | divide by 1 000 000 for dollars: `845` is $0.000845, and `1 000 000` is one dollar. Past days keep their price if the table changes later                                                                                              |
+
+Only the requests that came back are counted: a request cancelled or timed out on its way reports no tokens, so the
+counters can be slightly below the bill. A visitor who left still counts what their question had cost until then
+(`abandoned`).
+
+**Derived numbers:**
+
+- Average cost per answered question: `costMicroUsd / turns / 1 000 000` dollars.
+- Average time: `durationMs / turns`; average requests: `steps / turns`.
+- Follow-up rate: `question:2 / question:1`, the share of conversations that went on after the first answer.
+- Not-in-the-CV share: `outcome:not-in-cv / turns`.
+
+The day is the UTC day: a conversation that crosses midnight UTC is split between two keys. Counts are best-effort
+(a failed write is reported to Sentry, not retried), so they are for trends, not accounting. The bill is the
+Anthropic Console's usage page; `costMicroUsd` is an estimate from the price table in
+`apps/web/src/features/chat/pricing.ts`.
+
+## What to look for
+
+| Signal                                                | Likely meaning                                                       | First thing to check                                                      |
+| ----------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `outcome:failed` > 0, or `ok: false` lines            | the model, a tool or the database failed                             | Sentry (`feature: chat`) and the `chat turn failed` log lines             |
+| a new Sentry issue with `feature: chat-stats`         | the counters could not be written                                    | Upstash status and token; the chat itself is unaffected                   |
+| a high `outcome:not-in-cv` share                      | visitors ask for what the CV does not hold, or the tools miss it     | the same day's chips; then ask the likely questions yourself on a preview |
+| `tools: []` lines on CV questions                     | the model answered without reading the data                          | the prompt rule and an evaluation case for that kind of question          |
+| average `steps` or `durationMs` rising                | questions need more tool rounds, or the model or the database slowed | `steps` per line; a run of the evaluations to compare with the baseline   |
+| `abandoned` rising                                    | visitors give up while waiting                                       | `durationMs` on the same days                                             |
+| `limited:minute` / `limited:day` from more than a few | limits too tight for real use, or someone scripting the chat         | the share of `outcome:off-topic` and `not-a-question` on the same days    |
+| average cost per question rising                      | longer answers, more steps, or a model or prompt change              | the evaluations' cost per case for the same change                        |
+| a high `question:2 / question:1`                      | first answers lead to follow-ups                                     | which chips appear: they show what visitors went on to read               |
+| a skill or role that never appears in `source:*`      | nobody asks, or answers never name it                                | ask about it on a preview; check the answer names the record              |
+| the Anthropic workspace alert email                   | spending is near the workspace's monthly limit                       | counters for unusual volume; `CHAT_ENABLED` is the kill switch (runbook)  |
+
+## How often
+
+- **After each production deploy:** ask one question on the live site, then check its `chat_turn` line (`ok: true`,
+  the expected `tools`, a cost) and that the day's hash grew.
+- **Weekly (five minutes):** the last seven production hashes (turns, outcomes, abandoned, limited, cost), open
+  Sentry issues, the Anthropic usage page against the counters' cost.
+- **Monthly:** Web Analytics (visits, referrers) next to the chat's `question:1` (how many conversations are started),
+  Search Console (queries, indexing, Core Web Vitals).
+
+## From a signal to a change
+
+Counters say **that** something happens, not **what** was asked. A change follows the same path every time:
+
+1. **Note it.** Write the signal down with the day it was seen, as a quality note in the working plan or an issue,
+   with the numbers that show it (fields and days, never a visitor's text).
+2. **Reproduce it on a preview.** Ask the questions that could cause it, as a visitor would, and read the answers
+   and their `chat_turn` lines. The manual pass in [`chat-preview-test.md`](chat-preview-test.md) lists the questions
+   already covered.
+3. **Turn it into an evaluation case** before changing anything: the question, what a good answer must and must not
+   do, and the CV facts it depends on (`dataFact`). The evaluations are described in `apps/web/README.md`
+   ("Evaluations").
+4. **Fix the right layer:**
+   - the CV lacks a fact that a registered source holds → `packages/cv-data` (see its README), then a reseed with the
+     deploy;
+   - the tools return the fact but the answer misses it → the prompt or a tool's description in `packages/ai`, one
+     change at a time, measured with the evaluations (one variable per change);
+   - the answer is right but the page is hard to use → the UI, with its e2e and accessibility checks;
+   - a limit or a setting is wrong → its constant, with the reason in the commit.
+5. **Measure it.** Run the targeted cases first, then a full run for the baseline; compare pass rate, steps and cost
+   per case with the previous baseline.
+6. **Ship it and watch.** After the deploy, compare the same counters on the following days with the days before.
+
+## Keeping the documentation in step
+
+A finding that changes a rule changes its documentation in the same pull request:
+
+- `CLAUDE.md`: the rule, for future work on the repository;
+- `README.md` ("How the chat is built to answer well"): what a reader needs to know about the chat's behaviour,
+  limits and measured numbers;
+- an ADR in `adr/` when the decision is significant (a new ADR, never an edited one);
+- this file, when a log field, a counter, a signal or a check changes; the [runbook](runbook.md), when a procedure
+  changes;
+- [`chat-preview-test.md`](chat-preview-test.md), when a new question belongs in the manual pass.
+
+Spending limits are never written in this repository, here included: the console holds them, and a public figure
+would tell an attacker how much spending takes the chat offline.
