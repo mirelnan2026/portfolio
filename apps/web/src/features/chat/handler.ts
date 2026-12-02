@@ -9,12 +9,13 @@ import { toYearMonth } from "@mirelnan/domain";
 import { signAssistantTurn } from "../../server/chat-turn-signature";
 import { type AnswerOutcome, answerOutcome } from "./answer-outcome";
 import type { SourceLink } from "./client";
+import { costMicroUsd, type PricedModel } from "./pricing";
 import { parseChatRequest } from "./request";
 import { sourceLinks } from "./source-links";
 import { runChatTurn } from "./turn";
 
 /** The model the evaluations ran on: a change goes through a commit and the evaluations again. */
-export const chatModel = "claude-haiku-5-5";
+export const chatModel: PricedModel = "claude-haiku-5-5";
 
 /** How long a signed answer stays usable in the conversation (ADR 0010). */
 const answerTtlSeconds = 15 * 60;
@@ -22,17 +23,33 @@ const answerTtlSeconds = 15 * 60;
 const noStore = { "Cache-Control": "no-store" };
 
 /**
- * One question's counts for the chat's statistics: what kind of answer it got, the chips' ids, its number in the
- * conversation, and the loop's requests and time. No question, no answer text, no IP.
+ * What a question's requests used and cost. The cost is priced when the question is asked, so a later price change
+ * leaves past days as they were; the tokens stay as the raw fact to price again.
  */
-export interface TurnStats {
-  outcome: AnswerOutcome | "failed";
-  sources: readonly string[];
-  /** 1 for the first question of a conversation. */
-  question: number;
-  steps: number;
-  durationMs: number;
+export interface TurnCost {
+  inputTokens: number;
+  outputTokens: number;
+  /** Millionths of a dollar, a whole number (`costMicroUsd`). */
+  costMicroUsd: number;
 }
+
+/**
+ * One question's counts for the chat's statistics: what kind of answer it got, the chips' ids, its number in the
+ * conversation, the loop's requests and time, and what it cost. A visitor who left before the answer is counted only
+ * as `abandoned` with its cost, since the requests that came back are paid for. No question, no answer text, no IP.
+ */
+export type TurnStats = TurnCost &
+  (
+    | {
+        outcome: AnswerOutcome | "failed";
+        sources: readonly string[];
+        /** 1 for the first question of a conversation. */
+        question: number;
+        steps: number;
+        durationMs: number;
+      }
+    | { outcome: "abandoned" }
+  );
 
 export interface ChatHandlerDeps {
   client: Anthropic;
@@ -121,28 +138,39 @@ export async function handleChatRequest(
   const finished = deps.now();
   const sources = turn.ok ? await sourcesOf(turn.answer, turn.outputs, deps) : noSources;
   const durationMs = finished.getTime() - started.getTime();
-  // A visitor who left asked nothing that was answered: the question is not counted.
-  if (!request.signal.aborted) {
-    deps.recordTurn({
-      outcome: turn.ok ? answerOutcome(turn.answer) : "failed",
-      sources: sources.ids,
-      // The messages end with the question: 1, 3, 5 … messages are questions 1, 2, 3 …
-      question: Math.ceil(parsed.messages.length / 2),
-      steps: turn.steps,
-      durationMs,
-    });
-  }
-  // What the loop did, for the server log: tools, chips, request count and time, never the question, the answer or
-  // the IP.
+  const cost: TurnCost = { ...turn.usage, costMicroUsd: costMicroUsd(chatModel, turn.usage) };
+  // A visitor who left asked nothing that was answered, even when the answer was ready: only its cost is counted.
+  const outcome: TurnStats["outcome"] = request.signal.aborted
+    ? "abandoned"
+    : turn.ok
+      ? answerOutcome(turn.answer)
+      : "failed";
+  deps.recordTurn(
+    outcome === "abandoned"
+      ? { outcome, ...cost }
+      : {
+          outcome,
+          sources: sources.ids,
+          // The messages end with the question: 1, 3, 5 … messages are questions 1, 2, 3 …
+          question: Math.ceil(parsed.messages.length / 2),
+          steps: turn.steps,
+          durationMs,
+          ...cost,
+        },
+  );
+  // What the loop did, for the server log: the outcome, tools, chips, request count, time, tokens and cost, never the
+  // question, the answer or the IP.
   // eslint-disable-next-line no-console -- the one info line per turn the server keeps (ADR 0012)
   console.info(
     JSON.stringify({
       event: "chat_turn",
       ok: turn.ok,
+      outcome,
       steps: turn.steps,
       tools: turn.tools,
       sources: sources.ids,
       durationMs,
+      ...cost,
     }),
   );
   if (!turn.ok) {

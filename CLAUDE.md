@@ -21,6 +21,10 @@ Follow both; where they differ, `CLAUDE.local.md` wins.
 - **Every folder in `packages/` and `tooling/` has a `README.md`** (what it is, its public API or presets, the
   rules it holds); `apps/web/README.md` (structure, data flow, environment, design rules, scripts) follows the same
   rule. A change to a package's API, structure, presets or rules updates its README in the same commit.
+- **`docs/how-it-was-built.md`** is the public account of the workflow (spec-driven steps, division of work, the
+  review skill, guardrails, how the chat is measured, lessons), summarised in the root README's "How it was built".
+  Update it when the way of working changes. Public only: no private paths, client names, excluded topics, spending
+  amounts or account details.
 - **Keep `CLAUDE.md` and `README.md` in sync with decisions.** Whenever an architecture, tooling, convention,
   security or accessibility decision is made or changed, update both in the same step: `CLAUDE.md` (rules for
   future sessions) and `README.md` (what a reader or contributor needs). Significant decisions also get an ADR in
@@ -496,15 +500,20 @@ code review checks security.
   is not evidence), signed with the rest; a missing, unknown or repeated name makes the turn malformed. The prompt
   tells the model to keep an answer with a `<sources>` note unless a new tool result contradicts it, and never to
   write the tag; `withoutSourcesTags` removes a note from the model's answer before signing, tool names included (a
-  lone tag too), so a visitor cannot make it echo a note after an invented claim and never reads a bare tool name. The handler logs one line per turn, `{ event: "chat_turn", ok, steps, tools, sources, durationMs }` (`sources`: the chips' ids) (the loop's time, from the
+  lone tag too), so a visitor cannot make it echo a note after an invented claim and never reads a bare tool name. The handler logs one line per turn, `{ event: "chat_turn", ok, outcome, steps, tools, sources, durationMs, inputTokens, outputTokens, costMicroUsd }` (`outcome` as counted, or `abandoned`) (`sources`: the chips' ids) (the loop's time, from the
   injected clock), never the question,
   the answer or the IP (an inline `no-console` exception). **Counters** (not stored conversations): the same
-  turn goes to `recordTurn` (a `ChatHandlerDeps` dependency, skipped for a visitor who left) as `TurnStats`: the
+  turn goes to `recordTurn` (a `ChatHandlerDeps` dependency) as `TurnStats`: the
   outcome `answerOutcome(answer)` reads from the answer alone (`answered`, `not-in-cv`, `confidential`,
   `not-a-question`, `off-topic`, or `failed`; the fixed replies are checked against the prompt in a test), the chips'
-  ids, the question's number, steps and time. `server/chat-stats.ts` adds them with `HINCRBY` to one Upstash hash per
+  ids, the question's number, steps and time, and its cost (`TurnCost`: the tokens of every response that came back,
+  refusals and cut-off answers included, summed by `runChatTurn`, and `costMicroUsd`, millionths of a dollar as a
+  whole number so `HINCRBY` adds it exactly, priced at the time from `features/chat/pricing.ts`, the one price table
+  the evaluations' `budget.ts` imports too; `chatModel` is typed `PricedModel`, so a model without a price fails the
+  typecheck; no prompt caching, so input and output prices suffice). A visitor who left before the answer is counted
+  only as `abandoned` with its cost (not in `turns`). `server/chat-stats.ts` adds them with `HINCRBY` to one Upstash hash per
   environment (`VERCEL_ENV`, `development` without it) and UTC day, `chat:stats:<env>:<YYYY-MM-DD>`, fields such as
-  `outcome:not-in-cv`, `source:skill:react`, `question:2`, `steps`, `durationMs`, `limited:minute`, in one pipeline
+  `outcome:not-in-cv`, `source:skill:react`, `question:2`, `steps`, `durationMs`, `inputTokens`, `outputTokens`, `costMicroUsd`, `limited:minute`, in one pipeline
   that also sets a 90-day expiry; the write runs in `waitUntil`, and a failure is reported (`feature: "chat-stats"`),
   never thrown. The route counts a 429 by its limit (not a 503). No question text, answer text or IP is ever counted.
   The Upstash client is shared (`server/upstash.ts`). Changing the signed fields drops the open conversations
@@ -576,6 +585,11 @@ code review checks security.
   `SECURITY.md` (scope, private reporting through GitHub private vulnerability reporting or email, a 7-day answer,
   good-faith limits) and `apps/web/public/.well-known/security.txt` (RFC 9116, static), whose `Expires` is checked by
   `apps/web/src/lib/security-txt.test.ts`: it fails 30 days before the date, so CI asks for the yearly renewal.
+- **Monitoring:** `docs/monitoring.md` (the `chat_turn` log line, the daily counters and their derived numbers, the
+  signals to watch with what to check first, the cadence, and the path from a signal to a change: note it, reproduce
+  it on a preview, an evaluation case, the fix in the right layer, a measured run, then the same counters after the
+  deploy); the root README's "Monitoring" section summarises it and links there. Update it in the same change
+  whenever a log field, a counter, a signal or a check changes. Never a spending limit in it.
 - **Runbook:** `docs/runbook.md` (the platforms inventory, deploying, changing the database, rotating the reader and
   the Upstash token, rolling back, dependencies, the yearly tasks). The inventory names variables, never values;
   account details and 2FA recovery codes stay in the owner's password manager. Update it in the same change whenever one of those procedures changes.

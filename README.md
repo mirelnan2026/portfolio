@@ -117,8 +117,9 @@ before the next one started. These are the decisions behind its answers.
   long it took, never the question or the answer.
 - What visitors ask is counted, never kept: for each question, the kind of answer it got (from the CV, "not in the
   CV", a confidentiality refusal, not a question, off topic, or a failure), the records its chips point to, its
-  number in the conversation and its time, plus each rate limit reached. The kind is read from the answer, never the
-  question. The counts are summed per day and environment in Redis and expire after 90 days; no text, no IP, no
+  number in the conversation, its time, and the tokens it used with their cost, plus each rate limit reached and each
+  visitor who left before the answer (with what the question had already cost). The kind is read from the answer,
+  never the question. The cost is priced when the question is asked, from the same price table the evaluations use. The counts are summed per day and environment in Redis and expire after 90 days; no text, no IP, no
   cookie.
 
 **Limits**
@@ -265,6 +266,28 @@ The decisions are recorded in [ADR 0010](docs/adr/0010-signed-chat-turns.md), an
 - ✅ JSON-LD `ProfilePage`, a share image drawn from the data, `/llms.txt` for AI search
   ([ADR 0007](docs/adr/0007-seo-baseline.md)).
 
+## Monitoring
+
+The live site is watched without keeping any conversation: no question, answer or IP address is stored or logged.
+
+- **Server log:** one line per chat question, with the tools that answered, the chips shown, the model requests,
+  the time, the tokens and the cost.
+- **Daily counters** in Redis, per environment: the kind of each answer, how far conversations go, which records
+  the chips link to, visitors who left before the answer, rate limits reached, and the summed time and cost.
+- **Errors** in Sentry (server side only), **real spending** in the Anthropic Console, **visits** in Vercel Web
+  Analytics and **search** in Google Search Console.
+
+What each signal means, how often it is checked, and how a finding becomes an evaluation case and then a measured
+change are in [`docs/monitoring.md`](docs/monitoring.md).
+
+## How it was built
+
+Built with an AI coding agent (Claude Code), spec-driven: I write and review the specification, the agent writes
+the code from it, and review, verification and release stay with me. [`CLAUDE.md`](CLAUDE.md) is the living
+specification, public on purpose, and the [decision records](docs/adr/) keep the reasoning. The division of work,
+the review skill the agent runs before reporting a step, the guardrails that do not depend on trusting it, how the
+chat's behaviour is measured, and the lessons are in [`docs/how-it-was-built.md`](docs/how-it-was-built.md).
+
 ## Project structure
 
 ```
@@ -313,7 +336,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/); git
 ESLint before each commit, and CI runs every check again.
 
 How the site is operated (deploys, data changes, credential rotation, rollbacks) is in
-[`docs/runbook.md`](docs/runbook.md); how to report a vulnerability is in [`SECURITY.md`](SECURITY.md).
+[`docs/runbook.md`](docs/runbook.md), and how it is monitored in [`docs/monitoring.md`](docs/monitoring.md); how to report a vulnerability is in [`SECURITY.md`](SECURITY.md).
 
 ## Licence
 

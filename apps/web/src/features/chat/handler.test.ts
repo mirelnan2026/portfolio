@@ -183,7 +183,7 @@ describe("handleChatRequest, an answer", () => {
     expect(answer).toMatchObject({ tools: [] });
   });
 
-  it("logs the tools and the requests of the turn, never the question or the answer", async () => {
+  it("logs the outcome, tools, requests, tokens and cost of the turn, never the question or the answer", async () => {
     const log = vi.spyOn(console, "info").mockImplementation(() => undefined);
     const client = fakeModelWithTools(["get_workflow"], "Mirel specifies first.");
     await handleChatRequest(
@@ -197,10 +197,15 @@ describe("handleChatRequest, an answer", () => {
     expect(JSON.parse(line)).toEqual({
       event: "chat_turn",
       ok: true,
+      outcome: "answered",
       steps: 2,
       tools: ["get_workflow"],
       sources: [],
       durationMs: 0,
+      // Two requests of 100 input and 20 output tokens on Haiku 5.5: 2 × (10 + 10) millionths of a dollar.
+      inputTokens: 200,
+      outputTokens: 40,
+      costMicroUsd: 40,
     });
     expect(line).not.toContain("private question");
     expect(line).not.toContain("specifies");
@@ -418,6 +423,51 @@ describe("handleChatRequest, a refused request", () => {
   });
 });
 
+describe("handleChatRequest, the outcome in the log line", () => {
+  const loggedOutcome = (log: { mock: { calls: unknown[][] } }) =>
+    (JSON.parse(String(log.mock.calls[0]?.[0])) as { outcome: string }).outcome;
+
+  it("logs the kind of answer, as the counters count it", async () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const { client } = fakeModel(
+      "Vue is not in the CV. Would you like to hear about Angular instead?",
+    );
+    await handleChatRequest(post({ messages: [user("Did he use Vue?")] }), deps(client));
+    expect(loggedOutcome(log)).toBe("not-in-cv");
+    log.mockRestore();
+  });
+
+  it("logs a failed answer as failed", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const log = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const { client } = fakeModel(new Error("upstream detail"));
+    await handleChatRequest(post({ messages: [user("Hi")] }), deps(client));
+    expect(loggedOutcome(log)).toBe("failed");
+    log.mockRestore();
+  });
+
+  it("logs a question whose visitor left as abandoned, even when its answer was ready", async () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const controller = new AbortController();
+    const { client } = fakeModel("Mirel worked at SWARE.");
+    const answered = client.messages.create.bind(client.messages);
+    vi.spyOn(client.messages, "create").mockImplementation((...args) => {
+      const result = answered(...args);
+      controller.abort();
+      return result;
+    });
+    const request = new Request("https://mirelnan.dev/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages: [user("Hi")] }),
+      signal: controller.signal,
+    });
+    await handleChatRequest(request, deps(client));
+    expect(loggedOutcome(log)).toBe("abandoned");
+    log.mockRestore();
+  });
+});
+
 describe("handleChatRequest, the chat's statistics", () => {
   it("counts an answer by its kind, its chips, its number in the conversation, its requests and time", async () => {
     vi.spyOn(console, "info").mockImplementation(() => undefined);
@@ -440,6 +490,9 @@ describe("handleChatRequest, the chat's statistics", () => {
       question: 2,
       steps: 1,
       durationMs: 3_000,
+      inputTokens: 100,
+      outputTokens: 20,
+      costMicroUsd: 20,
     });
   });
 
@@ -455,15 +508,51 @@ describe("handleChatRequest, the chat's statistics", () => {
       question: 1,
       steps: 1,
       durationMs: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      costMicroUsd: 0,
     });
   });
 
-  it("does not count a refused request, or a question whose visitor left", async () => {
+  it("does not count a request refused before the model", async () => {
     vi.spyOn(console, "info").mockImplementation(() => undefined);
     const recordTurn = vi.fn();
     const { client } = fakeModel("never counted");
     await handleChatRequest(post({ messages: [] }), deps(client, { recordTurn }));
+    expect(recordTurn).not.toHaveBeenCalled();
+  });
 
+  it("counts a question whose visitor left only as abandoned, with what its requests cost", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const recordTurn = vi.fn();
+    const controller = new AbortController();
+    const { client } = fakeModel("never shown");
+    const answered = client.messages.create.bind(client.messages);
+    // The visitor closes the tab while the answer is on its way: the request came back, so it was paid for.
+    vi.spyOn(client.messages, "create").mockImplementation((...args) => {
+      const result = answered(...args);
+      controller.abort();
+      return result;
+    });
+    const request = new Request("https://mirelnan.dev/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages: [user("Hi")] }),
+      signal: controller.signal,
+    });
+    await handleChatRequest(request, deps(client, { recordTurn }));
+    expect(recordTurn).toHaveBeenCalledExactlyOnceWith({
+      outcome: "abandoned",
+      inputTokens: 100,
+      outputTokens: 20,
+      costMicroUsd: 20,
+    });
+  });
+
+  it("counts a visitor who left before the model was asked as abandoned, at no cost", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const recordTurn = vi.fn();
+    const { client, calls } = fakeModel("never asked");
     const controller = new AbortController();
     controller.abort();
     const request = new Request("https://mirelnan.dev/api/chat", {
@@ -473,7 +562,13 @@ describe("handleChatRequest, the chat's statistics", () => {
       signal: controller.signal,
     });
     await handleChatRequest(request, deps(client, { recordTurn }));
-    expect(recordTurn).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(0);
+    expect(recordTurn).toHaveBeenCalledExactlyOnceWith({
+      outcome: "abandoned",
+      inputTokens: 0,
+      outputTokens: 0,
+      costMicroUsd: 0,
+    });
   });
 
   it("never hands the question or the answer to the counters", async () => {

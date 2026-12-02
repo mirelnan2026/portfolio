@@ -1,6 +1,7 @@
 import type { ChatConversation, CvRepositories, ToolOutput } from "@mirelnan/ai";
 import { buildSystemPrompt, cvToolDefinitions, runCvTool, withoutSourcesTags } from "@mirelnan/ai";
 import type Anthropic from "@anthropic-ai/sdk";
+import type { TokenUsage } from "./pricing";
 
 /**
  * Requests to the model per question. A question about a project with several parts needs five tool rounds and
@@ -24,13 +25,15 @@ export const chatRequestSettings = {
 const unavailable = "The assistant is unavailable right now. Please try again.";
 
 /**
- * The turn's outcome: the tools it called (each once, in order) and the requests it made, for the log, and what every
- * successful call returned, in order, for the source chips (ADR 0016).
+ * The turn's outcome: the tools it called (each once, in order), the requests it made and the tokens they used, for
+ * the log and the counters, and what every successful call returned, in order, for the source chips (ADR 0016).
  */
 export type TurnResult = ({ ok: true; answer: string } | { ok: false; error: string }) & {
   tools: string[];
   outputs: ToolOutput[];
   steps: number;
+  /** Summed over the requests that came back; a request cancelled or timed out in flight reports none. */
+  usage: TokenUsage;
 };
 
 export interface TurnInput {
@@ -46,6 +49,11 @@ export interface TurnInput {
   reportError?: (error: unknown) => void;
 }
 
+/** A token count as the API reports it, or 0 when it is missing or not a whole number: counting never fails a turn. */
+function tokens(value: unknown): number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : 0;
+}
+
 function textOf(content: Anthropic.ContentBlock[]): string {
   return content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
 }
@@ -55,6 +63,7 @@ export async function runChatTurn(input: TurnInput): Promise<TurnResult> {
   const tools: string[] = [];
   const outputs: ToolOutput[] = [];
   let steps = 0;
+  const usage: TokenUsage = { inputTokens: 0, outputTokens: 0 };
   const done = (
     result: { ok: true; answer: string } | { ok: false; error: string },
   ): TurnResult => ({
@@ -62,6 +71,7 @@ export async function runChatTurn(input: TurnInput): Promise<TurnResult> {
     tools,
     outputs,
     steps,
+    usage: { ...usage },
   });
 
   const maxSteps = input.maxSteps ?? defaultMaxSteps;
@@ -88,6 +98,9 @@ export async function runChatTurn(input: TurnInput): Promise<TurnResult> {
         },
         { timeout: modelTimeoutMs, signal: input.signal },
       );
+      // Counted before anything else: a refusal or a cut-off answer is paid for too.
+      usage.inputTokens += tokens(response.usage.input_tokens);
+      usage.outputTokens += tokens(response.usage.output_tokens);
 
       if (response.stop_reason === "refusal") {
         return done({ ok: false, error: "I can't answer that question." });

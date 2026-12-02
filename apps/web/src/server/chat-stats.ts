@@ -26,10 +26,21 @@ export function statsKey(environment: string, day: Date): string {
 
 /**
  * The fields one question adds to its day: a count of questions, its outcome, its number in the conversation, each
- * chip's id, and the requests and milliseconds it took (summed, so an average is a division). Counts only: no text.
+ * chip's id, the requests and milliseconds it took, and its tokens and cost (summed, so an average is a division).
+ * A question whose visitor left adds only `abandoned` and its cost: it is not in `turns`, but its cost is in the day's.
+ * Counts only: no text.
  */
 export function turnFields(stats: TurnStats): Record<string, number> {
+  const cost = {
+    inputTokens: stats.inputTokens,
+    outputTokens: stats.outputTokens,
+    costMicroUsd: stats.costMicroUsd,
+  };
+  if (stats.outcome === "abandoned") {
+    return { abandoned: 1, ...cost };
+  }
   const fields: Record<string, number> = {
+    ...cost,
     turns: 1,
     [`outcome:${stats.outcome}`]: 1,
     [`question:${String(Math.min(Math.max(stats.question, 1), maxCountedQuestion))}`]: 1,
