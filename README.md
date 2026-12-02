@@ -280,6 +280,14 @@ The live site is watched without keeping any conversation: no question, answer o
 What each signal means, how often it is checked, and how a finding becomes an evaluation case and then a measured
 change are in [`docs/monitoring.md`](docs/monitoring.md).
 
+## How it was built
+
+Built with an AI coding agent (Claude Code), spec-driven: I write and review the specification, the agent writes
+the code from it, and review, verification and release stay with me. [`CLAUDE.md`](CLAUDE.md) is the living
+specification, public on purpose, and the [decision records](docs/adr/) keep the reasoning. The division of work,
+the review skill the agent runs before reporting a step, the guardrails that do not depend on trusting it, how the
+chat's behaviour is measured, and the lessons are in [`docs/how-it-was-built.md`](docs/how-it-was-built.md).
+
 ## Project structure
 
 ```

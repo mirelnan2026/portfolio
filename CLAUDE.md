@@ -21,6 +21,10 @@ Follow both; where they differ, `CLAUDE.local.md` wins.
 - **Every folder in `packages/` and `tooling/` has a `README.md`** (what it is, its public API or presets, the
   rules it holds); `apps/web/README.md` (structure, data flow, environment, design rules, scripts) follows the same
   rule. A change to a package's API, structure, presets or rules updates its README in the same commit.
+- **`docs/how-it-was-built.md`** is the public account of the workflow (spec-driven steps, division of work, the
+  review skill, guardrails, how the chat is measured, lessons), summarised in the root README's "How it was built".
+  Update it when the way of working changes. Public only: no private paths, client names, excluded topics, spending
+  amounts or account details.
 - **Keep `CLAUDE.md` and `README.md` in sync with decisions.** Whenever an architecture, tooling, convention,
   security or accessibility decision is made or changed, update both in the same step: `CLAUDE.md` (rules for
   future sessions) and `README.md` (what a reader or contributor needs). Significant decisions also get an ADR in
