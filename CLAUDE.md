@@ -21,6 +21,10 @@ Follow both; where they differ, `CLAUDE.local.md` wins.
 - **Every folder in `packages/` and `tooling/` has a `README.md`** (what it is, its public API or presets, the
   rules it holds); `apps/web/README.md` (structure, data flow, environment, design rules, scripts) follows the same
   rule. A change to a package's API, structure, presets or rules updates its README in the same commit.
+- **`docs/chat.md`** ("How the chat is built to answer well") holds the chat's rules, limits and every measurement
+  behind them (baselines, what each change fixed or broke); the root README keeps a short summary of it ("How the
+  chat is built to answer well", four bullets and the baseline) and links there. A change to the chat's quality,
+  safety or limits updates `docs/chat.md`, and the README summary when a bullet or the baseline changes.
 - **`docs/how-it-was-built.md`** is the public account of the workflow (spec-driven steps, division of work, the
   review skill, guardrails, how the chat is measured, lessons), summarised in the root README's "How it was built".
   Update it when the way of working changes. Public only: no private paths, client names, excluded topics, spending

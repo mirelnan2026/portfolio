@@ -175,7 +175,7 @@ Counters say **that** something happens, not **what** was asked. A change follow
 A finding that changes a rule changes its documentation in the same pull request:
 
 - `CLAUDE.md`: the rule, for future work on the repository;
-- `README.md` ("How the chat is built to answer well"): what a reader needs to know about the chat's behaviour,
+- [`chat.md`](chat.md): what a reader needs to know about the chat's behaviour,
   limits and measured numbers;
 - an ADR in `adr/` when the decision is significant (a new ADR, never an edited one);
 - this file, when a log field, a counter, a signal or a check changes; the [runbook](runbook.md), when a procedure
