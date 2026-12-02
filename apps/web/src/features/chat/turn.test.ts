@@ -27,10 +27,14 @@ const toolUse = (id: string, name: string, input: unknown) => ({
   name,
   input,
 });
-const reply = (content: unknown[], stopReason = "end_turn") => ({
+const reply = (
+  content: unknown[],
+  stopReason = "end_turn",
+  usage = { input_tokens: 100, output_tokens: 20 },
+) => ({
   content,
   stop_reason: stopReason,
-  usage: { input_tokens: 100, output_tokens: 20 },
+  usage,
 });
 
 interface RecordedCall {
@@ -298,6 +302,8 @@ describe("runChatTurn, a visitor who leaves", () => {
     expect(result).toMatchObject({
       ok: false,
       error: "The assistant is unavailable right now. Please try again.",
+      // The first round came back before the visitor left: it was paid for, so it is counted.
+      usage: { inputTokens: 100, outputTokens: 20 },
     });
   });
 
@@ -437,6 +443,78 @@ describe("runChatTurn, what the turn reports", () => {
       new Error("socket hang up"),
     ]);
     expect(await run(client)).toMatchObject({ ok: false, tools: ["get_workflow"], steps: 2 });
+  });
+});
+
+describe("runChatTurn, the tokens it used", () => {
+  it("adds up the tokens of every request, for the cost of the question", async () => {
+    const { client } = fakeModel([
+      reply([toolUse("t1", "get_workflow", {})], "tool_use", {
+        input_tokens: 3_000,
+        output_tokens: 150,
+      }),
+      reply([text("Mirel specifies first.")], "end_turn", {
+        input_tokens: 3_400,
+        output_tokens: 260,
+      }),
+    ]);
+    expect(await run(client)).toMatchObject({
+      ok: true,
+      usage: { inputTokens: 6_400, outputTokens: 410 },
+    });
+  });
+
+  it.each([
+    ["a refusal", "refusal"],
+    ["an answer cut off by the token limit", "max_tokens"],
+  ])(
+    "counts the tokens of %s: it is paid for, though the visitor gets no answer",
+    async (_case, stop) => {
+      const { client } = fakeModel([
+        reply([text("cut")], stop, { input_tokens: 2_000, output_tokens: 2_000 }),
+      ]);
+      expect(await run(client)).toMatchObject({
+        ok: false,
+        usage: { inputTokens: 2_000, outputTokens: 2_000 },
+      });
+    },
+  );
+
+  it("counts the requests that came back when a later one fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { client } = fakeModel([
+      reply([toolUse("t1", "get_workflow", {})], "tool_use", {
+        input_tokens: 3_000,
+        output_tokens: 150,
+      }),
+      new Error("socket hang up"),
+    ]);
+    expect(await run(client)).toMatchObject({
+      ok: false,
+      usage: { inputTokens: 3_000, outputTokens: 150 },
+    });
+  });
+
+  it("counts a missing or malformed token count as none, instead of failing the answer", async () => {
+    const { client } = fakeModel([
+      reply([toolUse("t1", "get_workflow", {})], "tool_use", {
+        input_tokens: Number.NaN,
+        output_tokens: 150,
+      }),
+      reply([text("Mirel specifies first.")], "end_turn", {
+        input_tokens: 3_400,
+      } as unknown as { input_tokens: number; output_tokens: number }),
+    ]);
+    expect(await run(client)).toMatchObject({
+      ok: true,
+      usage: { inputTokens: 3_400, outputTokens: 150 },
+    });
+  });
+
+  it("uses no tokens when the first request fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { client } = fakeModel([new Error("socket hang up")]);
+    expect(await run(client)).toMatchObject({ usage: { inputTokens: 0, outputTokens: 0 } });
   });
 });
 

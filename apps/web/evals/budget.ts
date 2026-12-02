@@ -1,28 +1,14 @@
-/** The models the evaluations compare. Prices are USD per million tokens, from the pricing page. */
-export type EvalModel = "claude-haiku-5-5" | "claude-sonnet-5-5";
+import { costUsd, type PricedModel } from "../src/features/chat/pricing";
 
-const pricePerMillion: Record<EvalModel, { input: number; output: number }> = {
-  "claude-haiku-5-5": { input: 0.1, output: 0.5 },
-  "claude-sonnet-5-5": { input: 2, output: 10 },
-};
-
-function isTokenCount(value: number): boolean {
-  return Number.isInteger(value) && value >= 0;
-}
+/** The models the evaluations compare: those with a price, from the table the chat's counters use too. */
+export type EvalModel = PricedModel;
 
 /** The cost of one request, from the token counts the API returns. */
 export function costOf(
   model: EvalModel,
   usage: { input_tokens: number; output_tokens: number },
 ): number {
-  if (!Object.hasOwn(pricePerMillion, model)) {
-    throw new Error(`There is no price for the model ${model}`);
-  }
-  if (!isTokenCount(usage.input_tokens) || !isTokenCount(usage.output_tokens)) {
-    throw new Error("Token counts must be non-negative whole numbers");
-  }
-  const price = pricePerMillion[model];
-  return (usage.input_tokens * price.input + usage.output_tokens * price.output) / 1_000_000;
+  return costUsd(model, { inputTokens: usage.input_tokens, outputTokens: usage.output_tokens });
 }
 
 /** Stops the evaluations before the spending limit is passed. */

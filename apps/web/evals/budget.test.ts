@@ -1,33 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { BudgetGuard, costOf, type EvalModel } from "./budget";
+import { BudgetGuard, costOf } from "./budget";
 
 describe("costOf", () => {
-  it("prices Haiku 5.5 at $0.10 input and $0.50 output per million tokens", () => {
+  // The prices and their checks are tested with the table, in src/features/chat/pricing.test.ts.
+  it("prices a response's usage as the API names it", () => {
     const cost = costOf("claude-haiku-5-5", { input_tokens: 1_000_000, output_tokens: 1_000_000 });
     expect(cost).toBeCloseTo(0.6, 6);
-  });
-
-  it("prices Sonnet 5.5 at $2 input and $10 output per million tokens", () => {
-    const cost = costOf("claude-sonnet-5-5", { input_tokens: 1_000_000, output_tokens: 1_000_000 });
-    expect(cost).toBeCloseTo(12, 6);
-  });
-
-  it("costs nothing for a request with no tokens", () => {
-    expect(costOf("claude-sonnet-5-5", { input_tokens: 0, output_tokens: 0 })).toBe(0);
-  });
-
-  it.each([
-    ["negative input tokens", { input_tokens: -1, output_tokens: 0 }],
-    ["fractional output tokens", { input_tokens: 0, output_tokens: 1.5 }],
-    ["NaN input tokens", { input_tokens: Number.NaN, output_tokens: 0 }],
-  ])("refuses %s, which would give a wrong cost", (_case, usage) => {
-    expect(() => costOf("claude-haiku-5-5", usage)).toThrow();
-  });
-
-  it("refuses a model it has no price for, with a clear message", () => {
-    expect(() =>
-      costOf("claude-unknown" as EvalModel, { input_tokens: 1, output_tokens: 1 }),
-    ).toThrow(/no price/i);
   });
 });
 

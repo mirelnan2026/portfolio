@@ -11,6 +11,9 @@ const turn = {
   question: 2,
   steps: 3,
   durationMs: 4_200,
+  inputTokens: 6_400,
+  outputTokens: 410,
+  costMicroUsd: 845,
 } as const;
 
 describe("statsKey", () => {
@@ -37,7 +40,21 @@ describe("turnFields", () => {
       "source:skill:ngrx": 1,
       steps: 3,
       durationMs: 4_200,
+      inputTokens: 6_400,
+      outputTokens: 410,
+      costMicroUsd: 845,
     });
+  });
+
+  it("counts a question whose visitor left only as abandoned, with its tokens and cost", () => {
+    expect(
+      turnFields({
+        outcome: "abandoned",
+        inputTokens: 3_000,
+        outputTokens: 150,
+        costMicroUsd: 375,
+      }),
+    ).toEqual({ abandoned: 1, inputTokens: 3_000, outputTokens: 150, costMicroUsd: 375 });
   });
 
   it.each([
