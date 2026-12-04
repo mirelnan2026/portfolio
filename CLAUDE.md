@@ -101,7 +101,12 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   in `components/ui/` (`Button`'s variants) are exempt. `components/card.tsx` is the one card surface (`rounded-xl`,
   border, `background`, 20px padding, `data-slot="card"`, no variants): the element comes from `as` (`article`,
   `li`, `div`, `aside`), so each card keeps its meaning; an e2e test checks every card's background and padding in
-  both themes.
+  both themes. `components/disclosure.tsx` is every "Show all / Show fewer" toggle (the timeline's highlights, the
+  skills by category, each case study): a native `<details>` whose summary reads `closedLabel` or `openLabel`, two
+  tones (`default`, `muted`), `ref` for the callers that open it from code, `data-slot="disclosure"`, the content's
+  spacing left to the caller. The labels follow their own `<details>` (`[[open]>summary>&]:`), never `group-open`,
+  which matches any open ancestor (a closed disclosure inside an open one read "Show less"). "Earlier experience" stays
+  a plain `<details>`: one label in 16px, a different structure.
 - `apps/web/src`: `app/` is routing only; feature code lives in `features/<feature>/`; shadcn components in
   `components/ui/`; layout pieces in `components/layout/` (layout components never import from `features/`; they get
   plain props).
@@ -204,7 +209,8 @@ checks accessibility.
   dark, and lists any violation by rule and element. `page.spec.ts` covers the h1, the section navigation (the sheet on
   phones), `?skill=`, the security headers, the SEO tags and JSON-LD, `robots.txt`/`sitemap.xml`/`llms.txt`, the 404, the alternating full-width sections (light and dark), no
   sideways scroll at 320px and 1440px (longest skill selected, every disclosure open), the current section in the
-  header and a focused section's whole outline on screen. CI installs Chromium (`playwright install --with-deps chromium`) and runs the web `test:e2e` script after the
+  header and a focused section's whole outline on screen, every card's surface and padding, and every disclosure's
+  labels, nesting and target. CI installs Chromium (`playwright install --with-deps chromium`) and runs the web `test:e2e` script after the
   build; Vitest excludes `e2e/**`. Versions pinned exact (`@playwright/test`,
   `@axe-core/playwright`). The public statement is `app/accessibility/page.tsx` (footer link, sitemap); it claims only
   the checks that run (no screen-reader testing is claimed).
@@ -303,8 +309,9 @@ checks accessibility.
   14px (`text-sm`, secondary lines), 16px (`text-base`, everything meant to be read, and card titles in semibold: highlights,
   roles, case studies, the skill panel; How I work steps in teal mono; page redesign, 2026-12-04) and 20px (`text-xl`, section titles only: mono,
   uppercase, tracked, semibold, in the text colour; no rules or borders added). Hierarchy comes from weight and
-  colour, not 1px steps; a skill's time never wraps (`whitespace-nowrap`), its name does; no arbitrary `text-[…]` sizes. `<summary>` toggles get `py-0.5` (24px
-  target) and 44px under `pointer-coarse`, through padding: a `display: flex` summary loses its disclosure marker.
+  colour, not 1px steps; a skill's time never wraps (`whitespace-nowrap`), its name does; no arbitrary `text-[…]` sizes. `<summary>` toggles (`Disclosure`) get
+  `py-0.5` (24px target) and 44px under `pointer-coarse`, through padding: a `display: flex` summary loses its
+  disclosure marker.
 - **No copy without a source:** every visible sentence about the owner comes from the data. "How I work" is the three
   steps Specify → Implement → Own the result stored as data (`WorkflowStep { slug, title, body, sourceSlug }`, table
   `workflow_steps`, port `WorkflowRepository`), worded in the first person from the employment brief's answer on AI

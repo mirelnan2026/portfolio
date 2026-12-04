@@ -27,9 +27,9 @@ src/
 │                          "Try asking" questions (each an evaluation case), components/chat-panel.tsx the panel,
 │                          components/source-chips.tsx the links under an answer
 │                          and components/elapsed-time.tsx the seconds shown while it thinks
-├─ components/             shared pieces: card.tsx (the one card surface), error-notice.tsx (what both error
-│                          pages show), e2e-error-trigger.tsx (the error pages' test hook, built only with
-│                          E2E_ERROR_PAGES)
+├─ components/             shared pieces: card.tsx (the one card surface), disclosure.tsx (every "Show all /
+│                          Show fewer" toggle), error-notice.tsx (what both error pages show),
+│                          e2e-error-trigger.tsx (the error pages' test hook, built only with E2E_ERROR_PAGES)
 ├─ components/layout/      header, section navigation, theme toggle, skip link, footer
 ├─ components/ui/          shadcn/ui components on Base UI, with our accessibility fixes
 ├─ lib/                    the fonts (shared with global-error), security headers, deployment flags, the canonical origin, the 429 and 503 responses
@@ -91,7 +91,8 @@ Copy `.env.example` to `.env.local`; the reader URL comes from `pnpm --filter @m
   section titles. "Owned" is a teal pill with a check mark (`owned-badge.tsx`).
 - **Shared components:** a structure repeated three times or more becomes a component in `src/components/`, with at
   most two variants of appearance; position, margin and padding are never variants (placement comes from the
-  parent's `className`). Cards use `Card`: one surface, 20px padding, the element passed as `as`.
+  parent's `className`). Cards use `Card`: one surface, 20px padding, the element passed as `as`. Show/hide toggles use `Disclosure`:
+  native `<details>`, two labels, two tones.
 - **Accessibility:** WCAG 2.2 AA; native `<details>` for disclosures, `aria-pressed` and `aria-current` for state,
   never colour alone; 44px targets under `pointer: coarse`; reduced motion respected.
 - **No copy without a source:** every sentence about the owner comes from the data.

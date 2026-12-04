@@ -1,5 +1,6 @@
 import type { Experience, Industry, Product, Skill, YearMonth } from "@mirelnan/domain";
 import { Suspense } from "react";
+import { Disclosure } from "@/components/disclosure";
 import { durationLabel, yearRange } from "../format";
 import { cardSkills } from "../timeline";
 import { OwnedBadge } from "./owned-badge";
@@ -108,15 +109,15 @@ export function ExperienceCard({ experience, products, industries, skills, curre
 
         <HighlightList items={shown} />
         {hidden.length > 0 && (
-          <details className="group">
-            <summary className="w-fit cursor-pointer py-0.5 text-sm font-medium pointer-coarse:py-3 text-muted-foreground hover:text-foreground">
-              <span className="group-open:hidden">Show all {experience.highlights.length}</span>
-              <span className="hidden group-open:inline">Show fewer</span>
-            </summary>
+          <Disclosure
+            tone="muted"
+            closedLabel={`Show all ${String(experience.highlights.length)}`}
+            openLabel="Show fewer"
+          >
             <div className="pt-3">
               <HighlightList items={hidden} />
             </div>
-          </details>
+          </Disclosure>
         )}
 
         {technologies.length > 0 && (

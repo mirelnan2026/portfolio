@@ -1,3 +1,4 @@
+import { Disclosure } from "@/components/disclosure";
 import type { CaseStudyCard } from "../case-studies";
 import { SectionHeading } from "./section-heading";
 
@@ -34,11 +35,7 @@ export function CaseStudies({ cards }: { cards: CaseStudyCard[] }) {
               )}
               <h3 className="font-semibold">{card.title}</h3>
               <p className="text-prose">{card.context}</p>
-              <details className="group">
-                <summary className="w-fit cursor-pointer py-0.5 text-sm font-medium pointer-coarse:py-3">
-                  <span className="group-open:hidden">Read the case study</span>
-                  <span className="hidden group-open:inline">Show less</span>
-                </summary>
+              <Disclosure closedLabel="Read the case study" openLabel="Show less">
                 <dl className="flex flex-col gap-3 pt-3">
                   {(
                     [
@@ -53,7 +50,7 @@ export function CaseStudies({ cards }: { cards: CaseStudyCard[] }) {
                     </div>
                   ))}
                 </dl>
-              </details>
+              </Disclosure>
               {card.skills.length > 0 && (
                 <ul aria-label="Technologies" className="flex flex-wrap gap-1.5 pt-1">
                   {card.skills.map((skill) => (

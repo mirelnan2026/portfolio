@@ -211,6 +211,52 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+// Shared components (2026-12-04): every "Show all / Show fewer" toggle is the one Disclosure.
+test("each disclosure reads one label for its own state, with a 24px target (44px on touch)", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/");
+  const disclosures = page.locator('[data-slot="disclosure"]');
+  // The timeline's "Show all N", "Show all N skills by category" and one per case study.
+  expect(await disclosures.count()).toBeGreaterThanOrEqual(3);
+  for (const disclosure of await disclosures.all()) {
+    const summary = disclosure.locator("summary");
+    const [closed, open] = await summary.locator("span").all();
+    if (closed === undefined || open === undefined) throw new Error("a disclosure has two labels");
+    await summary.scrollIntoViewIfNeeded();
+    await expect(closed).toBeVisible();
+    await expect(open).toBeHidden();
+    expect((await summary.boundingBox())?.height).toBeGreaterThanOrEqual(isMobile ? 44 : 24);
+    await summary.click();
+    await expect(disclosure).toHaveAttribute("open", "");
+    await expect(open).toBeVisible();
+    await expect(closed).toBeHidden();
+  }
+});
+
+test("a closed disclosure inside an open one still reads its closed label", async ({ page }) => {
+  // After hydration (the skill shows as pressed), so React does not replace what the test adds.
+  await page.goto("/?skill=ci-cd");
+  await expect(
+    page.getByRole("button", { name: /^Continuous Integration/, pressed: true }).first(),
+  ).toBeVisible();
+  // No disclosure is nested in today's data, but one could be (a role with more than five highlights under
+  // "Earlier experience"): put a copy of a case study's inside the open skill list. With `group-open`, the open
+  // outer disclosure made the closed inner one read "Show less".
+  await page.evaluate(() => {
+    const outer = document.querySelector<HTMLDetailsElement>('#skills [data-slot="disclosure"]');
+    const inner = document.querySelector('#case-studies [data-slot="disclosure"]');
+    if (outer === null || inner === null) throw new Error("both disclosures are on the page");
+    outer.open = true;
+    outer.append(inner.cloneNode(true));
+  });
+  const inner = page.locator('#skills [data-slot="disclosure"] [data-slot="disclosure"]');
+  await inner.scrollIntoViewIfNeeded();
+  await expect(inner.getByText("Read the case study")).toBeVisible();
+  await expect(inner.getByText("Show less")).toBeHidden();
+});
+
 for (const width of [320, 1440]) {
   test(`nothing scrolls sideways at ${String(width)}px, with the longest skill selected and every disclosure open`, async ({
     page,
