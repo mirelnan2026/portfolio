@@ -36,3 +36,6 @@ auditConfig:
     # Windows; the patched 7.1.x was published 2026-11-28/29, under minimumReleaseAge. Remove on 2026-12-06 and run
     # `pnpm update cross-spawn --recursive`.
     - GHSA-ghv9-86vm-4v8m
+    # cross-spawn < 7.1.0, argument injection on Windows via backslashes before a double quote (high), published
+    # 2026-12-04. Same package, same patch (7.1.0) and the same reasoning: remove with the entry above on 2026-12-06.
+    - GHSA-m6qr-m48x-3xhh
