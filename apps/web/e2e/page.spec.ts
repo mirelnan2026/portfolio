@@ -228,3 +228,47 @@ test("a section focused from a link shows its whole focus outline on the screen"
   expect(edges.left).toBeGreaterThanOrEqual(4);
   expect(edges.right).toBeGreaterThanOrEqual(4);
 });
+
+test("an owned highlight carries the Owned pill with a check mark; contributed work carries no label", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const cards = page.locator("#highlights article");
+  const owned = cards.filter({ hasText: "Owned" });
+  await expect(owned.first()).toBeVisible();
+  // The word names the state, the check is decoration: never colour alone.
+  for (const card of await owned.all()) {
+    const pill = card.getByText("Owned", { exact: true });
+    await expect(pill).toBeVisible();
+    await expect(pill.locator("svg")).toHaveAttribute("aria-hidden", "true");
+  }
+  expect(await cards.count()).toBeGreaterThan(await owned.count());
+  await expect(cards.first().getByRole("heading", { level: 3 })).toHaveCSS("font-size", "16px");
+});
+
+test("every skill's time stays on one line, even beside the longest name at 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/?skill=ci-cd");
+  // The filter has hydrated once the skill shows as pressed; only then is the list final.
+  await expect(
+    page.getByRole("button", { name: /^Continuous Integration/, pressed: true }).first(),
+  ).toBeVisible();
+  await page.evaluate(() => {
+    for (const details of document.querySelectorAll("details")) details.open = true;
+  });
+  const times = await page
+    .locator('#skills button[aria-pressed] > span[aria-hidden="true"]')
+    .evaluateAll((spans) =>
+      spans.map((span) => ({
+        whiteSpace: getComputedStyle(span).whiteSpace,
+        lines: span.getClientRects().length,
+      })),
+    );
+  expect(times.length).toBeGreaterThan(12);
+  // "nowrap" itself, since at 320px a time breaks only when it happens to fall at the end of a line.
+  for (const time of times) {
+    expect(time).toEqual({ whiteSpace: "nowrap", lines: 1 });
+  }
+});

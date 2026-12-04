@@ -225,13 +225,15 @@ checks accessibility.
   `target="_blank" rel="noopener noreferrer"`, a visible ↗ (`aria-hidden`) and an `sr-only` "(opens in a new tab)"
   (WCAG G201). In-page and same-site links open in the same tab.
 - **One accent: teal** (light ≈ teal-700 `#0f766e`, dark ≈ teal-300 `#5eead4`). It marks information only
-  (availability badge, "Owned", phase numbers, the selected skill together with a check mark), never decoration. Its
+  (availability badge, the "Owned" pill, phase numbers, the selected skill together with a check mark), never
+  decoration: icons (How I work) take the text colour. Its
   own tokens (`brand`, `brand-soft`) in `globals.css`, separate from shadcn's `--accent` (the neutral hover
   background), with their pairs in `theme-contrast.test.ts`.
 - **Highlights:** featured highlights as cards (`features/portfolio/highlights.ts` → `highlightCards`, a tested pure
   function; `components/highlights.tsx`), ordered by `featured.rank` (1–4, set in the data, independent of the bullets'
-  CV order, which the timeline keeps); each card shows the phase's years when it has a phase, and "Owned" in teal only
-  for owned highlights (contributed ones carry no label). Section titles use `components/section-heading.tsx`. Grids
+  CV order, which the timeline keeps); each card shows the phase's years when it has a phase, and an "Owned" pill only
+  for owned highlights (`components/owned-badge.tsx`: `brand` on `brand-soft`, a check mark that is decoration, the
+  word carries the meaning; the timeline's owned bullets use the same pill; contributed ones carry no label). Section titles use `components/section-heading.tsx`. Grids
   use container queries (`@container`, `@2xl:grid-cols-2`).
 - **Experience timeline:** each experience shows its first 5 highlights in CV order, the rest behind a native
   `<details>`/`<summary>` ("Show all N" / "Show fewer": no JavaScript); the JWX phases are `band` cards, newest first and
@@ -288,9 +290,10 @@ checks accessibility.
 - **Typography:** Geist Sans for text, Geist Mono for periods, durations, labels and section titles. `h1` fluid from
   40px (phone) to 56px (desktop) with `clamp()`, headline 20 → 24px; body 16px, line-height 1.6. Reading width ~760px,
   content container 1040px. **Four-step scale** below the hero titles: 12px (`text-xs`, mono labels, badges, periods),
-  14px (`text-sm`, secondary lines), 16px (`text-base`, everything meant to be read) and 20px (`text-xl`, card titles
-  and section titles: mono, uppercase, tracked, semibold, in the text colour; no rules or borders added). Hierarchy
-  comes from weight and colour, not 1px steps; no arbitrary `text-[…]` sizes. `<summary>` toggles get `py-0.5` (24px
+  14px (`text-sm`, secondary lines), 16px (`text-base`, everything meant to be read, and card titles in semibold: highlights,
+  roles, case studies, the skill panel; page redesign, 2026-12-04) and 20px (`text-xl`, section titles only: mono,
+  uppercase, tracked, semibold, in the text colour; no rules or borders added). Hierarchy comes from weight and
+  colour, not 1px steps; a skill's time never wraps (`whitespace-nowrap`), its name does; no arbitrary `text-[…]` sizes. `<summary>` toggles get `py-0.5` (24px
   target) and 44px under `pointer-coarse`, through padding: a `display: flex` summary loses its disclosure marker.
 - **No copy without a source:** every visible sentence about the owner comes from the data. "How I work" is the three
   steps Specify → Implement → Own the result stored as data (`WorkflowStep { slug, title, body, sourceSlug }`, table

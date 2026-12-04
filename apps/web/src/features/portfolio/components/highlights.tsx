@@ -1,4 +1,5 @@
 import type { HighlightCard } from "../highlights";
+import { OwnedBadge } from "./owned-badge";
 import { SectionHeading } from "./section-heading";
 
 /** The four featured achievements, in the order their rank sets in the data. */
@@ -14,15 +15,10 @@ export function Highlights({ cards }: { cards: HighlightCard[] }) {
         {cards.map((card) => (
           <li key={card.title}>
             <article className="flex h-full flex-col gap-2.5 rounded-xl border bg-background p-6">
-              <h3 className="text-xl font-semibold tracking-tight">{card.title}</h3>
+              <h3 className="font-semibold">{card.title}</h3>
               <p className="text-prose">{card.body}</p>
               <p className="mt-auto flex flex-wrap items-center gap-x-2.5 pt-1.5 font-mono text-xs text-muted-foreground">
-                {card.owned && (
-                  <>
-                    <span className="font-medium text-brand">Owned</span>
-                    <span aria-hidden="true">·</span>
-                  </>
-                )}
+                {card.owned && <OwnedBadge />}
                 <a
                   href={`#experience-${card.experienceSlug}`}
                   className="underline-offset-4 hover:underline"

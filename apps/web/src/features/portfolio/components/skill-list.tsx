@@ -56,7 +56,7 @@ export function SkillList({ groups, top, selected, onToggle, pressedRef }: Props
           <span
             aria-hidden="true"
             className={cn(
-              "ml-2 font-mono text-xs",
+              "ml-2 font-mono text-xs whitespace-nowrap",
               pressed ? "text-brand" : "text-muted-foreground",
             )}
           >
