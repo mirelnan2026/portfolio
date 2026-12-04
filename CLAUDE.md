@@ -100,7 +100,9 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   (`className` merged with `cn`, or the parent's gap). A third variant means a second component. shadcn's primitives
   in `components/ui/` (`Button`'s variants) are exempt. `components/card.tsx` is the one card surface (`rounded-xl`,
   border, `background`, 20px padding, `data-slot="card"`, no variants): the element comes from `as` (`article`,
-  `li`, `div`, `aside`), so each card keeps its meaning; an e2e test checks every card's background and padding in
+  `li`, `div`, `aside`), so each card keeps its meaning; its `className` is for layout and placement only (flex, gap,
+  height, grid position, display, sticky; owner decision, 2026-12-04), never colour, border or padding. `Disclosure`
+  and `ExternalLink` take no `className`, only their variants; an e2e test checks every card's background and padding in
   both themes. `components/disclosure.tsx` is every "Show all / Show fewer" toggle (the timeline's highlights, the
   skills by category, each case study): a native `<details>` whose summary reads `closedLabel` or `openLabel`, two
   tones (`default`, `muted`), `ref` for the callers that open it from code, `data-slot="disclosure"`, the content's
@@ -209,8 +211,8 @@ checks accessibility.
   dark, and lists any violation by rule and element. `page.spec.ts` covers the h1, the section navigation (the sheet on
   phones), `?skill=`, the security headers, the SEO tags and JSON-LD, `robots.txt`/`sitemap.xml`/`llms.txt`, the 404, the alternating full-width sections (light and dark), no
   sideways scroll at 320px and 1440px (longest skill selected, every disclosure open), the current section in the
-  header and a focused section's whole outline on screen, every card's surface and padding, and every disclosure's
-  labels, nesting and target. CI installs Chromium (`playwright install --with-deps chromium`) and runs the web `test:e2e` script after the
+  header and a focused section's whole outline on screen, every card's surface and padding, every disclosure's labels,
+  nesting and target, and every new-tab link's `rel` and name. CI installs Chromium (`playwright install --with-deps chromium`) and runs the web `test:e2e` script after the
   build; Vitest excludes `e2e/**`. Versions pinned exact (`@playwright/test`,
   `@axe-core/playwright`). The public statement is `app/accessibility/page.tsx` (footer link, sitemap); it claims only
   the checks that run (no screen-reader testing is claimed).
@@ -237,7 +239,9 @@ checks accessibility.
 - Respect `prefers-reduced-motion`, `prefers-contrast`, `forced-colors`. Never convey state by colour alone.
 - External links (the owner's profiles such as LinkedIn, and the product links in the timeline) open in a new tab with
   `target="_blank" rel="noopener noreferrer"`, a visible ↗ (`aria-hidden`) and an `sr-only` "(opens in a new tab)"
-  (WCAG G201). In-page and same-site links open in the same tab.
+  (WCAG G201), always through `components/external-link.tsx` (`ExternalLink`, two variants and no `className`: `plain` takes its line's look, `emphasis` is 14px medium sans in
+  the text colour, for a link in a muted or mono line); an e2e test checks every `<a target="_blank">` on `/` and `/accessibility`,
+  so a hand-written one fails. In-page and same-site links open in the same tab.
 - **One accent: teal** (light ≈ teal-700 `#0f766e`, dark ≈ teal-300 `#5eead4`). It marks information only
   (availability badge, the "Owned" pill, phase numbers, the selected skill together with a check mark), never
   decoration: icons (How I work) take the text colour. Its

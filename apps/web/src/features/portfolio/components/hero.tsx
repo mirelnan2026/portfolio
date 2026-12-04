@@ -2,6 +2,7 @@ import type { Profile } from "@mirelnan/domain";
 import { cn } from "cn";
 import { DownloadIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { ExternalLink } from "@/components/external-link";
 import { buttonVariants } from "@/components/ui/button";
 
 /** The CV PDF without the phone number, served from `public/`. */
@@ -62,15 +63,9 @@ export function Hero({ profile, action }: HeroProps) {
             Email
           </a>
           {" · "}
-          <a
-            href={profile.linkedinUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-foreground underline underline-offset-4"
-          >
-            LinkedIn <span aria-hidden="true">↗</span>
-            <span className="sr-only">(opens in a new tab)</span>
-          </a>
+          <ExternalLink href={profile.linkedinUrl} variant="emphasis">
+            LinkedIn
+          </ExternalLink>
         </p>
       </div>
     </section>

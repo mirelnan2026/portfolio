@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExternalLink } from "@/components/external-link";
 
 /** The site's contact line: the email address and LinkedIn, from the profile, and the accessibility statement. */
 export function SiteFooter({
@@ -21,15 +22,7 @@ export function SiteFooter({
             </a>
           </li>
           <li>
-            <a
-              href={linkedinUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline underline-offset-4"
-            >
-              LinkedIn <span aria-hidden="true">↗</span>
-              <span className="sr-only">(opens in a new tab)</span>
-            </a>
+            <ExternalLink href={linkedinUrl}>LinkedIn</ExternalLink>
           </li>
           <li>
             <Link href="/accessibility" className="underline underline-offset-4">

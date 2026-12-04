@@ -257,6 +257,40 @@ test("a closed disclosure inside an open one still reads its closed label", asyn
   await expect(inner.getByText("Show less")).toBeHidden();
 });
 
+// Shared components (2026-12-04): every link that opens a new tab is the one ExternalLink (WCAG G201). Checked on
+// every <a target="_blank"> of the page, so a link written by hand without them fails too.
+for (const path of ["/", "/accessibility"]) {
+  test(`every link to a new tab on ${path} says so and keeps the opener out`, async ({ page }) => {
+    await page.goto(path);
+    const links = page.locator('a[target="_blank"]');
+    // The hero's LinkedIn and the timeline's products, the footer's LinkedIn on every page.
+    expect(await links.count()).toBeGreaterThanOrEqual(path === "/" ? 3 : 1);
+    for (const link of await links.all()) {
+      await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+      await expect(link).toHaveAccessibleName(/\S \(opens in a new tab\)$/);
+      await expect(link.locator('span[aria-hidden="true"]')).toHaveText("↗");
+    }
+  });
+}
+
+test("a link to a new tab in a muted line stands out in the text colour", async ({ page }) => {
+  await page.goto("/");
+  const text = await page.evaluate(() => getComputedStyle(document.body).color);
+  // The `emphasis` variant: the hero's LinkedIn and every product in the timeline.
+  const links = [
+    page.locator('section[aria-labelledby="hero-title"] a[target="_blank"]').first(),
+    ...(await page.locator('#experience a[target="_blank"]').all()),
+  ];
+  expect(links.length).toBeGreaterThanOrEqual(2);
+  for (const link of links) {
+    const look = await link.evaluate((a) => {
+      const style = getComputedStyle(a);
+      return { color: style.color, size: style.fontSize, weight: style.fontWeight };
+    });
+    expect(look).toEqual({ color: text, size: "14px", weight: "500" });
+  }
+});
+
 for (const width of [320, 1440]) {
   test(`nothing scrolls sideways at ${String(width)}px, with the longest skill selected and every disclosure open`, async ({
     page,
