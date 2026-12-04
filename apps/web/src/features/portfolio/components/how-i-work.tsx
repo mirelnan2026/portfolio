@@ -1,5 +1,14 @@
 import type { WorkflowStep } from "@mirelnan/domain";
+import { FilePenLine, GitPullRequest, SquareTerminal, type LucideIcon } from "lucide-react";
 import { SectionHeading } from "./section-heading";
+
+// One icon per step, by slug: decoration in the text colour (teal marks information only). A step added to the data
+// without an entry here shows no icon rather than a wrong one.
+const stepIcons: Partial<Record<string, LucideIcon>> = {
+  specify: FilePenLine,
+  implement: SquareTerminal,
+  "own-the-result": GitPullRequest,
+};
 
 /** How the owner works with AI agents: the CV's sentence about it, then the steps, in order. */
 export function HowIWork({ intro, steps }: { intro: string | null; steps: WorkflowStep[] }) {
@@ -14,14 +23,28 @@ export function HowIWork({ intro, steps }: { intro: string | null; steps: Workfl
       <ol className="grid gap-4 @2xl:grid-cols-3">
         {steps.map((step, index) => (
           <li key={step.slug} className="flex flex-col gap-1.5 rounded-xl border bg-background p-5">
-            <h3 className="font-mono text-xs font-medium text-brand">
-              <span aria-hidden="true">{index + 1} · </span>
-              {step.title}
-            </h3>
+            <div className="mb-1.5 flex items-center gap-3">
+              <StepIcon icon={stepIcons[step.slug]} />
+              <h3 className="font-mono text-xs font-medium text-brand">
+                <span aria-hidden="true">{index + 1} · </span>
+                {step.title}
+              </h3>
+            </div>
             <p className="text-prose">{step.body}</p>
           </li>
         ))}
       </ol>
     </section>
+  );
+}
+
+function StepIcon({ icon: Icon }: { icon: LucideIcon | undefined }) {
+  if (Icon === undefined) {
+    return null;
+  }
+  return (
+    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-input">
+      <Icon aria-hidden="true" className="size-5" />
+    </span>
   );
 }

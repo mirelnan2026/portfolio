@@ -272,3 +272,25 @@ test("every skill's time stays on one line, even beside the longest name at 320p
     expect(time).toEqual({ whiteSpace: "nowrap", lines: 1 });
   }
 });
+
+test("each How I work step shows its icon as decoration, in the text colour", async ({ page }) => {
+  await page.goto("/");
+  const steps = page.locator("#how-i-work ol > li");
+  // The accessible names: the step number is aria-hidden, the icon adds nothing.
+  const names = ["Specify", "Implement", "Own the result"];
+  await expect(steps).toHaveCount(names.length);
+  for (const [index, name] of names.entries()) {
+    await expect(steps.nth(index).getByRole("heading", { level: 3 })).toHaveAccessibleName(name);
+  }
+  for (const step of await steps.all()) {
+    const icon = step.locator("svg");
+    await expect(icon).toHaveCount(1);
+    await expect(icon).toHaveAttribute("aria-hidden", "true");
+    // Teal marks information only: the icon takes the text colour, not the step title's teal.
+    const colours = await step.evaluate((item) => ({
+      icon: getComputedStyle(item.querySelector("svg") ?? item).color,
+      text: getComputedStyle(document.body).color,
+    }));
+    expect(colours.icon).toBe(colours.text);
+  }
+});

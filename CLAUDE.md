@@ -273,7 +273,9 @@ checks accessibility.
   approach, outcome and what it shows are a `<dl>` in a native `<details>`. No category labels (not in the data).
 - **How I work:** the CV summary's sentence about spec-driven development, word for word (`workflowIntro`, tested;
   `sentences` in `format.ts`, shared with the metadata), then the `workflow` steps as an `<ol>` of bordered `background` cards, each
-  titled "1 · Specify" in mono teal (the number `aria-hidden`), three columns from `@2xl`.
+  titled "1 · Specify" in mono teal (the number `aria-hidden`), three columns from `@2xl`. Each title sits on one row
+  with its Lucide icon (`stepIcons` by slug: `FilePenLine`, `SquareTerminal`, `GitPullRequest`; a slug without an
+  entry shows none) in a 40px `border-input` square, `aria-hidden`, in the text colour: decoration, never teal.
 - **Education, languages and footer:** `components/education-languages.tsx` renders two short sections side by side from
   `md` (`#education`, `#languages`; the CEFR level only when there is one). `components/layout/site-footer.tsx` is
   rendered by the root layout, so the 404 has it too: the name, the email address as text (a `mailto:` link), LinkedIn
