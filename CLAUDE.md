@@ -203,7 +203,13 @@ checks accessibility.
   `prefers-reduced-motion: no-preference`; the translucent header turns solid under `prefers-contrast: more`.
 - Contrast ≥ 4.5:1 for text (≥ 3:1 for large text and UI parts); targets ≥ 24×24px; reflow at 320px / 400% zoom.
   Colour tokens live only in `apps/web/src/app/globals.css` (OKLCH, `:root` + `.dark`). shadcn's defaults failed four
-  pairs (muted text on muted, light ring, both inputs), so those tokens are corrected there.
+  pairs (muted text on muted, light ring, both inputs), so those tokens are corrected there. Two tokens of our own
+  (page redesign, 2026-12-04): `prose` (light oklch 0.40, dark 0.83) is the colour of text meant to be read
+  (the hero's intro, card bodies, phase summaries, case studies, How I work, education and languages, the
+  accessibility statement's lead), while `muted-foreground` stays for labels, periods and meta lines; `band` (light
+  0.97, dark 0.205, not `muted`'s 0.269) is the full-width background of every other section, and anything drawn
+  on it as a card uses `background` (in dark `card` equals the band). Every text, ring and input pair on `band` is in
+  `theme-contrast.test.ts`; muted text on the light band is the tightest pair (4.84:1).
 - Respect `prefers-reduced-motion`, `prefers-contrast`, `forced-colors`. Never convey state by colour alone.
 - External links (the owner's profiles such as LinkedIn, and the product links in the timeline) open in a new tab with
   `target="_blank" rel="noopener noreferrer"`, a visible ↗ (`aria-hidden`) and an `sr-only` "(opens in a new tab)"

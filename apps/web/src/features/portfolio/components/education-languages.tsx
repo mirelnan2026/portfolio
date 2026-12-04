@@ -18,9 +18,9 @@ export function EducationAndLanguages({
             {education.map((entry) => (
               <li key={entry.slug}>
                 <p className="font-medium">{entry.degree}</p>
-                <p className="text-muted-foreground">
+                <p className="text-prose">
                   {entry.institution} ·{" "}
-                  <span className="font-mono text-xs whitespace-nowrap">
+                  <span className="font-mono text-xs whitespace-nowrap text-muted-foreground">
                     {entry.startYear}–{entry.endYear}
                   </span>
                 </p>
@@ -36,7 +36,7 @@ export function EducationAndLanguages({
             {languages.map((language) => (
               <li key={language.code}>
                 <span className="font-medium">{language.name}</span>{" "}
-                <span className="text-muted-foreground">
+                <span className="text-prose">
                   · {language.proficiency}
                   {language.cefrLevel === null ? "" : ` (${language.cefrLevel})`}
                 </span>

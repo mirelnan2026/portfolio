@@ -81,7 +81,7 @@ export function ExperienceCard({ experience, products, industries, skills, curre
                         · {yearRange(phase.period)} · {industries.get(phase.industrySlug)?.name}
                       </span>
                     </p>
-                    <p className="text-muted-foreground">{phase.summary}</p>
+                    <p className="text-prose">{phase.summary}</p>
                     {productOf(phase.slug).map((product) => (
                       <div key={product.slug} className="mt-1">
                         <ProductNote

@@ -33,7 +33,7 @@ export function CaseStudies({ cards }: { cards: CaseStudyCard[] }) {
                 </p>
               )}
               <h3 className="text-xl font-semibold tracking-tight">{card.title}</h3>
-              <p className="text-muted-foreground">{card.context}</p>
+              <p className="text-prose">{card.context}</p>
               <details className="group">
                 <summary className="w-fit cursor-pointer py-0.5 text-sm font-medium pointer-coarse:py-3">
                   <span className="group-open:hidden">Read the case study</span>
@@ -49,7 +49,7 @@ export function CaseStudies({ cards }: { cards: CaseStudyCard[] }) {
                   ).map(([term, text]) => (
                     <div key={term}>
                       <dt className="font-mono text-xs text-muted-foreground">{term}</dt>
-                      <dd>{text}</dd>
+                      <dd className="text-prose">{text}</dd>
                     </div>
                   ))}
                 </dl>

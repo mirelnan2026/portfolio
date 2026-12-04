@@ -49,15 +49,24 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
   ["muted-foreground", "background", text],
   ["muted-foreground", "muted", text],
   ["muted-foreground", "card", text],
+  ["muted-foreground", "band", text],
+  ["foreground", "band", text],
+  ["prose", "background", text],
+  ["prose", "card", text],
+  ["prose", "muted", text],
+  ["prose", "band", text],
   ["destructive", "background", text],
   ["ring", "background", nonText],
   ["ring", "card", nonText],
   ["input", "background", nonText],
   ["input", "card", nonText],
+  ["ring", "band", nonText],
+  ["input", "band", nonText],
   ["brand", "background", text],
   ["brand", "brand-soft", text],
   ["brand", "muted", text],
   ["brand", "card", text],
+  ["brand", "band", text],
 ];
 
 describe.each([
@@ -70,5 +79,13 @@ describe.each([
     expect(fg, `--${foreground} is defined`).toBeDefined();
     expect(bg, `--${background} is defined`).toBeDefined();
     expect(contrast(fg ?? "", bg ?? "")).toBeGreaterThanOrEqual(minimum);
+  });
+
+  // Not a WCAG pair (a background is decoration), but the sections alternate only while the band can be told
+  // apart from the page: light 1.09:1, dark 1.10:1 today.
+  it("keeps the band distinct from the page background", () => {
+    expect(
+      contrast(tokens.get("band") ?? "", tokens.get("background") ?? ""),
+    ).toBeGreaterThanOrEqual(1.05);
   });
 });

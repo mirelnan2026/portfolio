@@ -83,7 +83,8 @@ Copy `.env.example` to `.env.local`; the reader URL comes from `pnpm --filter @m
 
 - **Colours** are tokens in `src/app/globals.css` (OKLCH, `:root` and `.dark`); components never use raw colours.
   `theme-contrast.test.ts` checks every text pair (4.5:1) and the focus ring and inputs (3:1) in both themes.
-  One accent, teal (`brand`), for information only.
+  One accent, teal (`brand`), for information only. Text meant to be read uses `prose`; `muted-foreground` is for
+  labels, periods and meta lines. Every other section sits on a full-width `band`, and cards on it use `background`.
 - **Type scale** below the hero: 12px mono labels, 14px secondary text, 16px body, 20px card and section titles.
 - **Accessibility:** WCAG 2.2 AA; native `<details>` for disclosures, `aria-pressed` and `aria-current` for state,
   never colour alone; 44px targets under `pointer: coarse`; reduced motion respected.

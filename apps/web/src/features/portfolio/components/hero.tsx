@@ -38,7 +38,7 @@ export function Hero({ profile, action }: HeroProps) {
           </>
         )}
       </p>
-      <p className="max-w-[42rem] text-muted-foreground">{profile.intro}</p>
+      <p className="max-w-[42rem] text-prose">{profile.intro}</p>
       {/* Variant F of the design canvas: the CV and the chat as the two actions (side by side on phones), then the
           ways to get in touch as a line of links. Without the chat, the CV spans the row. */}
       <div className="flex flex-col gap-4 pt-2">
