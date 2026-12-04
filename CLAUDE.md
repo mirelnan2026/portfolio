@@ -273,7 +273,7 @@ checks accessibility.
   approach, outcome and what it shows are a `<dl>` in a native `<details>`. No category labels (not in the data).
 - **How I work:** the CV summary's sentence about spec-driven development, word for word (`workflowIntro`, tested;
   `sentences` in `format.ts`, shared with the metadata), then the `workflow` steps as an `<ol>` of bordered `background` cards, each
-  titled "1 · Specify" in mono teal (the number `aria-hidden`), three columns from `@2xl`. Each title sits on one row
+  titled "1 · Specify" in 16px semibold mono teal, number and title alike (the number `aria-hidden`), three columns from `@2xl`. Each title sits on one row
   with its Lucide icon (`stepIcons` by slug: `FilePenLine`, `SquareTerminal`, `GitPullRequest`; a slug without an
   entry shows none) in a 40px `border-input` square, `aria-hidden`, in the text colour: decoration, never teal.
 - **Education, languages and footer:** `components/education-languages.tsx` renders two short sections side by side from
@@ -293,7 +293,7 @@ checks accessibility.
   40px (phone) to 56px (desktop) with `clamp()`, headline 20 → 24px; body 16px, line-height 1.6. Reading width ~760px,
   content container 1040px. **Four-step scale** below the hero titles: 12px (`text-xs`, mono labels, badges, periods),
   14px (`text-sm`, secondary lines), 16px (`text-base`, everything meant to be read, and card titles in semibold: highlights,
-  roles, case studies, the skill panel; page redesign, 2026-12-04) and 20px (`text-xl`, section titles only: mono,
+  roles, case studies, the skill panel; How I work steps in teal mono; page redesign, 2026-12-04) and 20px (`text-xl`, section titles only: mono,
   uppercase, tracked, semibold, in the text colour; no rules or borders added). Hierarchy comes from weight and
   colour, not 1px steps; a skill's time never wraps (`whitespace-nowrap`), its name does; no arbitrary `text-[…]` sizes. `<summary>` toggles get `py-0.5` (24px
   target) and 44px under `pointer-coarse`, through padding: a `display: flex` summary loses its disclosure marker.

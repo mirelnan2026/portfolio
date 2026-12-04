@@ -25,7 +25,8 @@ export function HowIWork({ intro, steps }: { intro: string | null; steps: Workfl
           <li key={step.slug} className="flex flex-col gap-1.5 rounded-xl border bg-background p-5">
             <div className="mb-1.5 flex items-center gap-3">
               <StepIcon icon={stepIcons[step.slug]} />
-              <h3 className="font-mono text-xs font-medium text-brand">
+              {/* 16px like the other card titles; number and title one teal mono label ("3 · Own the result"). */}
+              <h3 className="font-mono font-semibold text-brand">
                 <span aria-hidden="true">{index + 1} · </span>
                 {step.title}
               </h3>

@@ -280,7 +280,18 @@ test("each How I work step shows its icon as decoration, in the text colour", as
   const names = ["Specify", "Implement", "Own the result"];
   await expect(steps).toHaveCount(names.length);
   for (const [index, name] of names.entries()) {
-    await expect(steps.nth(index).getByRole("heading", { level: 3 })).toHaveAccessibleName(name);
+    const heading = steps.nth(index).getByRole("heading", { level: 3 });
+    await expect(heading).toHaveAccessibleName(name);
+    await expect(heading.locator('span[aria-hidden="true"]')).toHaveText(`${String(index + 1)} ·`);
+    // 16px like the other card titles, number and title in one teal style (owner, 2026-12-04).
+    await expect(heading).toHaveCSS("font-size", "16px");
+    const colours = await heading.evaluate((h3) => ({
+      title: getComputedStyle(h3).color,
+      number: getComputedStyle(h3.querySelector("span") ?? h3).color,
+      text: getComputedStyle(document.body).color,
+    }));
+    expect(colours.number).toBe(colours.title);
+    expect(colours.title).not.toBe(colours.text);
   }
   for (const step of await steps.all()) {
     const icon = step.locator("svg");
