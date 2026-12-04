@@ -94,6 +94,14 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   screen. No `100vw` (it counts the scrollbar and scrolls sideways); a section that renders nothing leaves no
   empty band (`has-[>div:empty]:hidden`). Anything drawn as a card on a band (highlights, How I work, the skill
   buttons and panel) uses `background`.
+- **Shared components** (owner rule, 2026-12-04): a structure repeated at least 3 times becomes a shared component
+  in `components/` (so layout pieces can use it too). It has **at most 2 variants of appearance** (colour, tone,
+  border); position, margin and padding are never variants: padding is fixed inside, placement comes from the parent
+  (`className` merged with `cn`, or the parent's gap). A third variant means a second component. shadcn's primitives
+  in `components/ui/` (`Button`'s variants) are exempt. `components/card.tsx` is the one card surface (`rounded-xl`,
+  border, `background`, 20px padding, `data-slot="card"`, no variants): the element comes from `as` (`article`,
+  `li`, `div`, `aside`), so each card keeps its meaning; an e2e test checks every card's background and padding in
+  both themes.
 - `apps/web/src`: `app/` is routing only; feature code lives in `features/<feature>/`; shadcn components in
   `components/ui/`; layout pieces in `components/layout/` (layout components never import from `features/`; they get
   plain props).
@@ -272,7 +280,7 @@ checks accessibility.
   has the subject "<name> · Personal project · <years>", as text without a link (the page has no projects section). Each card (`#case-study-<slug>`) shows the title and the context; the
   approach, outcome and what it shows are a `<dl>` in a native `<details>`. No category labels (not in the data).
 - **How I work:** the CV summary's sentence about spec-driven development, word for word (`workflowIntro`, tested;
-  `sentences` in `format.ts`, shared with the metadata), then the `workflow` steps as an `<ol>` of bordered `background` cards, each
+  `sentences` in `format.ts`, shared with the metadata), then the `workflow` steps as an `<ol>` of `Card`s, each
   titled "1 · Specify" in 16px semibold mono teal, number and title alike (the number `aria-hidden`), three columns from `@2xl`. Each title sits on one row
   with its Lucide icon (`stepIcons` by slug: `FilePenLine`, `SquareTerminal`, `GitPullRequest`; a slug without an
   entry shows none) in a 40px `border-input` square, `aria-hidden`, in the text colour: decoration, never teal.

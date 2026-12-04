@@ -174,6 +174,43 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+// Shared components (2026-12-04): every card is the one Card surface, the page background with the same 20px padding,
+// so a card on a band stands out from it in both themes.
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`every card has the page background and the same padding in ${colorScheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/?skill=ci-cd");
+    // The phone panel is rendered once the filter has hydrated and the skill shows as pressed.
+    await expect(
+      page.getByRole("button", { name: /^Continuous Integration/, pressed: true }).first(),
+    ).toBeVisible();
+    const cards = await page.locator('[data-slot="card"]').evaluateAll((elements) =>
+      elements.map((card) => {
+        const style = getComputedStyle(card);
+        return {
+          background: style.backgroundColor,
+          padding: style.padding,
+          radius: style.borderRadius,
+        };
+      }),
+    );
+    const pageBackground = await page.evaluate(
+      () => getComputedStyle(document.body).backgroundColor,
+    );
+    // Highlights (4), How I work (3) and the skill panel, phone and desktop (2).
+    expect(cards.length).toBeGreaterThanOrEqual(9);
+    for (const card of cards) {
+      expect(card).toEqual({
+        background: pageBackground,
+        padding: "20px",
+        radius: cards[0]?.radius,
+      });
+    }
+  });
+}
+
 for (const width of [320, 1440]) {
   test(`nothing scrolls sideways at ${String(width)}px, with the longest skill selected and every disclosure open`, async ({
     page,

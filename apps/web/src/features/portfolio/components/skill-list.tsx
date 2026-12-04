@@ -3,6 +3,7 @@
 import { CheckIcon } from "lucide-react";
 import { type Ref, useEffect, useRef } from "react";
 import { cn } from "cn";
+import { Card } from "@/components/card";
 import { tenureLabel } from "../format";
 import type { SkillGroup, SkillItem } from "../skills";
 import { SkillUsage } from "./skill-usage";
@@ -69,9 +70,9 @@ export function SkillList({ groups, top, selected, onToggle, pressedRef }: Props
   };
 
   const panel = (
-    <div className="rounded-xl border bg-background p-4 md:col-start-2 lg:hidden">
+    <Card className="md:col-start-2 lg:hidden">
       <SkillUsage skill={selected} />
-    </div>
+    </Card>
   );
 
   return (
@@ -105,13 +106,14 @@ export function SkillList({ groups, top, selected, onToggle, pressedRef }: Props
           </div>
         </details>
       </div>
-      <aside
+      <Card
+        as="aside"
         aria-label="Where the selected skill was used"
         aria-live="polite"
-        className="hidden rounded-xl border bg-background p-5 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:block"
+        className="hidden lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:block"
       >
         <SkillUsage skill={selected} />
-      </aside>
+      </Card>
     </div>
   );
 }
