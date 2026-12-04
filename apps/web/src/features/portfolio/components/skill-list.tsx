@@ -46,7 +46,9 @@ export function SkillList({ groups, top, selected, onToggle, pressedRef }: Props
           onClick={() => onToggle?.(skill.slug)}
           className={cn(
             "cursor-pointer rounded-md border px-2.5 py-1 text-left text-sm pointer-coarse:min-h-11",
-            pressed ? "border-brand bg-brand-soft font-medium text-brand" : "hover:bg-muted",
+            pressed
+              ? "border-brand bg-brand-soft font-medium text-brand"
+              : "bg-background hover:bg-muted",
           )}
         >
           {pressed && <CheckIcon aria-hidden="true" className="mr-1 inline size-3.5" />}
@@ -67,7 +69,7 @@ export function SkillList({ groups, top, selected, onToggle, pressedRef }: Props
   };
 
   const panel = (
-    <div className="rounded-xl border bg-card p-4 md:col-start-2 lg:hidden">
+    <div className="rounded-xl border bg-background p-4 md:col-start-2 lg:hidden">
       <SkillUsage skill={selected} />
     </div>
   );
@@ -106,7 +108,7 @@ export function SkillList({ groups, top, selected, onToggle, pressedRef }: Props
       <aside
         aria-label="Where the selected skill was used"
         aria-live="polite"
-        className="hidden rounded-xl border bg-card p-5 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:block"
+        className="hidden rounded-xl border bg-background p-5 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:block"
       >
         <SkillUsage skill={selected} />
       </aside>

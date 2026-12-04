@@ -10,7 +10,7 @@ export function EducationAndLanguages({
   languages: Language[];
 }) {
   return (
-    <div className="grid gap-x-10 gap-y-16 pb-24 md:grid-cols-2">
+    <div className="grid gap-x-10 gap-y-16 md:grid-cols-2">
       {education.length > 0 && (
         <section id="education" aria-labelledby="education-title">
           <SectionHeading id="education-title">Education</SectionHeading>

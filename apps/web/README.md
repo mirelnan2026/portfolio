@@ -16,7 +16,8 @@ src/
 │  ├─ queries.ts           every read, cached ("use cache" + cacheLife("max")), server-only
 │  ├─ *.ts                 pure, tested helpers: highlights, timeline, skills, case studies, metadata,
 │  │                       structured data, llms.txt, format (years, durations, tenure)
-│  └─ components/          the sections; Server Components unless they need the browser
+│  └─ components/          the sections; Server Components unless they need the browser. page-section.tsx is
+│                          the full-width wrapper app/page.tsx puts around each one (plain or band, alternating)
 ├─ features/chat/          the chat: request.ts parses and verifies the request before the model,
 │                          turn.ts runs the tool-use loop (timeout, step limit, cancellation, generic errors),
 │                          handler.ts turns one request into a signed answer and its source links

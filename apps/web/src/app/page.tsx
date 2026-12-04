@@ -8,6 +8,7 @@ import { ChatButton } from "@/features/chat/components/chat-button";
 import { Hero } from "@/features/portfolio/components/hero";
 import { Highlights } from "@/features/portfolio/components/highlights";
 import { HowIWork } from "@/features/portfolio/components/how-i-work";
+import { PageSection } from "@/features/portfolio/components/page-section";
 import { Skills } from "@/features/portfolio/components/skills";
 import { highlightCards } from "@/features/portfolio/highlights";
 import { portfolioMetadata } from "@/features/portfolio/metadata";
@@ -74,29 +75,45 @@ export default async function HomePage() {
   });
 
   return (
-    <div className="mx-auto max-w-5xl px-4 sm:px-6">
+    <>
       {/* Structured data for search and AI: our own records, with "<" escaped (see jsonLdText). */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(jsonLd) }} />
 
       {/* Compared here, not in a helper (ADR 0013): a false build leaves the chat's button out of the page. */}
-      <Hero
-        profile={profile}
-        action={process.env.CHAT_ENABLED === "true" ? <ChatButton /> : null}
-      />
-      <Highlights cards={highlightCards(experiences)} />
-      <Experience
-        experiences={experiences}
-        products={products}
-        industries={industries}
-        skills={skills}
-        currentMonth={currentMonth}
-      />
-      <Skills groups={groups} top={top} />
-      <CaseStudies cards={caseStudyCards(caseStudies, experiences, projects, skills)} />
-      <HowIWork intro={workflowIntro(profile.summary)} steps={workflow} />
-      <EducationAndLanguages education={education} languages={languages} />
+      {/* Every section sits in a PageSection: full-width backgrounds alternating from the hero down, plain, band,
+          plain…; the sections inside know nothing of them. */}
+      <PageSection tone="plain">
+        <Hero
+          profile={profile}
+          action={process.env.CHAT_ENABLED === "true" ? <ChatButton /> : null}
+        />
+      </PageSection>
+      <PageSection tone="band">
+        <Highlights cards={highlightCards(experiences)} />
+      </PageSection>
+      <PageSection tone="plain">
+        <Experience
+          experiences={experiences}
+          products={products}
+          industries={industries}
+          skills={skills}
+          currentMonth={currentMonth}
+        />
+      </PageSection>
+      <PageSection tone="band">
+        <Skills groups={groups} top={top} />
+      </PageSection>
+      <PageSection tone="plain">
+        <CaseStudies cards={caseStudyCards(caseStudies, experiences, projects, skills)} />
+      </PageSection>
+      <PageSection tone="band">
+        <HowIWork intro={workflowIntro(profile.summary)} steps={workflow} />
+      </PageSection>
+      <PageSection tone="plain">
+        <EducationAndLanguages education={education} languages={languages} />
+      </PageSection>
       {/* Test hook for error.tsx, only in CI builds (E2E_ERROR_PAGES); a ternary, so other builds drop it. */}
       {process.env.E2E_ERROR_PAGES === "true" ? <E2eErrorTrigger boundary="page" /> : null}
-    </div>
+    </>
   );
 }

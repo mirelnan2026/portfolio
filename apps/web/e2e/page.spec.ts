@@ -130,3 +130,101 @@ test("the keyboard reaches both ways out of the error page", async ({ page }) =>
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Back to the portfolio" })).toBeFocused();
 });
+
+// Page redesign (2026-12-04): every section of the home page sits in a full-width PageSection, and their
+// backgrounds alternate from the hero down: plain, band, plain…
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`every section alternates plain and band backgrounds across the whole width in ${colorScheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/");
+    const look = await page.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      const wrappers = [...document.querySelectorAll("main > *")].filter(
+        (element) => element.tagName !== "SCRIPT",
+      );
+      return {
+        page: getComputedStyle(document.body).backgroundColor,
+        wrappers: wrappers.map((element) => ({
+          background: getComputedStyle(element).backgroundColor,
+          fullWidth: Math.round(element.getBoundingClientRect().width) === width,
+          section: element.querySelector("section")?.getAttribute("aria-labelledby") ?? null,
+        })),
+      };
+    });
+    // The hero, Highlights, Experience, Skills, Case studies, How I work, then Education and Languages together.
+    expect(look.wrappers.map((wrapper) => wrapper.section)).toEqual([
+      "hero-title",
+      "highlights-title",
+      "experience-title",
+      "skills-title",
+      "case-studies-title",
+      "how-i-work-title",
+      "education-title",
+    ]);
+    const band = look.wrappers[1]?.background;
+    // Not transparent: without its band every wrapper would be, and differ from the page's colour all the same.
+    expect(band).not.toBe("rgba(0, 0, 0, 0)");
+    expect(band).not.toBe(look.page);
+    look.wrappers.forEach((wrapper, index) => {
+      expect(wrapper.fullWidth).toBe(true);
+      expect(wrapper.background).toBe(index % 2 === 0 ? "rgba(0, 0, 0, 0)" : band);
+    });
+  });
+}
+
+for (const width of [320, 1440]) {
+  test(`nothing scrolls sideways at ${String(width)}px, with the longest skill selected and every disclosure open`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/?skill=ci-cd");
+    await expect(
+      page.getByRole("button", { name: /^Continuous Integration/, pressed: true }).first(),
+    ).toBeVisible();
+    await page.evaluate(() => {
+      for (const details of document.querySelectorAll("details")) details.open = true;
+    });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  });
+}
+
+test("the header marks the section being read", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the inline navigation is shown from md up");
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Sections" });
+  // Scrolled as a reader would, by the heading: the section starts a padding above it.
+  for (const [id, name] of [
+    ["skills-title", "Skills"],
+    ["case-studies-title", "Case studies"],
+  ] as const) {
+    await page.locator(`#${id}`).evaluate((heading) => {
+      heading.scrollIntoView();
+    });
+    await expect(nav.getByRole("link", { name })).toHaveAttribute("aria-current", "location");
+  }
+});
+
+test("a section focused from a link shows its whole focus outline on the screen", async ({
+  page,
+}) => {
+  await page.goto("/");
+  // What the chat does after following a source chip to a section: the 2px outline, 2px out, must not be cut.
+  const section = page.locator("#how-i-work");
+  await section.evaluate((element) => {
+    element.setAttribute("tabindex", "-1");
+    element.focus();
+  });
+  await expect(section).toBeFocused();
+  await expect(section).toHaveCSS("outline-style", "solid");
+  const edges = await section.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return { left: box.left, right: document.documentElement.clientWidth - box.right };
+  });
+  expect(edges.left).toBeGreaterThanOrEqual(4);
+  expect(edges.right).toBeGreaterThanOrEqual(4);
+});

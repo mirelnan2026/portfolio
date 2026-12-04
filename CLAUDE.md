@@ -86,6 +86,14 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   `.env*.local`), so CI needs a database for the build. No `transpilePackages`: Turbopack compiles workspace packages.
 - Packages expose only what is listed in `exports` in their `package.json` (no deep imports).
 - Modules touching the DB or secrets import `server-only`.
+- **Page sections** (page redesign, 2026-12-04): `app/page.tsx` wraps every section of the home page, the hero
+  included, in `PageSection` (`features/portfolio/components/page-section.tsx`): the full-width background
+  (`tone`, `plain` or `band`, alternating from the hero down: plain, band, plain…), the vertical space (56px, 96px
+  from `md`) and the 1040px container. The sections know nothing of their tone; each keeps its own `<section>`,
+  `id` and heading inside the container, so anchors land on the heading and a focused section's outline stays on
+  screen. No `100vw` (it counts the scrollbar and scrolls sideways); a section that renders nothing leaves no
+  empty band (`has-[>div:empty]:hidden`). Anything drawn as a card on a band (highlights, How I work, the skill
+  buttons and panel) uses `background`.
 - `apps/web/src`: `app/` is routing only; feature code lives in `features/<feature>/`; shadcn components in
   `components/ui/`; layout pieces in `components/layout/` (layout components never import from `features/`; they get
   plain props).
@@ -186,7 +194,9 @@ checks accessibility.
   port 3100) as two projects, Desktop Chrome and Pixel 7. `accessibility.spec.ts` runs axe with the WCAG
   2.0/2.1/2.2 A and AA tags on `/`, `/?skill=php` (hidden content opened), `/accessibility` and a 404, in light and
   dark, and lists any violation by rule and element. `page.spec.ts` covers the h1, the section navigation (the sheet on
-  phones), `?skill=`, the security headers, the SEO tags and JSON-LD, `robots.txt`/`sitemap.xml`/`llms.txt` and the 404. CI installs Chromium (`playwright install --with-deps chromium`) and runs the web `test:e2e` script after the
+  phones), `?skill=`, the security headers, the SEO tags and JSON-LD, `robots.txt`/`sitemap.xml`/`llms.txt`, the 404, the alternating full-width sections (light and dark), no
+  sideways scroll at 320px and 1440px (longest skill selected, every disclosure open), the current section in the
+  header and a focused section's whole outline on screen. CI installs Chromium (`playwright install --with-deps chromium`) and runs the web `test:e2e` script after the
   build; Vitest excludes `e2e/**`. Versions pinned exact (`@playwright/test`,
   `@axe-core/playwright`). The public statement is `app/accessibility/page.tsx` (footer link, sitemap); it claims only
   the checks that run (no screen-reader testing is claimed).
@@ -224,7 +234,7 @@ checks accessibility.
   for owned highlights (contributed ones carry no label). Section titles use `components/section-heading.tsx`. Grids
   use container queries (`@container`, `@2xl:grid-cols-2`).
 - **Experience timeline:** each experience shows its first 5 highlights in CV order, the rest behind a native
-  `<details>`/`<summary>` ("Show all N" / "Show fewer": no JavaScript); the JWX phases are muted cards, newest first and
+  `<details>`/`<summary>` ("Show all N" / "Show fewer": no JavaScript); the JWX phases are `band` cards, newest first and
   numbered in the order they happened (period, industry, summary, product); a product is one line, "Product ·
   <industry> · <name> ↗", without its description, naming the product's own industry (it can differ from the phase's).
   Badges show only the skills from the CV's "Technologies" line and the brief (`cardSkills`). Roles that ended more than
@@ -260,7 +270,7 @@ checks accessibility.
   has the subject "<name> · Personal project · <years>", as text without a link (the page has no projects section). Each card (`#case-study-<slug>`) shows the title and the context; the
   approach, outcome and what it shows are a `<dl>` in a native `<details>`. No category labels (not in the data).
 - **How I work:** the CV summary's sentence about spec-driven development, word for word (`workflowIntro`, tested;
-  `sentences` in `format.ts`, shared with the metadata), then the `workflow` steps as an `<ol>` of muted cards, each
+  `sentences` in `format.ts`, shared with the metadata), then the `workflow` steps as an `<ol>` of bordered `background` cards, each
   titled "1 · Specify" in mono teal (the number `aria-hidden`), three columns from `@2xl`.
 - **Education, languages and footer:** `components/education-languages.tsx` renders two short sections side by side from
   `md` (`#education`, `#languages`; the CEFR level only when there is one). `components/layout/site-footer.tsx` is

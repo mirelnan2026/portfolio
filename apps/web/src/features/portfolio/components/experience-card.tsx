@@ -69,7 +69,7 @@ export function ExperienceCard({ experience, products, industries, skills, curre
               {phases.map(({ phase, number }) => (
                 <li
                   key={phase.slug}
-                  className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3 rounded-xl bg-muted p-4"
+                  className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3 rounded-xl bg-band p-4"
                 >
                   <span className="font-mono text-xs font-medium text-brand">
                     {String(number).padStart(2, "0")}

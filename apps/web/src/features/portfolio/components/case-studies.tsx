@@ -11,7 +11,7 @@ export function CaseStudies({ cards }: { cards: CaseStudyCard[] }) {
   }
 
   return (
-    <section id="case-studies" aria-labelledby="case-studies-title" className="@container pb-24">
+    <section id="case-studies" aria-labelledby="case-studies-title" className="@container">
       <SectionHeading id="case-studies-title">Case studies</SectionHeading>
       <ul className="grid items-start gap-x-8 gap-y-10 @2xl:grid-cols-2">
         {cards.map((card) => (

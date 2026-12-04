@@ -8,12 +8,12 @@ export function Highlights({ cards }: { cards: HighlightCard[] }) {
   }
 
   return (
-    <section id="highlights" aria-labelledby="highlights-title" className="@container pb-24">
+    <section id="highlights" aria-labelledby="highlights-title" className="@container">
       <SectionHeading id="highlights-title">Highlights</SectionHeading>
       <ul className="grid gap-4 @2xl:grid-cols-2">
         {cards.map((card) => (
           <li key={card.title}>
-            <article className="flex h-full flex-col gap-2.5 rounded-xl border bg-card p-6 text-card-foreground">
+            <article className="flex h-full flex-col gap-2.5 rounded-xl border bg-background p-6">
               <h3 className="text-xl font-semibold tracking-tight">{card.title}</h3>
               <p className="text-prose">{card.body}</p>
               <p className="mt-auto flex flex-wrap items-center gap-x-2.5 pt-1.5 font-mono text-xs text-muted-foreground">

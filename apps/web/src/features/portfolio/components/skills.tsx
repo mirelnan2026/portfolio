@@ -15,7 +15,7 @@ export function Skills({ groups, top }: { groups: SkillGroup[]; top: SkillItem[]
   }
 
   return (
-    <section id="skills" aria-labelledby="skills-title" className="pb-24">
+    <section id="skills" aria-labelledby="skills-title">
       <SectionHeading id="skills-title">Skills</SectionHeading>
       <Suspense fallback={<SkillList groups={groups} top={top} selected={null} />}>
         <SkillFilter groups={groups} top={top} />
