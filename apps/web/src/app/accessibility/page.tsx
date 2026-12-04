@@ -40,6 +40,10 @@ export default async function AccessibilityPage() {
           </li>
           <li>A test checks that the page fits a 320px-wide screen without scrolling sideways.</li>
           <li>
+            A test checks that every link opening a new tab says so, and that every show or hide
+            control is large enough to tap.
+          </li>
+          <li>
             The site follows your system settings for dark mode, reduced motion and higher contrast.
           </li>
         </ul>
