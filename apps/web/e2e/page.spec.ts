@@ -174,6 +174,123 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+// Shared components (2026-12-04): every card is the one Card surface, the page background with the same 20px padding,
+// so a card on a band stands out from it in both themes.
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`every card has the page background and the same padding in ${colorScheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/?skill=ci-cd");
+    // The phone panel is rendered once the filter has hydrated and the skill shows as pressed.
+    await expect(
+      page.getByRole("button", { name: /^Continuous Integration/, pressed: true }).first(),
+    ).toBeVisible();
+    const cards = await page.locator('[data-slot="card"]').evaluateAll((elements) =>
+      elements.map((card) => {
+        const style = getComputedStyle(card);
+        return {
+          background: style.backgroundColor,
+          padding: style.padding,
+          radius: style.borderRadius,
+        };
+      }),
+    );
+    const pageBackground = await page.evaluate(
+      () => getComputedStyle(document.body).backgroundColor,
+    );
+    // Highlights (4), How I work (3) and the skill panel, phone and desktop (2).
+    expect(cards.length).toBeGreaterThanOrEqual(9);
+    for (const card of cards) {
+      expect(card).toEqual({
+        background: pageBackground,
+        padding: "20px",
+        radius: cards[0]?.radius,
+      });
+    }
+  });
+}
+
+// Shared components (2026-12-04): every "Show all / Show fewer" toggle is the one Disclosure.
+test("each disclosure reads one label for its own state, with a 24px target (44px on touch)", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/");
+  const disclosures = page.locator('[data-slot="disclosure"]');
+  // The timeline's "Show all N", "Show all N skills by category" and one per case study.
+  expect(await disclosures.count()).toBeGreaterThanOrEqual(3);
+  for (const disclosure of await disclosures.all()) {
+    const summary = disclosure.locator("summary");
+    const [closed, open] = await summary.locator("span").all();
+    if (closed === undefined || open === undefined) throw new Error("a disclosure has two labels");
+    await summary.scrollIntoViewIfNeeded();
+    await expect(closed).toBeVisible();
+    await expect(open).toBeHidden();
+    expect((await summary.boundingBox())?.height).toBeGreaterThanOrEqual(isMobile ? 44 : 24);
+    await summary.click();
+    await expect(disclosure).toHaveAttribute("open", "");
+    await expect(open).toBeVisible();
+    await expect(closed).toBeHidden();
+  }
+});
+
+test("a closed disclosure inside an open one still reads its closed label", async ({ page }) => {
+  // After hydration (the skill shows as pressed), so React does not replace what the test adds.
+  await page.goto("/?skill=ci-cd");
+  await expect(
+    page.getByRole("button", { name: /^Continuous Integration/, pressed: true }).first(),
+  ).toBeVisible();
+  // No disclosure is nested in today's data, but one could be (a role with more than five highlights under
+  // "Earlier experience"): put a copy of a case study's inside the open skill list. With `group-open`, the open
+  // outer disclosure made the closed inner one read "Show less".
+  await page.evaluate(() => {
+    const outer = document.querySelector<HTMLDetailsElement>('#skills [data-slot="disclosure"]');
+    const inner = document.querySelector('#case-studies [data-slot="disclosure"]');
+    if (outer === null || inner === null) throw new Error("both disclosures are on the page");
+    outer.open = true;
+    outer.append(inner.cloneNode(true));
+  });
+  const inner = page.locator('#skills [data-slot="disclosure"] [data-slot="disclosure"]');
+  await inner.scrollIntoViewIfNeeded();
+  await expect(inner.getByText("Read the case study")).toBeVisible();
+  await expect(inner.getByText("Show less")).toBeHidden();
+});
+
+// Shared components (2026-12-04): every link that opens a new tab is the one ExternalLink (WCAG G201). Checked on
+// every <a target="_blank"> of the page, so a link written by hand without them fails too.
+for (const path of ["/", "/accessibility"]) {
+  test(`every link to a new tab on ${path} says so and keeps the opener out`, async ({ page }) => {
+    await page.goto(path);
+    const links = page.locator('a[target="_blank"]');
+    // The hero's LinkedIn and the timeline's products, the footer's LinkedIn on every page.
+    expect(await links.count()).toBeGreaterThanOrEqual(path === "/" ? 3 : 1);
+    for (const link of await links.all()) {
+      await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+      await expect(link).toHaveAccessibleName(/\S \(opens in a new tab\)$/);
+      await expect(link.locator('span[aria-hidden="true"]')).toHaveText("↗");
+    }
+  });
+}
+
+test("a link to a new tab in a muted line stands out in the text colour", async ({ page }) => {
+  await page.goto("/");
+  const text = await page.evaluate(() => getComputedStyle(document.body).color);
+  // The `emphasis` variant: the hero's LinkedIn and every product in the timeline.
+  const links = [
+    page.locator('section[aria-labelledby="hero-title"] a[target="_blank"]').first(),
+    ...(await page.locator('#experience a[target="_blank"]').all()),
+  ];
+  expect(links.length).toBeGreaterThanOrEqual(2);
+  for (const link of links) {
+    const look = await link.evaluate((a) => {
+      const style = getComputedStyle(a);
+      return { color: style.color, size: style.fontSize, weight: style.fontWeight };
+    });
+    expect(look).toEqual({ color: text, size: "14px", weight: "500" });
+  }
+});
+
 for (const width of [320, 1440]) {
   test(`nothing scrolls sideways at ${String(width)}px, with the longest skill selected and every disclosure open`, async ({
     page,

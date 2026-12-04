@@ -3,6 +3,8 @@
 import { CheckIcon } from "lucide-react";
 import { type Ref, useEffect, useRef } from "react";
 import { cn } from "cn";
+import { Card } from "@/components/card";
+import { Disclosure } from "@/components/disclosure";
 import { tenureLabel } from "../format";
 import type { SkillGroup, SkillItem } from "../skills";
 import { SkillUsage } from "./skill-usage";
@@ -69,9 +71,9 @@ export function SkillList({ groups, top, selected, onToggle, pressedRef }: Props
   };
 
   const panel = (
-    <div className="rounded-xl border bg-background p-4 md:col-start-2 lg:hidden">
+    <Card className="md:col-start-2 lg:hidden">
       <SkillUsage skill={selected} />
-    </div>
+    </Card>
   );
 
   return (
@@ -82,11 +84,11 @@ export function SkillList({ groups, top, selected, onToggle, pressedRef }: Props
           <ul className="flex flex-wrap gap-1.5">{top.map((skill) => button(skill, true))}</ul>
           {inTop && panel}
         </div>
-        <details ref={allRef} className="group">
-          <summary className="w-fit cursor-pointer py-0.5 text-sm font-medium pointer-coarse:py-3">
-            <span className="group-open:hidden">Show all {total} skills by category</span>
-            <span className="hidden group-open:inline">Show fewer</span>
-          </summary>
+        <Disclosure
+          ref={allRef}
+          closedLabel={`Show all ${String(total)} skills by category`}
+          openLabel="Show fewer"
+        >
           <div className="flex flex-col gap-6 pt-6">
             {groups.map((group) => (
               <div
@@ -103,15 +105,16 @@ export function SkillList({ groups, top, selected, onToggle, pressedRef }: Props
               </div>
             ))}
           </div>
-        </details>
+        </Disclosure>
       </div>
-      <aside
+      <Card
+        as="aside"
         aria-label="Where the selected skill was used"
         aria-live="polite"
-        className="hidden rounded-xl border bg-background p-5 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:block"
+        className="hidden lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:block"
       >
         <SkillUsage skill={selected} />
-      </aside>
+      </Card>
     </div>
   );
 }

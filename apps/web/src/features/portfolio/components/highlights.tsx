@@ -1,3 +1,4 @@
+import { Card } from "@/components/card";
 import type { HighlightCard } from "../highlights";
 import { OwnedBadge } from "./owned-badge";
 import { SectionHeading } from "./section-heading";
@@ -14,7 +15,7 @@ export function Highlights({ cards }: { cards: HighlightCard[] }) {
       <ul className="grid gap-4 @2xl:grid-cols-2">
         {cards.map((card) => (
           <li key={card.title}>
-            <article className="flex h-full flex-col gap-2.5 rounded-xl border bg-background p-6">
+            <Card as="article" className="flex h-full flex-col gap-2.5">
               <h3 className="font-semibold">{card.title}</h3>
               <p className="text-prose">{card.body}</p>
               <p className="mt-auto flex flex-wrap items-center gap-x-2.5 pt-1.5 font-mono text-xs text-muted-foreground">
@@ -26,7 +27,7 @@ export function Highlights({ cards }: { cards: HighlightCard[] }) {
                   {card.company}, {card.years}
                 </a>
               </p>
-            </article>
+            </Card>
           </li>
         ))}
       </ul>
