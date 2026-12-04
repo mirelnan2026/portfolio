@@ -91,8 +91,9 @@ Copy `.env.example` to `.env.local`; the reader URL comes from `pnpm --filter @m
 - **Type scale** below the hero: 12px mono labels, 14px secondary text, 16px body and semibold card titles, 20px
   section titles. "Owned" is a teal pill with a check mark (`owned-badge.tsx`).
 - **Shared components:** a structure repeated three times or more becomes a component in `src/components/`, with at
-  most two variants of appearance; position, margin and padding are never variants (placement comes from the
-  parent's `className`). Cards use `Card`: one surface, 20px padding, the element passed as `as`. Show/hide toggles use `Disclosure`:
+  most three variants of appearance; position, margin and padding are never variants on their own (placement comes
+  from the parent's `className`; padding changes only with a density variant, `size`, together with gap and title
+  size, once a second density exists). Cards use `Card`: one surface, 20px padding, the element passed as `as`. Show/hide toggles use `Disclosure`:
   native `<details>`, two labels, two tones. Links to another site use `ExternalLink` (`plain` or `emphasis`; new tab, ↗, the hidden
   "(opens in a new tab)", `noopener noreferrer`).
 - **Accessibility:** WCAG 2.2 AA; native `<details>` for disclosures, `aria-pressed` and `aria-current` for state,

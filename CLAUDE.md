@@ -95,9 +95,13 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   empty band (`has-[>div:empty]:hidden`). Anything drawn as a card on a band (highlights, How I work, the skill
   buttons and panel) uses `background`.
 - **Shared components** (owner rule, 2026-12-04): a structure repeated at least 3 times becomes a shared component
-  in `components/` (so layout pieces can use it too). It has **at most 2 variants of appearance** (colour, tone,
-  border); position, margin and padding are never variants: padding is fixed inside, placement comes from the parent
-  (`className` merged with `cn`, or the parent's gap). A third variant means a second component. shadcn's primitives
+  in `components/` (so layout pieces can use it too). It has **at most 3 variants of appearance** (colour, tone,
+  border, size; raised from 2 by the owner the same day); position, margin and padding are never variants on their own:
+  padding is fixed inside, placement comes from the parent (`className` merged with `cn`, or the parent's gap). A
+  fourth variant means a second component. Padding changes only with a **density** variant (`size: "default" |
+"compact"`), which changes padding, gap and title size together, and only once a second density really exists (a
+  list of small cards, say): equal inner spacing is what makes cards read as one kind of object and keeps text
+  aligned across sections, and free padding drifted to 16/20/24px before `Card`. shadcn's primitives
   in `components/ui/` (`Button`'s variants) are exempt. `components/card.tsx` is the one card surface (`rounded-xl`,
   border, `background`, 20px padding, `data-slot="card"`, no variants): the element comes from `as` (`article`,
   `li`, `div`, `aside`), so each card keeps its meaning; its `className` is for layout and placement only (flex, gap,
