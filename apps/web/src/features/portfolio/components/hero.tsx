@@ -21,7 +21,7 @@ export function Hero({ profile, action }: HeroProps) {
   const [role, ...focus] = profile.headline.split(" · ");
 
   return (
-    <section aria-labelledby="hero-title" className="flex max-w-3xl flex-col gap-5 py-16 sm:py-24">
+    <section aria-labelledby="hero-title" className="flex max-w-3xl flex-col gap-5">
       <p className="inline-flex items-center gap-2 self-start rounded-full bg-brand-soft px-3 py-1 text-xs font-medium text-brand">
         <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />
         {profile.availability} · {profile.location}
@@ -38,7 +38,7 @@ export function Hero({ profile, action }: HeroProps) {
           </>
         )}
       </p>
-      <p className="max-w-[42rem] text-muted-foreground">{profile.intro}</p>
+      <p className="max-w-[42rem] text-prose">{profile.intro}</p>
       {/* Variant F of the design canvas: the CV and the chat as the two actions (side by side on phones), then the
           ways to get in touch as a line of links. Without the chat, the CV spans the row. */}
       <div className="flex flex-col gap-4 pt-2">

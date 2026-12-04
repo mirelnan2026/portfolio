@@ -28,7 +28,7 @@ export function Experience({ experiences, products, industries, skills, currentM
   const latest = earlier.at(0);
 
   return (
-    <section id="experience" aria-labelledby="experience-title" className="pb-24">
+    <section id="experience" aria-labelledby="experience-title">
       <SectionHeading id="experience-title">Experience</SectionHeading>
       <ol>
         {recent.map((experience) => (

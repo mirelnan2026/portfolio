@@ -15,7 +15,7 @@ export default async function AccessibilityPage() {
     <article className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-16 sm:px-6">
       <header className="flex flex-col gap-3">
         <h1 className="text-3xl font-semibold tracking-tight">Accessibility statement</h1>
-        <p className="text-muted-foreground">
+        <p className="text-prose">
           This site aims to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA, in
           the light and the dark theme, on desktop and on phones.
         </p>
@@ -38,6 +38,7 @@ export default async function AccessibilityPage() {
           <li>
             Everything works with the keyboard alone, and the focus outline is always visible.
           </li>
+          <li>A test checks that the page fits a 320px-wide screen without scrolling sideways.</li>
           <li>
             The site follows your system settings for dark mode, reduced motion and higher contrast.
           </li>

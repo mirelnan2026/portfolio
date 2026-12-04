@@ -86,6 +86,14 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   `.env*.local`), so CI needs a database for the build. No `transpilePackages`: Turbopack compiles workspace packages.
 - Packages expose only what is listed in `exports` in their `package.json` (no deep imports).
 - Modules touching the DB or secrets import `server-only`.
+- **Page sections** (page redesign, 2026-12-04): `app/page.tsx` wraps every section of the home page, the hero
+  included, in `PageSection` (`features/portfolio/components/page-section.tsx`): the full-width background
+  (`tone`, `plain` or `band`, alternating from the hero down: plain, band, plain…), the vertical space (56px, 96px
+  from `md`) and the 1040px container. The sections know nothing of their tone; each keeps its own `<section>`,
+  `id` and heading inside the container, so anchors land on the heading and a focused section's outline stays on
+  screen. No `100vw` (it counts the scrollbar and scrolls sideways); a section that renders nothing leaves no
+  empty band (`has-[>div:empty]:hidden`). Anything drawn as a card on a band (highlights, How I work, the skill
+  buttons and panel) uses `background`.
 - `apps/web/src`: `app/` is routing only; feature code lives in `features/<feature>/`; shadcn components in
   `components/ui/`; layout pieces in `components/layout/` (layout components never import from `features/`; they get
   plain props).
@@ -186,7 +194,9 @@ checks accessibility.
   port 3100) as two projects, Desktop Chrome and Pixel 7. `accessibility.spec.ts` runs axe with the WCAG
   2.0/2.1/2.2 A and AA tags on `/`, `/?skill=php` (hidden content opened), `/accessibility` and a 404, in light and
   dark, and lists any violation by rule and element. `page.spec.ts` covers the h1, the section navigation (the sheet on
-  phones), `?skill=`, the security headers, the SEO tags and JSON-LD, `robots.txt`/`sitemap.xml`/`llms.txt` and the 404. CI installs Chromium (`playwright install --with-deps chromium`) and runs the web `test:e2e` script after the
+  phones), `?skill=`, the security headers, the SEO tags and JSON-LD, `robots.txt`/`sitemap.xml`/`llms.txt`, the 404, the alternating full-width sections (light and dark), no
+  sideways scroll at 320px and 1440px (longest skill selected, every disclosure open), the current section in the
+  header and a focused section's whole outline on screen. CI installs Chromium (`playwright install --with-deps chromium`) and runs the web `test:e2e` script after the
   build; Vitest excludes `e2e/**`. Versions pinned exact (`@playwright/test`,
   `@axe-core/playwright`). The public statement is `app/accessibility/page.tsx` (footer link, sitemap); it claims only
   the checks that run (no screen-reader testing is claimed).
@@ -203,22 +213,30 @@ checks accessibility.
   `prefers-reduced-motion: no-preference`; the translucent header turns solid under `prefers-contrast: more`.
 - Contrast ≥ 4.5:1 for text (≥ 3:1 for large text and UI parts); targets ≥ 24×24px; reflow at 320px / 400% zoom.
   Colour tokens live only in `apps/web/src/app/globals.css` (OKLCH, `:root` + `.dark`). shadcn's defaults failed four
-  pairs (muted text on muted, light ring, both inputs), so those tokens are corrected there.
+  pairs (muted text on muted, light ring, both inputs), so those tokens are corrected there. Two tokens of our own
+  (page redesign, 2026-12-04): `prose` (light oklch 0.40, dark 0.83) is the colour of text meant to be read
+  (the hero's intro, card bodies, phase summaries, case studies, How I work, education and languages, the
+  accessibility statement's lead), while `muted-foreground` stays for labels, periods and meta lines; `band` (light
+  0.97, dark 0.205, not `muted`'s 0.269) is the full-width background of every other section, and anything drawn
+  on it as a card uses `background` (in dark `card` equals the band). Every text, ring and input pair on `band` is in
+  `theme-contrast.test.ts`; muted text on the light band is the tightest pair (4.84:1).
 - Respect `prefers-reduced-motion`, `prefers-contrast`, `forced-colors`. Never convey state by colour alone.
 - External links (the owner's profiles such as LinkedIn, and the product links in the timeline) open in a new tab with
   `target="_blank" rel="noopener noreferrer"`, a visible ↗ (`aria-hidden`) and an `sr-only` "(opens in a new tab)"
   (WCAG G201). In-page and same-site links open in the same tab.
 - **One accent: teal** (light ≈ teal-700 `#0f766e`, dark ≈ teal-300 `#5eead4`). It marks information only
-  (availability badge, "Owned", phase numbers, the selected skill together with a check mark), never decoration. Its
+  (availability badge, the "Owned" pill, phase numbers, the selected skill together with a check mark), never
+  decoration: icons (How I work) take the text colour. Its
   own tokens (`brand`, `brand-soft`) in `globals.css`, separate from shadcn's `--accent` (the neutral hover
   background), with their pairs in `theme-contrast.test.ts`.
 - **Highlights:** featured highlights as cards (`features/portfolio/highlights.ts` → `highlightCards`, a tested pure
   function; `components/highlights.tsx`), ordered by `featured.rank` (1–4, set in the data, independent of the bullets'
-  CV order, which the timeline keeps); each card shows the phase's years when it has a phase, and "Owned" in teal only
-  for owned highlights (contributed ones carry no label). Section titles use `components/section-heading.tsx`. Grids
+  CV order, which the timeline keeps); each card shows the phase's years when it has a phase, and an "Owned" pill only
+  for owned highlights (`components/owned-badge.tsx`: `brand` on `brand-soft`, a check mark that is decoration, the
+  word carries the meaning; the timeline's owned bullets use the same pill; contributed ones carry no label). Section titles use `components/section-heading.tsx`. Grids
   use container queries (`@container`, `@2xl:grid-cols-2`).
 - **Experience timeline:** each experience shows its first 5 highlights in CV order, the rest behind a native
-  `<details>`/`<summary>` ("Show all N" / "Show fewer": no JavaScript); the JWX phases are muted cards, newest first and
+  `<details>`/`<summary>` ("Show all N" / "Show fewer": no JavaScript); the JWX phases are `band` cards, newest first and
   numbered in the order they happened (period, industry, summary, product); a product is one line, "Product ·
   <industry> · <name> ↗", without its description, naming the product's own industry (it can differ from the phase's).
   Badges show only the skills from the CV's "Technologies" line and the brief (`cardSkills`). Roles that ended more than
@@ -254,8 +272,10 @@ checks accessibility.
   has the subject "<name> · Personal project · <years>", as text without a link (the page has no projects section). Each card (`#case-study-<slug>`) shows the title and the context; the
   approach, outcome and what it shows are a `<dl>` in a native `<details>`. No category labels (not in the data).
 - **How I work:** the CV summary's sentence about spec-driven development, word for word (`workflowIntro`, tested;
-  `sentences` in `format.ts`, shared with the metadata), then the `workflow` steps as an `<ol>` of muted cards, each
-  titled "1 · Specify" in mono teal (the number `aria-hidden`), three columns from `@2xl`.
+  `sentences` in `format.ts`, shared with the metadata), then the `workflow` steps as an `<ol>` of bordered `background` cards, each
+  titled "1 · Specify" in 16px semibold mono teal, number and title alike (the number `aria-hidden`), three columns from `@2xl`. Each title sits on one row
+  with its Lucide icon (`stepIcons` by slug: `FilePenLine`, `SquareTerminal`, `GitPullRequest`; a slug without an
+  entry shows none) in a 40px `border-input` square, `aria-hidden`, in the text colour: decoration, never teal.
 - **Education, languages and footer:** `components/education-languages.tsx` renders two short sections side by side from
   `md` (`#education`, `#languages`; the CEFR level only when there is one). `components/layout/site-footer.tsx` is
   rendered by the root layout, so the 404 has it too: the name, the email address as text (a `mailto:` link), LinkedIn
@@ -272,9 +292,10 @@ checks accessibility.
 - **Typography:** Geist Sans for text, Geist Mono for periods, durations, labels and section titles. `h1` fluid from
   40px (phone) to 56px (desktop) with `clamp()`, headline 20 → 24px; body 16px, line-height 1.6. Reading width ~760px,
   content container 1040px. **Four-step scale** below the hero titles: 12px (`text-xs`, mono labels, badges, periods),
-  14px (`text-sm`, secondary lines), 16px (`text-base`, everything meant to be read) and 20px (`text-xl`, card titles
-  and section titles: mono, uppercase, tracked, semibold, in the text colour; no rules or borders added). Hierarchy
-  comes from weight and colour, not 1px steps; no arbitrary `text-[…]` sizes. `<summary>` toggles get `py-0.5` (24px
+  14px (`text-sm`, secondary lines), 16px (`text-base`, everything meant to be read, and card titles in semibold: highlights,
+  roles, case studies, the skill panel; How I work steps in teal mono; page redesign, 2026-12-04) and 20px (`text-xl`, section titles only: mono,
+  uppercase, tracked, semibold, in the text colour; no rules or borders added). Hierarchy comes from weight and
+  colour, not 1px steps; a skill's time never wraps (`whitespace-nowrap`), its name does; no arbitrary `text-[…]` sizes. `<summary>` toggles get `py-0.5` (24px
   target) and 44px under `pointer-coarse`, through padding: a `display: flex` summary loses its disclosure marker.
 - **No copy without a source:** every visible sentence about the owner comes from the data. "How I work" is the three
   steps Specify → Implement → Own the result stored as data (`WorkflowStep { slug, title, body, sourceSlug }`, table

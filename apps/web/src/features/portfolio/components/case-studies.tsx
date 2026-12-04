@@ -11,7 +11,7 @@ export function CaseStudies({ cards }: { cards: CaseStudyCard[] }) {
   }
 
   return (
-    <section id="case-studies" aria-labelledby="case-studies-title" className="@container pb-24">
+    <section id="case-studies" aria-labelledby="case-studies-title" className="@container">
       <SectionHeading id="case-studies-title">Case studies</SectionHeading>
       <ul className="grid items-start gap-x-8 gap-y-10 @2xl:grid-cols-2">
         {cards.map((card) => (
@@ -32,8 +32,8 @@ export function CaseStudies({ cards }: { cards: CaseStudyCard[] }) {
                   · <span className="whitespace-nowrap">{card.subject.period}</span>
                 </p>
               )}
-              <h3 className="text-xl font-semibold tracking-tight">{card.title}</h3>
-              <p className="text-muted-foreground">{card.context}</p>
+              <h3 className="font-semibold">{card.title}</h3>
+              <p className="text-prose">{card.context}</p>
               <details className="group">
                 <summary className="w-fit cursor-pointer py-0.5 text-sm font-medium pointer-coarse:py-3">
                   <span className="group-open:hidden">Read the case study</span>
@@ -49,7 +49,7 @@ export function CaseStudies({ cards }: { cards: CaseStudyCard[] }) {
                   ).map(([term, text]) => (
                     <div key={term}>
                       <dt className="font-mono text-xs text-muted-foreground">{term}</dt>
-                      <dd>{text}</dd>
+                      <dd className="text-prose">{text}</dd>
                     </div>
                   ))}
                 </dl>

@@ -2,6 +2,7 @@ import type { Experience, Industry, Product, Skill, YearMonth } from "@mirelnan/
 import { Suspense } from "react";
 import { durationLabel, yearRange } from "../format";
 import { cardSkills } from "../timeline";
+import { OwnedBadge } from "./owned-badge";
 import { ProductNote } from "./product-note";
 import { SkillMatch } from "./skill-match";
 
@@ -55,7 +56,7 @@ export function ExperienceCard({ experience, products, industries, skills, curre
 
       <div className="flex flex-col gap-4 md:border-l md:pl-8">
         <div>
-          <h3 className="text-xl font-semibold tracking-tight">{experience.role}</h3>
+          <h3 className="font-semibold">{experience.role}</h3>
           <p className="text-sm text-muted-foreground">{experience.company}</p>
         </div>
 
@@ -69,7 +70,7 @@ export function ExperienceCard({ experience, products, industries, skills, curre
               {phases.map(({ phase, number }) => (
                 <li
                   key={phase.slug}
-                  className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3 rounded-xl bg-muted p-4"
+                  className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3 rounded-xl bg-band p-4"
                 >
                   <span className="font-mono text-xs font-medium text-brand">
                     {String(number).padStart(2, "0")}
@@ -81,7 +82,7 @@ export function ExperienceCard({ experience, products, industries, skills, curre
                         · {yearRange(phase.period)} · {industries.get(phase.industrySlug)?.name}
                       </span>
                     </p>
-                    <p className="text-muted-foreground">{phase.summary}</p>
+                    <p className="text-prose">{phase.summary}</p>
                     {productOf(phase.slug).map((product) => (
                       <div key={product.slug} className="mt-1">
                         <ProductNote
@@ -139,7 +140,10 @@ function HighlightList({ items }: { items: Experience["highlights"] }) {
         <li key={highlight.body}>
           {highlight.body}
           {highlight.ownership === "owned" && (
-            <span className="ml-2 font-mono text-xs font-medium text-brand">Owned</span>
+            <>
+              {" "}
+              <OwnedBadge />
+            </>
           )}
         </li>
       ))}

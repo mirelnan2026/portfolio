@@ -26,7 +26,7 @@ export function SkillUsage({ skill }: { skill: SkillItem | null }) {
     <div className="flex flex-col gap-3">
       <div>
         <p className="font-mono text-xs text-muted-foreground">Where it was used</p>
-        <p className="text-xl font-semibold tracking-tight">{skill.name}</p>
+        <p className="font-semibold">{skill.name}</p>
         <p className="font-mono text-xs text-muted-foreground">{summary}</p>
       </div>
       <ul className="flex flex-col gap-1 text-sm">

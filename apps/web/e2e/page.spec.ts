@@ -130,3 +130,178 @@ test("the keyboard reaches both ways out of the error page", async ({ page }) =>
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Back to the portfolio" })).toBeFocused();
 });
+
+// Page redesign (2026-12-04): every section of the home page sits in a full-width PageSection, and their
+// backgrounds alternate from the hero down: plain, band, plain…
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`every section alternates plain and band backgrounds across the whole width in ${colorScheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/");
+    const look = await page.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      const wrappers = [...document.querySelectorAll("main > *")].filter(
+        (element) => element.tagName !== "SCRIPT",
+      );
+      return {
+        page: getComputedStyle(document.body).backgroundColor,
+        wrappers: wrappers.map((element) => ({
+          background: getComputedStyle(element).backgroundColor,
+          fullWidth: Math.round(element.getBoundingClientRect().width) === width,
+          section: element.querySelector("section")?.getAttribute("aria-labelledby") ?? null,
+        })),
+      };
+    });
+    // The hero, Highlights, Experience, Skills, Case studies, How I work, then Education and Languages together.
+    expect(look.wrappers.map((wrapper) => wrapper.section)).toEqual([
+      "hero-title",
+      "highlights-title",
+      "experience-title",
+      "skills-title",
+      "case-studies-title",
+      "how-i-work-title",
+      "education-title",
+    ]);
+    const band = look.wrappers[1]?.background;
+    // Not transparent: without its band every wrapper would be, and differ from the page's colour all the same.
+    expect(band).not.toBe("rgba(0, 0, 0, 0)");
+    expect(band).not.toBe(look.page);
+    look.wrappers.forEach((wrapper, index) => {
+      expect(wrapper.fullWidth).toBe(true);
+      expect(wrapper.background).toBe(index % 2 === 0 ? "rgba(0, 0, 0, 0)" : band);
+    });
+  });
+}
+
+for (const width of [320, 1440]) {
+  test(`nothing scrolls sideways at ${String(width)}px, with the longest skill selected and every disclosure open`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/?skill=ci-cd");
+    await expect(
+      page.getByRole("button", { name: /^Continuous Integration/, pressed: true }).first(),
+    ).toBeVisible();
+    await page.evaluate(() => {
+      for (const details of document.querySelectorAll("details")) details.open = true;
+    });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  });
+}
+
+test("the header marks the section being read", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the inline navigation is shown from md up");
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Sections" });
+  // Scrolled as a reader would, by the heading: the section starts a padding above it.
+  for (const [id, name] of [
+    ["skills-title", "Skills"],
+    ["case-studies-title", "Case studies"],
+  ] as const) {
+    await page.locator(`#${id}`).evaluate((heading) => {
+      heading.scrollIntoView();
+    });
+    await expect(nav.getByRole("link", { name })).toHaveAttribute("aria-current", "location");
+  }
+});
+
+test("a section focused from a link shows its whole focus outline on the screen", async ({
+  page,
+}) => {
+  await page.goto("/");
+  // What the chat does after following a source chip to a section: the 2px outline, 2px out, must not be cut.
+  const section = page.locator("#how-i-work");
+  await section.evaluate((element) => {
+    element.setAttribute("tabindex", "-1");
+    element.focus();
+  });
+  await expect(section).toBeFocused();
+  await expect(section).toHaveCSS("outline-style", "solid");
+  const edges = await section.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return { left: box.left, right: document.documentElement.clientWidth - box.right };
+  });
+  expect(edges.left).toBeGreaterThanOrEqual(4);
+  expect(edges.right).toBeGreaterThanOrEqual(4);
+});
+
+test("an owned highlight carries the Owned pill with a check mark; contributed work carries no label", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const cards = page.locator("#highlights article");
+  const owned = cards.filter({ hasText: "Owned" });
+  await expect(owned.first()).toBeVisible();
+  // The word names the state, the check is decoration: never colour alone.
+  for (const card of await owned.all()) {
+    const pill = card.getByText("Owned", { exact: true });
+    await expect(pill).toBeVisible();
+    await expect(pill.locator("svg")).toHaveAttribute("aria-hidden", "true");
+  }
+  expect(await cards.count()).toBeGreaterThan(await owned.count());
+  await expect(cards.first().getByRole("heading", { level: 3 })).toHaveCSS("font-size", "16px");
+});
+
+test("every skill's time stays on one line, even beside the longest name at 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/?skill=ci-cd");
+  // The filter has hydrated once the skill shows as pressed; only then is the list final.
+  await expect(
+    page.getByRole("button", { name: /^Continuous Integration/, pressed: true }).first(),
+  ).toBeVisible();
+  await page.evaluate(() => {
+    for (const details of document.querySelectorAll("details")) details.open = true;
+  });
+  const times = await page
+    .locator('#skills button[aria-pressed] > span[aria-hidden="true"]')
+    .evaluateAll((spans) =>
+      spans.map((span) => ({
+        whiteSpace: getComputedStyle(span).whiteSpace,
+        lines: span.getClientRects().length,
+      })),
+    );
+  expect(times.length).toBeGreaterThan(12);
+  // "nowrap" itself, since at 320px a time breaks only when it happens to fall at the end of a line.
+  for (const time of times) {
+    expect(time).toEqual({ whiteSpace: "nowrap", lines: 1 });
+  }
+});
+
+test("each How I work step shows its icon as decoration, in the text colour", async ({ page }) => {
+  await page.goto("/");
+  const steps = page.locator("#how-i-work ol > li");
+  // The accessible names: the step number is aria-hidden, the icon adds nothing.
+  const names = ["Specify", "Implement", "Own the result"];
+  await expect(steps).toHaveCount(names.length);
+  for (const [index, name] of names.entries()) {
+    const heading = steps.nth(index).getByRole("heading", { level: 3 });
+    await expect(heading).toHaveAccessibleName(name);
+    await expect(heading.locator('span[aria-hidden="true"]')).toHaveText(`${String(index + 1)} ·`);
+    // 16px like the other card titles, number and title in one teal style (owner, 2026-12-04).
+    await expect(heading).toHaveCSS("font-size", "16px");
+    const colours = await heading.evaluate((h3) => ({
+      title: getComputedStyle(h3).color,
+      number: getComputedStyle(h3.querySelector("span") ?? h3).color,
+      text: getComputedStyle(document.body).color,
+    }));
+    expect(colours.number).toBe(colours.title);
+    expect(colours.title).not.toBe(colours.text);
+  }
+  for (const step of await steps.all()) {
+    const icon = step.locator("svg");
+    await expect(icon).toHaveCount(1);
+    await expect(icon).toHaveAttribute("aria-hidden", "true");
+    // Teal marks information only: the icon takes the text colour, not the step title's teal.
+    const colours = await step.evaluate((item) => ({
+      icon: getComputedStyle(item.querySelector("svg") ?? item).color,
+      text: getComputedStyle(document.body).color,
+    }));
+    expect(colours.icon).toBe(colours.text);
+  }
+});

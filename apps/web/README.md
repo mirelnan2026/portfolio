@@ -16,7 +16,8 @@ src/
 │  ├─ queries.ts           every read, cached ("use cache" + cacheLife("max")), server-only
 │  ├─ *.ts                 pure, tested helpers: highlights, timeline, skills, case studies, metadata,
 │  │                       structured data, llms.txt, format (years, durations, tenure)
-│  └─ components/          the sections; Server Components unless they need the browser
+│  └─ components/          the sections; Server Components unless they need the browser. page-section.tsx is
+│                          the full-width wrapper app/page.tsx puts around each one (plain or band, alternating)
 ├─ features/chat/          the chat: request.ts parses and verifies the request before the model,
 │                          turn.ts runs the tool-use loop (timeout, step limit, cancellation, generic errors),
 │                          handler.ts turns one request into a signed answer and its source links
@@ -83,8 +84,10 @@ Copy `.env.example` to `.env.local`; the reader URL comes from `pnpm --filter @m
 
 - **Colours** are tokens in `src/app/globals.css` (OKLCH, `:root` and `.dark`); components never use raw colours.
   `theme-contrast.test.ts` checks every text pair (4.5:1) and the focus ring and inputs (3:1) in both themes.
-  One accent, teal (`brand`), for information only.
-- **Type scale** below the hero: 12px mono labels, 14px secondary text, 16px body, 20px card and section titles.
+  One accent, teal (`brand`), for information only. Text meant to be read uses `prose`; `muted-foreground` is for
+  labels, periods and meta lines. Every other section sits on a full-width `band`, and cards on it use `background`.
+- **Type scale** below the hero: 12px mono labels, 14px secondary text, 16px body and semibold card titles, 20px
+  section titles. "Owned" is a teal pill with a check mark (`owned-badge.tsx`).
 - **Accessibility:** WCAG 2.2 AA; native `<details>` for disclosures, `aria-pressed` and `aria-current` for state,
   never colour alone; 44px targets under `pointer: coarse`; reduced motion respected.
 - **No copy without a source:** every sentence about the owner comes from the data.
