@@ -345,8 +345,36 @@ checks accessibility.
   target. It speaks in the third person, by name ("Mirel
   worked…"), never as the owner, and an answer written from the CV ends with source chips that link to the role, skill, case
   study or working method it names (ADR 0016; a chip per phase is a later change). Job match is its own route, `/job-match` (linked from the header and the hero as "Match me to your role"),
-  so the home page stays static; requirement → linked evidence → level, where the level is shown as text and dots
-  (Strong / Partial / Gap), never by colour alone. Until it works, job match's entry points are hidden: nothing on the
+  so the home page stays static; requirement → importance → linked evidence → match ([ADR 0018](docs/adr/0018-job-match-as-a-two-step-chain.md)).
+  The form, the coverage bar and the table take the container's full
+  width; the intro and the summary stay at the reading width (760px). Under each requirement its label from the description, "Required" or "Nice to have" (12px mono, never edited). The
+  **Match** column shows the word and dots (●●● Strong, ●●○ Partial, ○○○ Missing), never colour alone; every match is a pill with an outline and no fill:
+  Strong a solid `brand` outline and semibold `brand` text, Partial a solid `border-input` outline, Missing a dashed
+  one in the muted colour; the dots are SVG circles in `currentColor` (`aria-hidden`), never the ● ○ characters, and
+  never a ✓ (it means "Owned" here). Each row's **Importance** is a native
+  `<select>` ("Importance for <requirement>": High, Medium, Low, Not counted), starting at High for required and
+  Low for nice to have (one fixed rule, never chosen per result); the computation reads only the importance, never the label (a wrong label is corrected by
+  the importance). The **weighted coverage** is computed in the browser by a pure, tested function (High 4 · Medium 2
+  · Low 1 · Not counted 0, each level twice the one below; Strong 1 · Partial ½ · Missing 0; `Σ(w·v)/Σw`), shown as
+  a segmented bar (solid Strong, hatched Partial, empty the rest; outlined, `aria-hidden`) and a sentence naming its
+  band, rounded down ("Most of what matters to you is in the CV", the band's word bold and uppercase in the
+  text colour, no pill or colour per band; the ADR has the bands), announced through
+  `aria-live="polite"`, with a legend. **Never a percentage in figures** (it anchors and can be quoted out of
+  context). How it is calculated (the weights and bands, and a table of each requirement's points at stake and
+  earned) sits in a closed `Disclosure`, "How it is calculated". The **summary** under the table (its own `h2` section)
+  is written by a pure, tested function in the browser from the requirements' text, matches, importance, the years
+  check and the requirements left for the interview, never from the model's notes; it follows the importance and is
+  not a live region (the ADR has its sentences; at most 3 names each, then "and N more"). A changed importance never
+  calls the model, is never sent and never moves a row. The table is grouped by match (a `<tbody>` each with a
+  `<th scope="rowgroup">` and its count), required before nice to have, then the description's order, fixed when the
+  result arrives (WCAG 3.2.2). Requirements a CV cannot show (`checkable: false`) are not rows: the summary leaves
+  them for the interview. A match is judged against what the requirement asks, never a fixed scale; for a
+  requirement with `minYears`, the server caps it at Partial unless a cited skill's `skillTenure` (rounded down)
+  reaches it. Only "Analyse the match" calls the model: it is `aria-disabled` with its reason while the field is
+  empty, under 200 characters, over 10 000 or unchanged since the last analysis; a character count; "Cancel" while it
+  runs; the last result kept in memory, never `localStorage`. No score chosen by the model, no interview questions,
+  no chart of the counts, no separate gaps list, no summary from the model. Until it works, job match's entry points
+  are hidden: nothing on the
   page mentions it. The chat is hidden by the feature flag `CHAT_ENABLED` (see
   "Feature flags" under Architecture): CI, Vercel Preview and Production set it (launched 2026-12-01; turning it off is the kill switch). The root layout
   passes `<ChatPanel />` to `SiteHeader` through its `actions` slot (layout components never import from
@@ -529,6 +557,21 @@ code review checks security.
 - **AI:** the user's text and job descriptions are untrusted (prompt injection). Tools are **read-only** and only
   return public CV data; no secrets or private data in prompts; `max_tokens` and conversation length capped; model
   output rendered as text/sanitized markdown (never `dangerouslySetInnerHTML`); job-match output validated with zod;
+  **job match is a chain of two calls** ([ADR 0018](docs/adr/0018-job-match-as-a-two-step-chain.md)): _extract_
+  reads the job description and returns only requirements (≤ 15, each ≤ 160 characters, `kind` from a fixed list,
+  `importance` `required` or `nice-to-have` by the ADR's table, `minYears` only when the description writes a number,
+  `checkable: false` for what a CV cannot show), _match_ gets only the checkable requirements and the CV's evidence
+  list with ids built by code (never the description, never products) and returns no summary; the server rejects a
+  result with a requirement answered twice or not at all, an unknown evidence id, or Strong/Partial without evidence
+  (a generic error, never a corrected guess), and builds every link and ownership label from the data. Route order:
+  flag (`404`), same-site `Origin` and JSON `Content-Type`, rate limits `job-match-minute` (2 per minute),
+  `job-match-day` (5 per 24 h) and `job-match-global` (all visitors, daily, its number only in
+  `JOB_MATCH_GLOBAL_DAILY_LIMIT`, so an attack on job match cannot use up the workspace the chat spends from; an
+  Upstash timeout denies), the body measured before it is read (48 KB), zod (200–10 000 characters), then the two
+  calls with `max_tokens`, timeouts and the visitor's cancellation. Nothing the visitor wrote is stored (the runtime
+  role stays read-only); only counters in `jobmatch:stats:<env>:<day>`, numbers and fixed-list values only (the
+  ADR's table), never requirement text. Its evaluation cases are synthetic, never real job descriptions (they would
+  say where the owner applied);
   spend limits set in the Anthropic console, per workspace (`portfolio-production`, `portfolio-dev`) and for the
   organization. **Spending amounts never go into tracked files** (docs, ADRs, code, tests, commit messages): a public
   cap tells an attacker how much spending takes the chat offline (denial of wallet). Tracked files describe the

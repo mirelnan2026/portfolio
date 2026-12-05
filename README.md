@@ -11,14 +11,14 @@ for every claim, and accessibility, security and SEO rules enforced by tooling a
 
 ## Features
 
-| Feature                                                                                  | Status     |
-| ---------------------------------------------------------------------------------------- | ---------- |
-| Portfolio page rendered from Postgres, light / dark / system themes, keyboard-first      | ✅ live    |
-| Experience timeline, skills with years from roles and projects, case studies             | ✅ live    |
-| A skill filter with shareable links (`?skill=react`), section navigation, a share image  | ✅ live    |
-| **Ask about me** — a Claude chat grounded in the CV through tool use, with source links  | ✅ live    |
-| **Job match** — paste a job description, get requirement → evidence → level              | 🚧 planned |
-| **MCP server** — the same CV tools for Claude Desktop, Claude Code and other MCP clients | 🚧 planned |
+| Feature                                                                                                         | Status     |
+| --------------------------------------------------------------------------------------------------------------- | ---------- |
+| Portfolio page rendered from Postgres, light / dark / system themes, keyboard-first                             | ✅ live    |
+| Experience timeline, skills with years from roles and projects, case studies                                    | ✅ live    |
+| A skill filter with shareable links (`?skill=react`), section navigation, a share image                         | ✅ live    |
+| **Ask about me** — a Claude chat grounded in the CV through tool use, with source links                         | ✅ live    |
+| **Job match** — paste a job description, get requirement → evidence → match, weighted by the importance you set | 🚧 planned |
+| **MCP server** — the same CV tools for Claude Desktop, Claude Code and other MCP clients                        | 🚧 planned |
 
 ## Architecture highlights
 
@@ -35,6 +35,13 @@ for every claim, and accessibility, security and SEO rules enforced by tooling a
 - **Static by default.** The page is prerendered at build time from the database and served from the CDN; at run
   time only the dynamic AI routes will query it.
 - **One set of AI tools.** The chat and the MCP server will share the same tool definitions (zod schema + handler).
+- **Job match as a fixed two-step chain, not an agent.** One call extracts the requirements from the pasted job
+  description; a second judges them against the CV's evidence without ever seeing the description, so instructions
+  hidden in it cannot reach the judgement. The server checks every evidence id, the page builds every link from the
+  data, and the coverage bar and the summary are computed in the browser from the importance the visitor sets, not
+  written by the model; its own rate limits, including one for all visitors together, keep it from taking the chat
+  down with it
+  ([ADR 0018](docs/adr/0018-job-match-as-a-two-step-chain.md)).
 - **Unreleased features ship nothing.** A feature that is not launched is behind a build-time flag
   (`CHAT_ENABLED`), inlined at compile time, so a production build without it contains none of the feature's HTML or
   JavaScript; previews and CI build it and test it end to end

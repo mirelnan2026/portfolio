@@ -122,6 +122,13 @@ The day is the UTC day: a conversation that crosses midnight UTC is split betwee
 Anthropic Console's usage page; `costMicroUsd` is an estimate from the price table in
 `apps/web/src/features/chat/pricing.ts`.
 
+## Job match's counters (planned)
+
+Job match will count into its own hash, `jobmatch:stats:<env>:<YYYY-MM-DD>`, with the chat's rules (90 days, written
+after the response, numbers and fixed-list values only, never the description or a requirement's text). The fields
+and what each answers are in [ADR 0018](adr/0018-job-match-as-a-two-step-chain.md); this section gets the signals to
+watch when the feature ships.
+
 ## What to look for
 
 | Signal                                                | Likely meaning                                                       | First thing to check                                                      |
