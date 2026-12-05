@@ -39,3 +39,7 @@ auditConfig:
     # cross-spawn < 7.1.0, argument injection on Windows via backslashes before a double quote (high), published
     # 2026-12-04. Same package, same patch (7.1.0) and the same reasoning: remove with the entry above on 2026-12-06.
     - GHSA-m6qr-m48x-3xhh
+    # cross-spawn < 7.1.1, command injection on Windows when the command is not a plain program name or path (high),
+    # reported 2026-12-05. Same package and reasoning; 7.1.1 (published 2026-11-28 23:09 UTC) passes minimumReleaseAge
+    # on 2026-12-06: remove with the two entries above and run `pnpm update cross-spawn --recursive`.
+    - GHSA-w3gc-668g-rf8f
