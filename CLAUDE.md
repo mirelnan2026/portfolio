@@ -897,7 +897,7 @@ the owner `DATABASE_URL` into the app): set the reader URL by hand.
   `format:check` → `db:check` → `db:migrate` → `db:seed` → `turbo run lint typecheck test build` → Playwright
   (accessibility section). Actions are pinned to a commit SHA (release in a comment, ≥ 7 days old),
   `permissions: contents: read`, `persist-credentials: false`, `concurrency` cancels superseded runs. CI never touches
-  Neon. **A pull request that changes only `*.md` files** skips `db:check`, the migration and seed, the turbo tasks and
+  Neon. A full run takes about 4 min 16 s (2026-12-05). **A pull request that changes only `*.md` files** skips `db:check`, the migration and seed, the turbo tasks and
   Playwright (2026-12-05): a step right after checkout (`fetch-depth: 2`) diffs the merge commit's parents with
   `--no-renames` and sets `code`; install, audit and `format:check` always run. The job itself always runs, because
   the ruleset requires it by name (a `paths-ignore` would leave the check waiting); a push to `main`, an unreadable
