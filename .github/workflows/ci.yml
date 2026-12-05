@@ -50,6 +50,29 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # A pull request is checked out as a merge commit; its two parents let the next step see what it changes.
+          fetch-depth: 2
+
+      # A pull request that changes only Markdown skips the database, the build and the browser tests: no code reads
+      # a .md file, and Prettier still checks them below. The job itself always runs and reports, because the
+      # ruleset requires this check by name (`paths-ignore` would leave it waiting forever). A push to main, a
+      # merge commit that cannot be read, an empty diff or any other file runs everything. `--no-renames` lists a
+      # renamed file under its old name too, so renaming code to .md is not taken for documentation.
+      - name: Find what the pull request changes
+        id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          code=true
+          if [ "$EVENT_NAME" = "pull_request" ] && git rev-parse --verify --quiet HEAD^2 >/dev/null; then
+            changed="$(git diff --name-only --no-renames HEAD^1 HEAD)"
+            printf 'Changed files:\n%s\n' "$changed"
+            if [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qv '\.md$'; then
+              code=false
+              echo "Only Markdown changed: the database, build and browser tests were skipped." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
 
       # Installs the pnpm version from `packageManager` in package.json.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -68,19 +91,25 @@ jobs:
       - run: pnpm format:check
 
       - name: Check migrations match the schema
+        if: steps.changes.outputs.code == 'true'
         run: pnpm --filter @mirelnan/db db:check
 
       # The order of every deploy: the build prerenders from the database, so it must hold the new data.
       - name: Migrate and seed
+        if: steps.changes.outputs.code == 'true'
         run: |
           pnpm --filter @mirelnan/db db:migrate
           pnpm --filter @mirelnan/db db:seed
 
-      - run: pnpm turbo run lint typecheck test build
+      - name: Lint, typecheck, test and build
+        if: steps.changes.outputs.code == 'true'
+        run: pnpm turbo run lint typecheck test build
 
       # The end-to-end tests run against the production build above: Chromium only, with its system libraries.
       - name: Install the Playwright browser
+        if: steps.changes.outputs.code == 'true'
         run: pnpm --filter @mirelnan/web exec playwright install --with-deps chromium
 
       - name: End-to-end and accessibility tests (Playwright + axe)
+        if: steps.changes.outputs.code == 'true'
         run: pnpm --filter @mirelnan/web test:e2e

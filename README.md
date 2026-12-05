@@ -113,7 +113,8 @@ The rules, the limits and every measurement behind them are in [`docs/chat.md`](
 - ✅ A Content Security Policy that keeps the page static: same-origin only, no framing or plugins, inline scripts
   allowed because the prerendered page needs them ([ADR 0005](docs/adr/0005-security-baseline.md)).
 - ✅ The app connects with a read-only database role; secrets are validated at startup and never echoed.
-- ✅ CI with a frozen lockfile, `pnpm audit`, no install scripts, actions pinned to a commit SHA, read-only token.
+- ✅ CI with a frozen lockfile, `pnpm audit`, no install scripts, actions pinned to a commit SHA, read-only token; a
+  pull request that changes only Markdown skips the database, build and browser tests, and still reports its check.
 - ✅ CodeQL, Dependabot with a 7-day release age, secret scanning with push protection, a protected `main`.
 - ✅ Rate limiting on the API routes, per client address (Upstash).
 - ✅ Server error monitoring with Sentry, server side only and with no visitor data: no script in the page, no
