@@ -348,8 +348,9 @@ checks accessibility.
   so the home page stays static; requirement → importance → linked evidence → match ([ADR 0018](docs/adr/0018-job-match-as-a-two-step-chain.md)).
   The form, the coverage bar and the table take the container's full
   width; the intro and the summary stay at the reading width (760px). Under each requirement its label from the description, "Required" or "Nice to have" (12px mono, never edited). The
-  **Match** column shows the word and dots (●●● Strong, ●●○ Partial, ○○○ Missing), never colour alone; Strong is a
-  pill (`brand` on `brand-soft`, transparent border for forced colours). Each row's **Importance** is a native
+  **Match** column shows the word and dots (●●● Strong, ●●○ Partial, ○○○ Missing), never colour alone; every match is a pill: Strong filled (`brand` on
+  `brand-soft`, transparent border for forced colours), Partial with a solid `border-input` outline, Missing with a
+  dashed one in the muted colour. Each row's **Importance** is a native
   `<select>` ("Importance for <requirement>": High, Medium, Low, Not counted), starting at High for required and
   Low for nice to have (one fixed rule, never chosen per result); the computation reads only the importance, never the label (a wrong label is corrected by
   the importance). The **weighted coverage** is computed in the browser by a pure, tested function (High 4 · Medium 2

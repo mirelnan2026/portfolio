@@ -95,9 +95,11 @@ work as owned.
 
 - **The table** Requirement → Importance → Evidence → Match. Under each requirement, its label from the description,
   "Required" or "Nice to have" (12px mono): a fact about the description, never edited. The Match column shows the
-  word and dots (●●● Strong, ●●○ Partial, ○○○ Missing), never colour alone; Strong stands out as a pill (`brand` on
-  `brand-soft`, the pair the "Owned" pill already tests, with a transparent border so forced-colours mode keeps its
-  outline). A Missing row's evidence reads "Not in the CV."
+  word and dots (●●● Strong, ●●○ Partial, ○○○ Missing), never colour alone; every match is a pill, so the column reads as
+  one scale (owner decision, 2026-12-05): Strong filled (`brand` on `brand-soft`, the pair the "Owned" pill already
+  tests, with a transparent border so forced-colours mode keeps its outline), Partial outlined with a solid
+  `border-input` line in the text colour, Missing outlined with a dashed one in the muted colour. Filled, solid and
+  dashed differ without colour, and the outlines have the inputs' 3:1. A Missing row's evidence reads "Not in the CV."
 - **Grouped by match**, Strong, then Partial, then Missing: one `<tbody>` each, headed by a `<th scope="rowgroup">`
   with its count ("Strong · 2"); inside a group, required before nice to have, then the description's order. The
   order is fixed when the result arrives: a changed importance never moves a row (a row jumping from under the control
