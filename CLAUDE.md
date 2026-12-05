@@ -897,7 +897,13 @@ the owner `DATABASE_URL` into the app): set the reader URL by hand.
   `format:check` → `db:check` → `db:migrate` → `db:seed` → `turbo run lint typecheck test build` → Playwright
   (accessibility section). Actions are pinned to a commit SHA (release in a comment, ≥ 7 days old),
   `permissions: contents: read`, `persist-credentials: false`, `concurrency` cancels superseded runs. CI never touches
-  Neon.
+  Neon. **A pull request that changes only `*.md` files** skips `db:check`, the migration and seed, the turbo tasks and
+  Playwright (2026-12-05): a step right after checkout (`fetch-depth: 2`) diffs the merge commit's parents with
+  `--no-renames` and sets `code`; install, audit and `format:check` always run. The job itself always runs, because
+  the ruleset requires it by name (a `paths-ignore` would leave the check waiting); a push to `main`, an unreadable
+  merge commit, an empty diff or any other file runs everything. A new expensive step gets the same `if`. Vercel
+  still builds a preview for every pull request (its Ignored Build Step is not set: what it reports to the required
+  check is untested).
 - `packages/db/vitest.config.ts` raises `hookTimeout` (60s) and `testTimeout` (30s): booting PGlite takes ~3s on two
   free cores and over Vitest's 10s default on a busy CI runner.
 - gitleaks is a system binary (`~/.local/bin`, installed from the official release with checksum check), not an npm
