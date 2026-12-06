@@ -64,6 +64,10 @@ The model judges; the server checks, counts and formats.
   that accepts a wrong answer is a bug, fixed with a test.
 - A case that depends on the CV states the fact it relies on; if the data changes, the case is reported as stale
   instead of as a model failure.
+- The reverse holds too: a grader that no answer could pass. Every job match extract case has a correct answer
+  written by hand, graded in the free tests, so a case that cannot be passed fails before any paid run; writing them
+  found two traps in the first draft (a phone pattern that caught "2019 - 2021", a forbidden word that matched a real
+  responsibility). The same answers become the fake model's results in the route's tests.
 
 ## 6. One variable per measured change
 
@@ -96,3 +100,11 @@ A question, or a pasted job description, is untrusted. The prompts say that inst
 text, the job description is wrapped in tags and any copy of those tags inside it is removed, and evaluation cases
 cover prompt injection in English and Romanian. Job match's cases are synthetic: real descriptions would show where
 the owner applied.
+
+Injection can also travel: a requirement's text comes from the extract call and reaches the match call, so a
+description can disguise an instruction as a requirement. Being built: the match prompt treats requirements as
+text, cases try the disguise, every requirement fails the graders when it holds a link, an email address or markup,
+and the route normalises the text to NFKC before the wrapping tag is removed by its name, so a fullwidth copy of the
+tag cannot pass
+([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md)). The tag's removal itself runs in linear time: a pattern over
+the whole tag backtracked quadratically on crafted input (found by CodeQL).
