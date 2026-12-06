@@ -159,3 +159,14 @@ paraphrased the formula once). The run before, on 2026-11-29, passed 179 of 180 
 Sonnet 5.5 was compared on the same cases and cost about 20 times more; it is kept for comparisons only. Results are
 written to `evals/results/` (ignored by git). Repeat the run after a change to the prompt, the tools, the cases or the
 data, and periodically to catch changes made by the provider.
+
+### Job match
+
+`evals/job-match/` measures job match's calls the same way, each call on its own (ADR 0018). `extract-cases.ts` holds
+synthetic descriptions, one rule of the extract prompt each, written new from the patterns real descriptions show
+(invented companies, no copied sentence, no contact detail: a test checks); `graders.ts` (`gradeExtract`) finds each
+expected requirement by a pattern on its text, one listed requirement per expectation, and checks only the fields the
+case names, plus what must not be listed, how many times a pattern may match, the count's range and that every
+requirement is in English. `extract-references.ts` is a correct answer for every case, written by hand: a test grades
+each one, so a case no answer could pass fails in `pnpm test`, before any paid run; the route's tests reuse them as
+the fake model's results. The runner (saved outputs, `--regrade`, batches) comes next.
