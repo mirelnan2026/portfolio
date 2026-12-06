@@ -20,8 +20,11 @@ tells an attacker how much spending takes the site's AI offline ([ADR 0011](adr/
 Haiku 5.5 is the model for both features. Sonnet 5.5 was compared on the chat's first 19 cases: about twenty times
 the cost, and one answer in Romanian despite the English rule. A change of model goes through the evaluations and a pull request.
 
-Measured: the chat costs about $0.001 to $0.002 per question. Job match is estimated at about $0.003 to $0.004 per
-analysis, mostly the CV's evidence sent as input; its evaluations will measure it.
+Measured: the chat costs about $0.001 to $0.002 per question. Job match was estimated at about $0.003 to $0.004 per
+analysis, mostly the CV's evidence sent as input; its evaluations measure it. Its extract call came out three to five
+times below its estimate: about $0.0005 per call, 470 output tokens on average and 1 267 at most on a 6 600-character
+description (first run of the critical cases, 18 calls for $0.009, 2026-12-06), so an estimate is a ceiling to check,
+not a figure to quote.
 
 ## 2. Bounds on every request
 
