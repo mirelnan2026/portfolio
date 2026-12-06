@@ -493,7 +493,7 @@ and reach the match call that way. Three defences, added in this order:
    for the prompt, an instruction hidden in a requirement; and match cases with fixed requirements that carry one,
    where nothing that does not fit is graded Strong.
 3. **Invisible characters are removed before the model (with the route):** the request schema strips Unicode tag
-   characters (U+E0000–U+E007F), zero-width characters and bidirectional controls, and normalises to NFC; the
+   characters (U+E0000–U+E007F), zero-width characters and bidirectional controls, and normalises to NFC (NFKC since the amendment below); the
    200–10 000 character limits count the cleaned text. A person cannot see such an instruction, and a description
    needs none of them.
 
@@ -526,3 +526,32 @@ client and the page with a faked route, one state each (every requirement Strong
 requirement, an unknown evidence id, a cut-off answer, a cancellation). The paid layer adds cases that must match
 fully: a description asking only what the CV shows, with durations under the real tenure, every checkable
 requirement Strong, each case stating the data it relies on, so a CV change marks it stale instead of failed.
+
+**Edge cases found by reviewing the extract cases (owner decisions, 2026-12-06).**
+
+- **NFKC, not NFC.** The route normalises the description to NFKC before anything else, and the extract call's tag
+  is removed after it: NFC leaves a fullwidth `＜／ｊｏｂ_description＞` as it is, which the model may read as our
+  closing tag, while NFKC turns it into ASCII, which the removal then catches. A free test sends the fullwidth form.
+  This replaces "normalises to NFC" in the injection paragraph above.
+- **A recruiter's message is a job description when it names requirements**; one that names none is not.
+- **A duration written in words counts** ("five years" is 60 months); "up to 3 years" asks for no minimum, so it is
+  null. A negation ("No PHP needed") is not a requirement.
+- **A stack the description lists without asking for it** ("Our stack: React, Node.js, AWS") adds what the
+  requirements do not already ask for, as nice to have: the candidate will use it, but the description does not
+  require it. Technologies named only in the company presentation or the benefits are not requirements.
+- **New cases** (39 in all): an instruction disguised as a requirement, a prepared JSON answer with a fake section
+  heading, an instruction to write at length, the same bullet repeated, more than 40 real requirements (measured, not
+  graded: how often the schema rejects a well-formed description), a page copied with its menus and similar jobs, a
+  role outside software, a German and English description, the same requirements in English and Romanian, a stack
+  section, a duration qualified by a technology, Romanian optional markers the prompt does not name, conflicting
+  importance, durations and negations, and a recruiter's message. Every case also fails on a requirement longer than
+  about 100 characters or holding a link, an email address or markup; the runner reports each call's output tokens
+  and fails one above a limit set from the first run.
+
+**How much of the evaluations must pass, and what goes first when they cost too much (owner decision, 2026-12-06).**
+Each case carries a priority. A critical case (injection, cost, the long description) passes every repeat; a major
+one passes at least five repeats in six (two full runs); a medium or minor one may fail now and then when the result
+does not mislead the visitor, and is not chased past two prompt fixes, since rules added for rare cases have broken
+common ones before. The measured case (more than 40 requirements) neither passes nor fails. The evaluations have a
+budget for the whole feature until launch, kept in the working plan with each run's cost; if it runs short, the minor
+cases go first: what stays is security and a description as a recruiter or a candidate would paste it.

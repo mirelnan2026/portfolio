@@ -586,7 +586,7 @@ code review checks security.
   (a generic error, never a corrected guess, counted as `failed:<reason>`; no retry unless more than about 2% fail
   for a structural reason, ADR 0018), and builds every link and ownership label from the data. Injection that travels through a requirement's text is met by the match prompt (requirements
   in tags, as text; Strong only when the cited evidence shows it), injection cases in English and Romanian, and the
-  route's schema stripping Unicode tag characters, zero-width characters and bidirectional controls (NFC, limits
+  route's schema stripping Unicode tag characters, zero-width characters and bidirectional controls (NFKC, before the tag is removed; limits
   counted after cleaning; ADR 0018). Route order:
   flag (`404`), same-site `Origin` and JSON `Content-Type`, rate limits `job-match-minute` (2 per minute),
   `job-match-day` (5 per 24 h) and `job-match-global` (all visitors, daily, its number only in
