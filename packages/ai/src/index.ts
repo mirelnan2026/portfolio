@@ -11,6 +11,7 @@ export { cvToolDefinitions } from "./tools/tool-definitions";
 export type { ToolDefinition } from "./tools/tool-definitions";
 
 export { buildSystemPrompt } from "./prompts/system-prompt";
+export { buildExtractPrompt, extractUserMessage } from "./prompts/extract-prompt";
 
 export {
   extractResultSchema,
