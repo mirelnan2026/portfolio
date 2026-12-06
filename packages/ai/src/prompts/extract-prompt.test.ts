@@ -33,6 +33,24 @@ describe("buildExtractPrompt", () => {
     expect(flat).toMatch(/A text with several roles .*: only the first role\./);
   });
 
+  it("ignores a copied page's menus and the other jobs listed next to this one", () => {
+    expect(flat).toMatch(/a page's menus and other jobs listed next to this one/);
+  });
+
+  it("reads a recruiter's message as a job description when it names requirements (owner decision, 2026-12-06)", () => {
+    expect(flat).toMatch(
+      /A recruiter's message about a role is a job description when it names requirements/,
+    );
+  });
+
+  it("adds a listed stack's other technologies as nice-to-have, never the presentation's, the benefits' or a negated one", () => {
+    expect(flat).toMatch(/what the requirements do not already ask for, as nice-to-have/);
+    expect(flat).toMatch(
+      /named only in the company's presentation or the benefits is not a requirement/,
+    );
+    expect(flat).toContain('("No PHP needed")');
+  });
+
   it('keeps an "or" list as one requirement', () => {
     expect(flat).toMatch(/joined by "or" stays one requirement/i);
   });
@@ -66,6 +84,8 @@ describe("buildExtractPrompt", () => {
   it("asks for months only when the description writes a number, with a range's lower bound", () => {
     expect(flat).toMatch(/only when the description writes a number/i);
     expect(flat).toContain('"2-3 years" is 24 (the lower bound)');
+    expect(flat).toContain('"five years" is 60');
+    expect(flat).toMatch(/"Up to 3 years" asks for no minimum: null/);
     expect(flat).toMatch(/never inferred from a\s+title such as "Senior"/);
   });
 
