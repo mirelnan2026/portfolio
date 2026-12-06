@@ -24,7 +24,8 @@ Measured: the chat costs about $0.001 to $0.002 per question. Job match was esti
 analysis, mostly the CV's evidence sent as input; its evaluations measure it. Its extract call came out three to five
 times below its estimate: about $0.0005 per call, 470 output tokens on average and 1 267 at most on a 6 600-character
 description (first run of the critical cases, 18 calls for $0.009, 2026-12-06), so an estimate is a ceiling to check,
-not a figure to quote.
+not a figure to quote. A full run of the 40 extract cases three times cost $0.059, and the whole extract measurement,
+from the first targeted run to the baseline, $0.114.
 
 ## 2. Bounds on every request
 

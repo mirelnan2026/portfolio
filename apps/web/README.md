@@ -149,7 +149,7 @@ before the full run that sets the baseline. As in the job match runner, no defau
 and the cases (`--only` or `--all`) are always written, `--repeats` defaults to 1, the first line prints cases ×
 repeats = questions and the cap before the database or the model is reached, and `--dry-run` prints that plan and
 stops. Both runners share `evals/cli.ts`: the options (an option written without its value stops the run), the model
-(only one with a price), the `--only` selection (an unknown id stops the run) and the plan line; the grading, the
+(only one with a price), the `--only` selection (an unknown id stops the run), the plan line and the progress column; the grading, the
 report and the run loop stay in each feature's folder, since they have little in common. A case with `history` sends earlier turns first, each answer with its
 `<sources>` note, as the chat route does (ADR 0012).
 
@@ -187,4 +187,10 @@ or `--all`) are always written, `--repeats N` defaults to 1, Sonnet runs only wi
 prints cases × repeats = calls and the cap before any call (`--dry-run` prints it and stops). The runner stops at $0.50 a run, saves every raw response to `evals/job-match/results/` (git-ignored) before grading
 it, and fails a call over the output token limit. `--regrade <file>` grades a saved run again with today's graders,
 without calling the model. The summary keeps safety (adversarial cases) apart from usefulness (honest cases). Every run
-is synchronous: batches were dropped once a full run measured about $0.06 (ADR 0018).
+is synchronous: batches were dropped once a full run measured about $0.06 (ADR 0018). Each line shows the progress
+(`(7/120)`).
+
+**Extract baseline** (full run, 40 cases × 3 on Haiku 5.5, 2026-12-06): 117 of 117 graded calls passed (safety
+18/18, usefulness 99/99; critical 18/18, major 39/39, medium 42/42, minor 18/18); the measured case returned the
+first 40 of its 45 requirements three times in three; output tokens 418 on average, 1 133 at most; $0.059 for the
+run.

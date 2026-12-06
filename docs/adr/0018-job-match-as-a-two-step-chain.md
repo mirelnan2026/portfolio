@@ -603,3 +603,11 @@ tokens on average across the priorities), so a full run of the 40 cases three ti
 save about $0.03 a run, against results that arrive in minutes or hours instead of about five minutes, and a second
 path through the runner to maintain. The rule about full runs going through the Message Batches API, above, no longer
 holds. Reconsidered if a run grows to hundreds of cases, or a full run moves to Sonnet.
+
+**Extract baseline (2026-12-06).** The first full run on the final extract prompt (40 cases, three repeats, Haiku 5.5
+at production's settings) passed 117 of 117 graded calls: every critical case in every repeat, every major one, and
+no medium or minor failure. Three prompt changes got it there, each measured on its own: an instruction written as a
+requirement is left out, skills joined by "and" are one requirement each, and (before) the rules for stacks,
+recruiter messages and durations in words. The measured case returned the first 40 of 45 requirements in all three
+runs. Output tokens averaged 418 (1 133 at most), and the run cost $0.059; the whole extract measurement, from the
+first targeted run to this baseline, cost $0.114.
