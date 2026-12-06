@@ -32,3 +32,11 @@ export type {
 export { mergeRequirements } from "./job-match/merge-requirements";
 export { buildEvidence, careerEvidenceId } from "./job-match/evidence";
 export type { EvidenceData, EvidenceItem, EvidenceList } from "./job-match/evidence";
+export { checkMatch, withRequirementIds } from "./job-match/check-match";
+export type {
+  CheckedMatch,
+  MatchCheck,
+  MatchCheckFailure,
+  SentRequirement,
+  YearsCheck,
+} from "./job-match/check-match";

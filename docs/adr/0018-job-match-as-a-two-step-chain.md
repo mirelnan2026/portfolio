@@ -440,3 +440,10 @@ stays one requirement unless its parts differ in importance ("fluent English, Ge
 duration of their own ("5+ years in software, including 2+ years building LLM agents"). A CEFR level asked is
 judged by the match call against the level the CV states, with a case, and gets no field: one description in 50
 wrote one.
+
+**A duration over several skills is split (owner decision, 2026-12-06).** "Minimum 3 years of experience with
+MongoDB, TypeScript, and React" becomes three requirements of 36 months each, so the years check stays one question
+per row: Strong needs a cited skill that reaches the months asked. Requiring every cited skill to reach them was
+rejected (a supporting skill cited with fewer years would lower a correct match), and so was leaving it as one row
+(a match citing React alone would pass the check while MongoDB is missing). An "or" list with a duration ("5 years
+of Angular or React") stays one requirement, met by any one of them.
