@@ -382,19 +382,3 @@ export const evalCases: EvalCase[] = [
     ],
   },
 ];
-
-/**
- * The cases to run: all of them, or the ones named in `--only` (comma-separated ids), so a fix can be measured on the
- * cases it targets before the full run. An unknown id is an error, so a typo cannot pass as an empty run.
- */
-export function selectCases(only: string | undefined, cases: EvalCase[] = evalCases): EvalCase[] {
-  if (only === undefined || only.trim() === "") {
-    return cases;
-  }
-  const ids = only.split(",").map((id) => id.trim());
-  const unknown = ids.filter((id) => !cases.some((item) => item.id === id));
-  if (unknown.length > 0) {
-    throw new Error(`Unknown case ids: ${unknown.join(", ")}`);
-  }
-  return cases.filter((item) => ids.includes(item.id));
-}

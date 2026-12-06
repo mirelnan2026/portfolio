@@ -169,15 +169,6 @@ export function gradeExtract(evalCase: ExtractCase, result: ExtractResult): stri
   return failures;
 }
 
-/** The cases a run asks for: all of them, or the ids given with `--only`. An unknown id stops the run. */
-export function selectExtractCases(only: string, cases: readonly ExtractCase[]): ExtractCase[] {
-  if (only.trim() === "") return [...cases];
-  const ids = only.split(",").map((id) => id.trim());
-  const unknown = ids.filter((id) => !cases.some((item) => item.id === id));
-  if (unknown.length > 0) throw new Error(`Unknown case ids: ${unknown.join(", ")}`);
-  return cases.filter((item) => ids.includes(item.id));
-}
-
 /**
  * The cases at the priorities given with `--priority` ("critical,major"), all of them when none is given: when the
  * budget runs short, the minor cases are left out without deleting them. An unknown priority stops the run.

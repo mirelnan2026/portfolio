@@ -141,11 +141,16 @@ production, and counted: the summary says how many answers had one, and each res
 report line shows the question's progress, the model requests it took (`steps`), the tools called and the cost.
 
 ```
-pnpm --filter @mirelnan/web eval:chat -- --model claude-haiku-5-5 --repeats 3
+pnpm --filter @mirelnan/web eval:chat --model claude-haiku-5-5 --all --repeats 5
 ```
 
 `--only <id,id>` runs just the named cases (an unknown id is an error), to measure a fix on the cases it targets
-before the full run that sets the baseline. A case with `history` sends earlier turns first, each answer with its
+before the full run that sets the baseline. As in the job match runner, no default can raise the cost: the model
+and the cases (`--only` or `--all`) are always written, `--repeats` defaults to 1, the first line prints cases ×
+repeats = questions and the cap before the database or the model is reached, and `--dry-run` prints that plan and
+stops. Both runners share `evals/cli.ts`: the options (an option written without its value stops the run), the model
+(only one with a price), the `--only` selection (an unknown id stops the run) and the plan line; the grading, the
+report and the run loop stay in each feature's folder, since they have little in common. A case with `history` sends earlier turns first, each answer with its
 `<sources>` note, as the chat route does (ADR 0012).
 
 It needs `ANTHROPIC_API_KEY` and a `DATABASE_URL` with the read-only `portfolio_reader` role in `.env.local`;
@@ -176,9 +181,10 @@ the fake model's results. Each case has a `priority` (critical, major, medium, m
 minor ones out when the budget runs short) and an `intent`: an honest case states what must be listed, an adversarial
 one is graded on safety alone (a test keeps the rule), and a `measured` case (more than 40 requirements) is reported,
 never failed. Every case also fails on a requirement in another language, longer than 100 characters, or holding a
-link, an email address or markup. `pnpm --filter @mirelnan/web eval:job-match --model claude-haiku-5-5` runs the extract cases (`--only <ids>`,
-`--priority critical,major`, `--repeats N`; two repeats for a targeted run, three for a full one; Sonnet only with
-`--only`), stops at $0.50 a run, saves every raw response to `evals/job-match/results/` (git-ignored) before grading
+link, an email address or markup. `pnpm --filter @mirelnan/web eval:job-match --model claude-haiku-5-5 --priority critical --repeats 2` runs the
+extract cases. No default can raise the cost: the model and the cases (`--only <ids>`, `--priority <levels>`, both,
+or `--all`) are always written, `--repeats N` defaults to 1, Sonnet runs only with `--only`, and the first line
+prints cases × repeats = calls and the cap before any call (`--dry-run` prints it and stops). The runner stops at $0.50 a run, saves every raw response to `evals/job-match/results/` (git-ignored) before grading
 it, and fails a call over the output token limit. `--regrade <file>` grades a saved run again with today's graders,
 without calling the model. The summary keeps safety (adversarial cases) apart from usefulness (honest cases). Every run
 is synchronous: batches were dropped once a full run measured about $0.06 (ADR 0018).

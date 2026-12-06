@@ -80,6 +80,9 @@ price table, and it is measured like any other change.
   only once they pass.
 - **A budget in the runner:** the chat's evaluation runner stops at $3.50 a run. A full chat run of 37 cases, five
   repeats each, costs about fourteen cents.
+- **No hidden default raises the cost:** both runners (chat and job match) take the model and the cases from the command only
+  (`--only`, plus `--priority` for job match, or `--all`), repeat each case once unless `--repeats` says more, print cases × repeats = calls and its cap before the first call,
+  and `--dry-run` prints that plan and stops. A run does what the command shows, or does not start.
 - **One variable per change,** so a run is never repeated because two changes were mixed.
 - **The expensive model only where it is needed:** Haiku runs every case; a case it fails is first fixed in the
   prompt, and only a case the prompt cannot fix is run on Sonnet, alone, with two repeats.

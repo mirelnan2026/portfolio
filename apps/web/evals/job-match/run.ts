@@ -4,7 +4,8 @@ import { extractRequest } from "../../src/features/job-match/extract";
 import { BudgetGuard, costOf } from "../budget";
 import { parseRunArgs } from "./args";
 import { extractCases } from "./extract-cases";
-import { type ExtractCase, selectByPriority, selectExtractCases } from "./graders";
+import { planText, selectById } from "../cli";
+import { type ExtractCase, selectByPriority } from "./graders";
 import { type CallRecord, judgeCall, summary, type Verdict, verdictLine } from "./verdict";
 
 /** The runner stops at $0.50 a run, so the last call cannot pass it by much (ADR 0018, the feature's eval budget). */
@@ -50,15 +51,25 @@ async function main(): Promise<void> {
     return;
   }
 
-  const cases = selectByPriority(args.priority, selectExtractCases(args.only, extractCases));
+  const cases = selectByPriority(args.priority, selectById(args.only, extractCases));
+  // Everything that sets the cost, printed before the first call: what the command says is what runs.
+  process.stdout.write(
+    planText({
+      ids: cases.map(({ id }) => id),
+      repeats: args.repeats,
+      model: args.model,
+      capUsd: budgetLimitUsd,
+      unit: "calls",
+      dryRun: args.dryRun,
+    }),
+  );
+  if (args.dryRun) return;
   const client = new Anthropic();
   const budget = new BudgetGuard(budgetLimitUsd);
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   await mkdir(resultsDir, { recursive: true });
   const resultsFile = new URL(`extract-${args.model}-${stamp}.jsonl`, resultsDir);
   const verdicts: Verdict[] = [];
-  const planned = cases.length * args.repeats;
-  process.stdout.write(`${String(planned)} calls planned on ${args.model}\n`);
 
   try {
     for (const evalCase of cases) {

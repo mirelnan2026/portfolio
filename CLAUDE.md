@@ -657,7 +657,7 @@ code review checks security.
   variable. No streaming: the answer is signed whole (owner decision, 2026-11-26; revisit with an ADR).
 - **Evaluations (`apps/web/evals`, one folder per AI feature: `chat/`, `job-match/`, with `budget.ts` shared; run
   with `pnpm --filter @mirelnan/web eval:chat`; README "Evaluations"):** a case that depends on CV data declares it as `dataFact`;
-  the runner checks it against the database before the model is asked. A changed fact makes the case STALE, so it is
+  the runner checks it against the database before the model is asked. No runner default can raise the cost (owner rule, 2026-12-06): the model and the cases (`--only`, `--priority` or `--all`) are always written, `--repeats` defaults to 1, the plan (cases × repeats, the cap) prints before any call, `--dry-run` stops there. A changed fact makes the case STALE, so it is
   updated with the data, not reported as a model failure. Graders are code (no model judges them). Every answer of a
   run is read, not only the failures: a grader that accepts a wrong answer is a bug (the cloud case did). `--only
 <ids>` measures a fix on the cases it targets; the baseline in the README comes only from a full run (5 repeats).

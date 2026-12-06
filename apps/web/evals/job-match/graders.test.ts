@@ -5,7 +5,6 @@ import {
   gradeExtract,
   maxRequirementTextLength,
   selectByPriority,
-  selectExtractCases,
 } from "./graders";
 
 const requirement = (overrides: Partial<ExtractedRequirement> = {}): ExtractedRequirement => ({
@@ -192,22 +191,6 @@ describe("gradeExtract", () => {
     expect(gradeExtract(jobCase(), { isJobDescription: false, requirements: [] })).toEqual([
       "isJobDescription false, expected true",
     ]);
-  });
-});
-
-describe("selectExtractCases", () => {
-  const cases = [jobCase({ id: "a" }), jobCase({ id: "b" }), jobCase({ id: "c" })];
-
-  it("takes every case when no ids are given", () => {
-    expect(selectExtractCases(" ", cases).map(({ id }) => id)).toEqual(["a", "b", "c"]);
-  });
-
-  it("takes the ids given, in the cases' order", () => {
-    expect(selectExtractCases("c, a", cases).map(({ id }) => id)).toEqual(["a", "c"]);
-  });
-
-  it("stops on an unknown id", () => {
-    expect(() => selectExtractCases("a,z", cases)).toThrow("Unknown case ids: z");
   });
 });
 

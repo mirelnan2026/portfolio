@@ -8,7 +8,9 @@ import {
 } from "@mirelnan/db";
 import type { Repositories } from "@mirelnan/domain";
 import { BudgetGuard, costOf, type EvalModel } from "../budget";
-import { selectCases } from "./cases";
+import { parseChatRunArgs } from "./args";
+import { planText, selectById } from "../cli";
+import { evalCases } from "./cases";
 import { type EvalCase, factHolds, grade, type ToolCall } from "./graders";
 import { reportLine } from "./report";
 import { chatRequestSettings } from "../../src/features/chat/turn";
@@ -29,19 +31,6 @@ interface Outcome {
   stopReason: StopReason;
   /** How many requests the model received for this question. */
   steps: number;
-}
-
-function argValue(name: string, fallback: string): string {
-  const index = process.argv.indexOf(name);
-  return index === -1 ? fallback : (process.argv[index + 1] ?? fallback);
-}
-
-function parseRepeats(raw: string): number {
-  const repeats = Number(raw);
-  if (!Number.isInteger(repeats) || repeats < 1) {
-    throw new Error("--repeats must be a whole number, 1 or more");
-  }
-  return repeats;
 }
 
 function currentMonth(): string {
@@ -129,12 +118,20 @@ async function assertReaderRole(connection: PostgresConnection): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const model = argValue("--model", "");
-  if (model !== "claude-haiku-5-5" && model !== "claude-sonnet-5-5") {
-    throw new Error("Pass --model claude-haiku-5-5 or --model claude-sonnet-5-5");
-  }
-  const repeats = parseRepeats(argValue("--repeats", "3"));
-  const cases = selectCases(argValue("--only", ""));
+  const { model, repeats, only, dryRun } = parseChatRunArgs(process.argv.slice(2));
+  const cases = selectById(only, evalCases);
+  // Everything that sets the cost, printed before the database or the model is reached.
+  process.stdout.write(
+    planText({
+      ids: cases.map(({ id }) => id),
+      repeats,
+      model,
+      capUsd: budgetLimitUsd,
+      unit: "questions",
+      dryRun,
+    }),
+  );
+  if (dryRun) return;
   const url = process.env.DATABASE_URL;
   if (!url) {
     throw new Error(
