@@ -16,7 +16,8 @@
     "test:e2e": "playwright test",
     "eval:chat": "tsx --env-file-if-exists=.env.local evals/chat/run.ts",
     "eval:job-match": "tsx --env-file-if-exists=.env.local evals/job-match/run.ts",
-    "eval:job-match:match": "tsx --env-file-if-exists=.env.local evals/job-match/match-run.ts"
+    "eval:job-match:match": "tsx --env-file-if-exists=.env.local evals/job-match/match-run.ts",
+    "eval:job-match:compare": "tsx evals/job-match/match-compare-run.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.12.0",

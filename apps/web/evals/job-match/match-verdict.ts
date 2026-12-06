@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import type { EvidenceList } from "@mirelnan/ai";
-import { readMatch } from "../../src/features/job-match/match";
+import type { EvidenceList, SentRequirement } from "@mirelnan/ai";
+import { type MatchEffort, readMatch } from "../../src/features/job-match/match";
 import { costOf, type EvalModel } from "../budget";
 import { gradeMatch, type MatchCase, sentRequirements } from "./match-graders";
 import type { Verdict } from "./verdict";
@@ -38,6 +38,10 @@ export interface MatchCallRecord {
   run: number;
   seconds: number;
   evidence: SavedEvidence;
+  /** The effort the call was sent with. Absent in the first runs, which used production's (medium). */
+  effort?: MatchEffort;
+  /** The requirements as sent, so a comparison names them as the model read them. Absent in the first runs. */
+  sent?: SentRequirement[];
   message: Anthropic.Message;
 }
 

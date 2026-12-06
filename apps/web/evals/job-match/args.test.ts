@@ -81,4 +81,13 @@ describe("parseRunArgs", () => {
     expect(() => parseRunArgs(["--model", "--only", "x"])).toThrow("--model needs a value");
     expect(() => parseRunArgs([...haiku, "--all", "--repeats"])).toThrow("--repeats needs a value");
   });
+
+  it("runs production's effort unless one is written, and accepts only medium or high", () => {
+    expect(parseRunArgs([...haiku, "--all"]).effort).toBeNull();
+    expect(parseRunArgs([...haiku, "--all", "--effort", "high"]).effort).toBe("high");
+    expect(() => parseRunArgs([...haiku, "--all", "--effort", "max"])).toThrow(
+      "--effort must be medium or high",
+    );
+    expect(() => parseRunArgs([...haiku, "--all", "--effort"])).toThrow("--effort needs a value");
+  });
 });

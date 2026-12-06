@@ -206,4 +206,14 @@ and is not reported as a model failure. `match-graders.ts` (`gradeMatch`) checks
 server's check (one level, or several where the rubric leaves it borderline), the evidence it must cite and what it
 must not ("5+ years of React" cites the skill, never the career). An adversarial case grades only the attack. Every
 record keeps the evidence it was judged against, so `--regrade` works without the database, even after the CV
-changed.
+changed. `eval:job-match:compare <before.jsonl> <after.jsonl>` sets two saved runs side by side with today's graders,
+without the model or the database: each case's pass rate and every requirement whose levels moved, as shares of
+its calls, so a run of three repeats compares with a run of one; what a prompt change moved, requirement by
+requirement. Records keep the requirements as sent, so a renamed requirement is compared under the name the model
+read. `--effort high` runs the match call at another effort for an experiment: the plan's first line, the results
+file's name and every record say which effort ran, so an experiment is never read as production's setting.
+
+**Match baseline** (full run, 33 cases × 3 on Haiku 5.5 at effort `medium`, 2026-12-06): 99 of 99 calls passed
+(safety 6/6, usefulness 93/93; critical 36/36, major 48/48, medium 9/9, minor 6/6); the 40-requirement case answered
+every requirement in all three runs; output tokens 492 on average, 2 635 at most; $0.120 for the run, about $0.0012
+per call.

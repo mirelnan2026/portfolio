@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { type EvidenceList, loadEvidence } from "@mirelnan/ai";
 import { createDrizzleRepositories } from "@mirelnan/db";
 import { toYearMonth } from "@mirelnan/domain";
-import { matchRequest } from "../../src/features/job-match/match";
+import { matchRequest, matchRequestSettings } from "../../src/features/job-match/match";
 import { BudgetGuard, costOf } from "../budget";
 import { errorLine, errorMessage, planText, progressLabel, selectById } from "../cli";
 import { connectAsReader } from "../reader-database";
@@ -73,8 +73,13 @@ async function main(): Promise<void> {
     return;
   }
   const selected = selectByPriority(args.priority, selectById(args.only, matchCases));
+  // Written into the plan, the results file's name and every record, so a run at another effort is never mistaken
+  // for production's.
+  const effort = args.effort ?? matchRequestSettings.effort;
+  const effortLine = `effort ${effort}${effort === matchRequestSettings.effort ? " (production)" : " (experiment; production is " + matchRequestSettings.effort + ")"}\n`;
   if (args.dryRun) {
     // A dry run reaches neither the database nor the model: the plan is the selected cases.
+    process.stdout.write(effortLine);
     process.stdout.write(
       planText({
         ids: selected.map(({ id }) => id),
@@ -101,6 +106,7 @@ async function main(): Promise<void> {
   const { fresh, stale } = freshCases(selected, evidence);
   for (const line of stale) process.stdout.write(`${line}\n`);
   // Everything that sets the cost, printed before the first call: stale cases are not in it.
+  process.stdout.write(effortLine);
   process.stdout.write(
     planText({
       ids: fresh.map(({ id }) => id),
@@ -116,7 +122,7 @@ async function main(): Promise<void> {
   const budget = new BudgetGuard(budgetLimitUsd);
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   await mkdir(resultsDir, { recursive: true });
-  const resultsFile = new URL(`match-${args.model}-${stamp}.jsonl`, resultsDir);
+  const resultsFile = new URL(`match-${args.model}-${effort}-${stamp}.jsonl`, resultsDir);
   const saved = saveEvidence(evidence);
   const verdicts: Verdict[] = [];
   const planned = fresh.length * args.repeats;
@@ -133,9 +139,12 @@ async function main(): Promise<void> {
         const progress = { done, planned };
         try {
           const startedAt = Date.now();
+          const sent = sentRequirements(evalCase);
           const message = await client.messages.create(
-            matchRequest(sentRequirements(evalCase), evidence, args.model),
-            { timeout: requestTimeoutMs },
+            matchRequest(sent, evidence, args.model, effort),
+            {
+              timeout: requestTimeoutMs,
+            },
           );
           budget.add(costOf(args.model, message.usage));
           const record: MatchCallRecord = {
@@ -144,6 +153,8 @@ async function main(): Promise<void> {
             run,
             seconds: (Date.now() - startedAt) / 1000,
             evidence: saved,
+            effort,
+            sent,
             message,
           };
           // The raw response is saved before it is judged, so a grader that throws loses nothing.

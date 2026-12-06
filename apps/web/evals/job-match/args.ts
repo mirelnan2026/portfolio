@@ -1,3 +1,4 @@
+import { type MatchEffort, matchEfforts } from "../../src/features/job-match/match";
 import type { EvalModel } from "../budget";
 import { modelOption, optionValue as value, repeatsOption } from "../cli";
 
@@ -6,6 +7,11 @@ export interface RunArgs {
   repeats: number;
   only: string;
   priority: string;
+  /**
+   * The match call's effort for an experiment (`--effort high`); null runs production's setting. Extract takes none:
+   * its effort is measured on its own, after its baseline (ADR 0018).
+   */
+  effort: MatchEffort | null;
   /** Print the plan and stop, without calling the model. */
   dryRun: boolean;
   /** A saved results file to grade again without calling the model; null for a paid run. */
@@ -24,8 +30,23 @@ export function parseRunArgs(argv: readonly string[]): RunArgs {
   const priority = value(argv, "--priority") ?? "";
   const dryRun = argv.includes("--dry-run");
 
+  const rawEffort = value(argv, "--effort");
+  const effort =
+    rawEffort === undefined ? null : (matchEfforts.find((item) => item === rawEffort) ?? null);
+  if (rawEffort !== undefined && effort === null) {
+    throw new Error(`--effort must be ${matchEfforts.join(" or ")}`);
+  }
+
   if (regrade !== null) {
-    return { model: "claude-haiku-5-5", repeats: 1, only, priority, dryRun: false, regrade };
+    return {
+      model: "claude-haiku-5-5",
+      repeats: 1,
+      only,
+      priority,
+      effort: null,
+      dryRun: false,
+      regrade,
+    };
   }
   const model = modelOption(argv);
 
@@ -38,5 +59,5 @@ export function parseRunArgs(argv: readonly string[]): RunArgs {
     throw new Error("Sonnet runs only with --only: name the cases Haiku failed");
   }
 
-  return { model, repeats: repeatsOption(argv), only, priority, dryRun, regrade: null };
+  return { model, repeats: repeatsOption(argv), only, priority, effort, dryRun, regrade: null };
 }
