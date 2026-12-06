@@ -370,7 +370,8 @@ checks accessibility.
   result arrives (WCAG 3.2.2). Requirements a CV cannot show (`checkable: false`) are not rows: the summary leaves
   them for the interview. A match is judged against what the requirement asks, never a fixed scale; for a
   requirement with `minMonths`, the server caps it at Partial unless a cited skill's `skillTenure` reaches it (or,
-  when no skill is cited, the `career` record's); an "or" list ("React, Angular or Vue.js") is met by any one of
+  when no skill is cited, the `career` record's); a duration over several skills is split into one requirement per
+  skill ("3 years of MongoDB, TypeScript and React" is three rows); an "or" list ("React, Angular or Vue.js") is met by any one of
   them. Under the field, always visible and tied by `aria-describedby`, one guide sentence: "Paste one job
   description: its requirements and responsibilities. Leave out the company presentation, the benefits and the
   page's menus." (no prefilled example, no placeholder alone; ADR 0018's 2026-12-06 amendment). Only "Analyse the
@@ -562,8 +563,8 @@ code review checks security.
   return public CV data; no secrets or private data in prompts; `max_tokens` and conversation length capped; model
   output rendered as text/sanitized markdown (never `dangerouslySetInnerHTML`); job-match output validated with zod;
   **job match is a chain of two calls** ([ADR 0018](docs/adr/0018-job-match-as-a-two-step-chain.md)): _extract_
-  reads the job description and returns only requirements, plus what only its responsibilities name (≤ 30, each
-  ≤ 160 characters, more is a generic error, never a cut list; `kind` from a fixed list, `importance` `required` or
+  reads the job description and returns only requirements, plus what only its responsibilities name (≤ 40, each
+  ≤ 160 characters, more is a generic error, never a cut list; `kind` from a fixed list, `language` and `education` included, `importance` `required` or
   `nice-to-have` by the ADR's table, Romanian markers included, `minMonths` only when the description writes a
   number, `checkable: false` for what a CV cannot show), _match_ gets only the checkable requirements and the CV's
   evidence list with ids built by code (`skill:`, `highlight:`, `case-study:`, `career`, `language:<code>`,

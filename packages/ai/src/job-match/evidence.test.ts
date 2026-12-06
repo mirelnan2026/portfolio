@@ -1,0 +1,297 @@
+import type { CaseStudy, Education, Experience, Language, Project, Skill } from "@mirelnan/domain";
+import { describe, expect, it } from "vitest";
+import { buildEvidence, careerEvidenceId, type EvidenceData } from "./evidence";
+
+const period = (start: string, end: string | null) => ({ start, end });
+const now = "2026-12";
+
+const skill = (slug: string, name: string, category: Skill["category"] = "frontend"): Skill => ({
+  slug,
+  name,
+  category,
+  sourceSlug: "cv",
+});
+
+const jwx: Experience = {
+  slug: "jwp-connatix",
+  company: "JWP Connatix",
+  role: "Senior Frontend Engineer",
+  employmentType: "contract",
+  workMode: "remote",
+  location: null,
+  period: period("2023-03", "2026-10"),
+  phases: [
+    {
+      slug: "content-management-suite",
+      title: "Content management suite",
+      period: period("2023-03", "2024-12"),
+      industrySlug: "video-content-management",
+      summary: "A content management suite.",
+      sourceSlug: "jwx-brief",
+    },
+  ],
+  highlights: [
+    {
+      body: "Built metering and billing.",
+      ownership: "owned",
+      featured: null,
+      phaseSlug: null,
+      sourceSlug: "cv",
+    },
+    {
+      body: "Shipped the AI media transformation build-out.",
+      ownership: "contributed",
+      featured: null,
+      phaseSlug: "content-management-suite",
+      sourceSlug: "jwx-brief",
+    },
+  ],
+  skills: [
+    { skillSlug: "react", phaseSlug: null, contextNote: null, sourceSlug: "cv" },
+    {
+      skillSlug: "ngxs",
+      phaseSlug: "content-management-suite",
+      contextNote: null,
+      sourceSlug: "cv",
+    },
+  ],
+  products: [{ productSlug: "jwx-portal", phaseSlug: null }],
+  sourceSlug: "cv",
+};
+
+const earlier: Experience = {
+  ...jwx,
+  slug: "softelligence",
+  company: "Softelligence",
+  role: "Full Stack Developer",
+  period: period("2016-07", "2017-12"),
+  phases: [],
+  highlights: [],
+  skills: [{ skillSlug: "react", phaseSlug: null, contextNote: null, sourceSlug: "cv" }],
+  products: [],
+};
+
+const portfolio: Project = {
+  slug: "portfolio",
+  name: "Portfolio",
+  summary: "A personal site.",
+  period: period("2026-10", null),
+  releasedOn: "2026-11",
+  offlineSince: null,
+  links: { website: null, repository: null, archive: null, mobileApp: null },
+  highlights: [
+    { body: "Built a grounded CV chat.", featured: null, sourceSlug: "portfolio-brief" },
+  ],
+  skills: [
+    { skillSlug: "nextjs", contextNote: null, sourceSlug: "portfolio-brief" },
+    { skillSlug: "react", contextNote: null, sourceSlug: "portfolio-brief" },
+  ],
+  sourceSlug: "portfolio-brief",
+};
+
+const billing: CaseStudy = {
+  slug: "billing-correctness",
+  title: "Correcting billed figures",
+  context: "Figures drifted.",
+  approach: "Reconciled the sources.",
+  outcome: "Figures matched.",
+  whatItShows: "Care with data correctness.",
+  about: { kind: "experience", experienceSlug: "jwp-connatix", phaseSlug: null },
+  url: null,
+  skillSlugs: [],
+  sourceSlug: "jwx-brief",
+};
+
+const english: Language = {
+  code: "en",
+  name: "English",
+  proficiency: "Professional working proficiency",
+  cefrLevel: "C1",
+  sourceSlug: "cv",
+};
+
+const romanian: Language = {
+  code: "ro",
+  name: "Romanian",
+  proficiency: "Native speaker",
+  cefrLevel: null,
+  sourceSlug: "cv",
+};
+
+const degree: Education = {
+  slug: "bachelor-of-science",
+  degree: "Bachelor of Science in Computer Science",
+  institution: "A University",
+  location: "Bucharest",
+  startYear: 2004,
+  endYear: 2008,
+  sourceSlug: "cv",
+};
+
+const data: EvidenceData = {
+  experiences: [jwx, earlier],
+  projects: [portfolio],
+  skills: [
+    skill("react", "React"),
+    skill("ngxs", "NGXS"),
+    skill("nextjs", "Next.js"),
+    skill("cobol", "COBOL", "backend-and-data"),
+  ],
+  caseStudies: [billing],
+  languages: [english, romanian],
+  education: [degree],
+};
+
+const evidence = buildEvidence(data, now);
+const textOf = (id: string) => evidence.items.find((item) => item.id === id)?.text;
+
+describe("buildEvidence", () => {
+  it("lists every record once, in a fixed order, with ids built from the data", () => {
+    expect(evidence.items.map(({ id }) => id)).toEqual([
+      careerEvidenceId,
+      "skill:react",
+      "skill:ngxs",
+      "skill:nextjs",
+      "highlight:jwp-connatix:0",
+      "highlight:jwp-connatix:1",
+      "project-highlight:portfolio:0",
+      "case-study:billing-correctness",
+      "language:en",
+      "language:ro",
+      "education:bachelor-of-science",
+    ]);
+  });
+
+  it("gives no id twice", () => {
+    const ids = evidence.items.map(({ id }) => id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("leaves out a skill nothing uses: there is no evidence for it", () => {
+    expect(textOf("skill:cobol")).toBeUndefined();
+    expect(evidence.skillMonths.has("cobol")).toBe(false);
+  });
+
+  it("says how long a skill was used, never more than the months give, and where", () => {
+    // React: 2016-07..2017-12 (18) + 2023-03..2026-10 (44) + the project's 2026-10..2026-12 overlapping by one month (2).
+    expect(evidence.skillMonths.get("react")).toBe(64);
+    expect(textOf("skill:react")).toBe(
+      "React (frontend): used more than 5 years, in roles at JWP Connatix, Softelligence; in personal projects: Portfolio.",
+    );
+  });
+
+  it("counts a skill linked to a phase for the phase's months only", () => {
+    expect(evidence.skillMonths.get("ngxs")).toBe(22);
+    expect(textOf("skill:ngxs")).toBe(
+      "NGXS (frontend): used more than 1 year, in roles at JWP Connatix.",
+    );
+  });
+
+  it("says when a skill was used only in personal projects, so the match can tell it from a role", () => {
+    expect(textOf("skill:nextjs")).toBe(
+      "Next.js (frontend): used less than a year, only in personal projects: Portfolio.",
+    );
+  });
+
+  it("counts the career from the roles only, each month once", () => {
+    // 18 + 44 months; the personal project is not professional experience.
+    expect(evidence.careerMonths).toBe(62);
+    expect(textOf(careerEvidenceId)).toBe(
+      "Professional experience: more than 5 years across 2 roles, since 2016.",
+    );
+  });
+
+  it("says the career is ongoing when a role has no end", () => {
+    const current = { ...earlier, period: period("2016-07", null) };
+    const { items, careerMonths } = buildEvidence({ ...data, experiences: [current] }, now);
+    expect(careerMonths).toBe(126);
+    expect(items[0]?.text).toBe(
+      "Professional experience: more than 10 years across 1 role, since 2016, ongoing.",
+    );
+  });
+
+  it("has no career record without roles", () => {
+    const { items, careerMonths } = buildEvidence({ ...data, experiences: [] }, now);
+    expect(careerMonths).toBe(0);
+    expect(items.some(({ id }) => id === careerEvidenceId)).toBe(false);
+  });
+
+  it("marks each highlight owned or contributed, with its role and, when it has one, its phase", () => {
+    expect(textOf("highlight:jwp-connatix:0")).toBe(
+      "JWP Connatix, Senior Frontend Engineer (2023–2026), owned: Built metering and billing.",
+    );
+    expect(textOf("highlight:jwp-connatix:1")).toBe(
+      "JWP Connatix, Senior Frontend Engineer, Content management suite (2023–2024), contributed: Shipped the AI media transformation build-out.",
+    );
+  });
+
+  it("numbers highlights by their position in the role, the same position the page links to", () => {
+    const reordered = { ...jwx, highlights: [...jwx.highlights].reverse() };
+    const { items } = buildEvidence({ ...data, experiences: [reordered] }, now);
+    expect(items.find(({ id }) => id === "highlight:jwp-connatix:0")?.text).toContain(
+      "contributed",
+    );
+  });
+
+  it("marks a project highlight as a personal project, owned, with an ongoing period", () => {
+    expect(textOf("project-highlight:portfolio:0")).toBe(
+      "Portfolio, personal project (2026–present), owned: Built a grounded CV chat.",
+    );
+  });
+
+  it("names a case study's subject: the company, or the project as personal", () => {
+    expect(textOf("case-study:billing-correctness")).toBe(
+      'Case study "Correcting billed figures" (JWP Connatix): Care with data correctness.',
+    );
+    const own: CaseStudy = {
+      ...billing,
+      slug: "this-portfolio",
+      about: { kind: "project", projectSlug: "portfolio" },
+    };
+    const { items } = buildEvidence({ ...data, caseStudies: [own] }, now);
+    expect(items.find(({ id }) => id === "case-study:this-portfolio")?.text).toContain(
+      "(Portfolio, personal project)",
+    );
+  });
+
+  it("gives a language its CEFR level only when the CV has one", () => {
+    expect(textOf("language:en")).toBe("English: Professional working proficiency (C1).");
+    expect(textOf("language:ro")).toBe("Romanian: Native speaker.");
+  });
+
+  it("gives education its years, one year when it started and ended in the same one", () => {
+    expect(textOf("education:bachelor-of-science")).toBe(
+      "Bachelor of Science in Computer Science, A University (2004–2008).",
+    );
+    const course = { ...degree, slug: "course", startYear: 2010, endYear: 2010 };
+    const { items } = buildEvidence({ ...data, education: [course] }, now);
+    expect(items.find(({ id }) => id === "education:course")?.text).toContain("(2010).");
+  });
+
+  it("writes one year for a period that starts and ends in the same year", () => {
+    const short = { ...earlier, period: period("2017-02", "2017-11"), highlights: jwx.highlights };
+    const { items } = buildEvidence({ ...data, experiences: [short] }, now);
+    expect(items.find(({ id }) => id === "highlight:softelligence:0")?.text).toContain("(2017)");
+  });
+
+  it("never carries a product: products are site context only", () => {
+    const all = evidence.items.map(({ text }) => text).join("\n");
+    expect(all).not.toMatch(/jwx-portal|JWX Portal/i);
+  });
+
+  it("is empty for an empty CV", () => {
+    const empty: EvidenceData = {
+      experiences: [],
+      projects: [],
+      skills: [],
+      caseStudies: [],
+      languages: [],
+      education: [],
+    };
+    expect(buildEvidence(empty, now)).toEqual({
+      items: [],
+      skillMonths: new Map(),
+      careerMonths: 0,
+    });
+  });
+});

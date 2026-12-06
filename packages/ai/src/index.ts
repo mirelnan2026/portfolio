@@ -11,3 +11,32 @@ export { cvToolDefinitions } from "./tools/tool-definitions";
 export type { ToolDefinition } from "./tools/tool-definitions";
 
 export { buildSystemPrompt } from "./prompts/system-prompt";
+
+export {
+  extractResultSchema,
+  jobMatchLimits,
+  matchLevels,
+  matchResultSchema,
+  requirementImportances,
+  requirementKinds,
+} from "./job-match/schemas";
+export type {
+  ExtractedRequirement,
+  ExtractResult,
+  MatchLevel,
+  MatchResult,
+  RequirementImportance,
+  RequirementKind,
+  RequirementMatch,
+} from "./job-match/schemas";
+export { mergeRequirements } from "./job-match/merge-requirements";
+export { buildEvidence, careerEvidenceId } from "./job-match/evidence";
+export type { EvidenceData, EvidenceItem, EvidenceList } from "./job-match/evidence";
+export { checkMatch, withRequirementIds } from "./job-match/check-match";
+export type {
+  CheckedMatch,
+  MatchCheck,
+  MatchCheckFailure,
+  SentRequirement,
+  YearsCheck,
+} from "./job-match/check-match";

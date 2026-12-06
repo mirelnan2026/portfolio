@@ -1,0 +1,202 @@
+import { describe, expect, it } from "vitest";
+import { checkMatch, withRequirementIds, type SentRequirement } from "./check-match";
+import type { EvidenceList } from "./evidence";
+import type { ExtractedRequirement, RequirementMatch } from "./schemas";
+
+const requirement = (overrides: Partial<ExtractedRequirement> = {}): ExtractedRequirement => ({
+  text: "React",
+  kind: "technology",
+  importance: "required",
+  minMonths: null,
+  checkable: true,
+  ...overrides,
+});
+
+const answer = (overrides: Partial<RequirementMatch> = {}): RequirementMatch => ({
+  requirementId: "r1",
+  match: "strong",
+  evidenceIds: ["skill:react"],
+  note: "Used in several roles.",
+  ...overrides,
+});
+
+const evidence: EvidenceList = {
+  items: [
+    { id: "career", text: "Professional experience: more than 17 years." },
+    { id: "skill:react", text: "React: used 4 years." },
+    { id: "skill:angular", text: "Angular: used more than 10 years." },
+    { id: "highlight:jwp-connatix:2", text: "Owned the metering and billing surface." },
+  ],
+  skillMonths: new Map([
+    ["react", 48],
+    ["angular", 125],
+  ]),
+  careerMonths: 210,
+};
+
+const sent: SentRequirement[] = withRequirementIds([
+  requirement(),
+  requirement({ text: "CI/CD", kind: "practice" }),
+]);
+
+const check = (matches: RequirementMatch[], requirements = sent) =>
+  checkMatch(requirements, evidence, { matches });
+
+describe("withRequirementIds", () => {
+  it("numbers the requirements from r1, in their order", () => {
+    expect(sent.map(({ id, requirement: { text } }) => [id, text])).toEqual([
+      ["r1", "React"],
+      ["r2", "CI/CD"],
+    ]);
+  });
+});
+
+describe("checkMatch", () => {
+  it("accepts one answer per requirement and returns them in the order sent", () => {
+    const result = check([
+      answer({ requirementId: "r2", match: "missing", evidenceIds: [], note: "" }),
+      answer(),
+    ]);
+    expect(result).toEqual({
+      ok: true,
+      matches: [
+        {
+          requirementId: "r1",
+          match: "strong",
+          evidenceIds: ["skill:react"],
+          note: "Used in several roles.",
+          years: null,
+        },
+        { requirementId: "r2", match: "missing", evidenceIds: [], note: "", years: null },
+      ],
+    });
+  });
+
+  it("accepts no answers when nothing was sent", () => {
+    expect(check([], [])).toEqual({ ok: true, matches: [] });
+  });
+
+  it.each([
+    [
+      "an answer to a requirement never sent",
+      [answer(), answer({ requirementId: "r2" }), answer({ requirementId: "r3" })],
+      "unknown-requirement",
+    ],
+    [
+      "an id that exists on every object",
+      [answer({ requirementId: "constructor" })],
+      "unknown-requirement",
+    ],
+    [
+      "a requirement answered twice",
+      [answer(), answer(), answer({ requirementId: "r2" })],
+      "repeated-requirement",
+    ],
+    ["a requirement left unanswered", [answer()], "unanswered-requirement"],
+    [
+      "an evidence id the list does not hold",
+      [answer({ evidenceIds: ["skill:vue"] }), answer({ requirementId: "r2" })],
+      "unknown-evidence",
+    ],
+    [
+      "an evidence id written by hand",
+      [answer({ evidenceIds: ["https://example.com"] }), answer({ requirementId: "r2" })],
+      "unknown-evidence",
+    ],
+    [
+      "a strong match without evidence",
+      [answer({ evidenceIds: [] }), answer({ requirementId: "r2" })],
+      "match-without-evidence",
+    ],
+    [
+      "a partial match without evidence",
+      [answer({ match: "partial", evidenceIds: [] }), answer({ requirementId: "r2" })],
+      "match-without-evidence",
+    ],
+    [
+      "a missing one with evidence",
+      [answer({ match: "missing" }), answer({ requirementId: "r2" })],
+      "missing-with-evidence",
+    ],
+  ] as const)("rejects %s", (_name, matches, failure) => {
+    expect(check([...matches])).toEqual({ ok: false, failure });
+  });
+
+  it("keeps an evidence id cited twice once, in the order first cited", () => {
+    const result = check([
+      answer({ evidenceIds: ["skill:react", "highlight:jwp-connatix:2", "skill:react"] }),
+      answer({ requirementId: "r2" }),
+    ]);
+    expect(result.ok && result.matches[0]?.evidenceIds).toEqual([
+      "skill:react",
+      "highlight:jwp-connatix:2",
+    ]);
+  });
+});
+
+describe("checkMatch, the years check", () => {
+  const withMonths = (minMonths: number) =>
+    withRequirementIds([requirement({ text: "React", minMonths })]);
+  const yearsOf = (minMonths: number, cited: Partial<RequirementMatch>) => {
+    const result = check([answer(cited)], withMonths(minMonths));
+    if (!result.ok) throw new Error(result.failure);
+    const [match] = result.matches;
+    return { match: match?.match, years: match?.years };
+  };
+
+  it.each([
+    ["exactly the months asked", 48, "strong"],
+    ["more months than asked", 36, "strong"],
+    ["one month fewer than asked", 49, "partial"],
+  ] as const)("keeps or lowers Strong when the skill shows %s", (_name, asked, expected) => {
+    expect(yearsOf(asked, {})).toEqual({ match: expected, years: { asked, shown: 48 } });
+  });
+
+  it('takes the cited skill that shows the most: one of an "or" list is enough', () => {
+    expect(yearsOf(60, { evidenceIds: ["skill:react", "skill:angular"] })).toEqual({
+      match: "strong",
+      years: { asked: 60, shown: 125 },
+    });
+  });
+
+  it("uses the career only when no skill is cited", () => {
+    expect(yearsOf(180, { evidenceIds: ["career"] })).toEqual({
+      match: "strong",
+      years: { asked: 180, shown: 210 },
+    });
+  });
+
+  it("ignores the career when a skill is cited: the skill decides", () => {
+    expect(yearsOf(60, { evidenceIds: ["skill:react", "career"] })).toEqual({
+      match: "partial",
+      years: { asked: 60, shown: 48 },
+    });
+  });
+
+  it("lowers Strong to Partial when only highlights are cited, with no count shown", () => {
+    expect(yearsOf(12, { evidenceIds: ["highlight:jwp-connatix:2"] })).toEqual({
+      match: "partial",
+      years: { asked: 12, shown: null },
+    });
+  });
+
+  it("never raises a match: Partial stays Partial when the years are there", () => {
+    expect(yearsOf(12, { match: "partial" })).toEqual({
+      match: "partial",
+      years: { asked: 12, shown: 48 },
+    });
+  });
+
+  it("keeps Missing as it is, with nothing shown", () => {
+    expect(yearsOf(12, { match: "missing", evidenceIds: [], note: "" })).toEqual({
+      match: "missing",
+      years: { asked: 12, shown: null },
+    });
+  });
+
+  it("gives no years check to a requirement without a duration", () => {
+    expect(yearsOf(12, {}).years).not.toBeNull();
+    const result = check([answer(), answer({ requirementId: "r2" })]);
+    expect(result.ok && result.matches.map(({ years }) => years)).toEqual([null, null]);
+  });
+});
