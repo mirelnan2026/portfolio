@@ -121,6 +121,13 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   `components/ui/`; layout pieces in `components/layout/` (layout components never import from `features/`; they get
   plain props).
 - AI tools are shared by the chat and the MCP server: defined once in `@mirelnan/ai`.
+- **AI feature patterns** ([ADR 0019](docs/adr/0019-application-patterns-for-the-ai-features.md)): every feature
+  that calls a model takes it through a port of its own (job match's `JobMatchModel`, the chat's `ChatModel`), never
+  the Anthropic client; one adapter builds the request from the shared settings and reads the response, and the
+  evaluations use the same builders and readers. The handler is a pipeline of `{ ok, value } | { ok: false, failure }`
+  steps that stops at the first failure, named for the counters, never thrown or repaired. A panel that waits for a
+  request is driven by a pure, tested reducer over one discriminated union of states. Job match is built this way;
+  the chat moves after it in two refactors (model port, then the panel's reducer), each with no change of behaviour.
 - **Feature flags** ([ADR 0013](docs/adr/0013-build-time-feature-flags.md)): a feature that is not launched is hidden
   by a build-time flag `<FEATURE>_ENABLED`, on only for exactly `"true"`. The value is inlined by `env` in
   `apps/web/next.config.ts` (`process.env.<FEATURE>_ENABLED ?? ""`), and the comparison
