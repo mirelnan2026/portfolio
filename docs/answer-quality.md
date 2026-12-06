@@ -38,6 +38,11 @@ When the model gets something wrong, the first question is whether it was given 
 - Removing a rule can be the fix: a rule asking the model to name each claim's source produced "(sourceSlug: cv)"
   in answers. Naming "feature flags" as confidential made it refuse to say how work shipped, which the CV itself
   states; the topic became the flags' names.
+- A case the rules leave open is answered both ways: with "one bullet is one requirement" and a split only for a
+  duration, "React and TypeScript" came back as one requirement in some runs and as two in others, so the same
+  description could give two tables. One rule for every list joined by "and" (one requirement per skill, with the
+  duration if there is one) gave 14 of 14 on the cases that split or keep lists, against 9 of 14 before. A failure
+  is not always the model's: it had followed the prompt, and the cases expected more than the prompt asked.
 
 ## 4. Let code do what code does better
 
@@ -54,6 +59,10 @@ The model judges; the server checks, counts and formats.
   with an unknown evidence id or a requirement answered twice, never corrects it; a requirement's years are checked
   against the data by code, which can only lower a match; the coverage and the summary are computed in the browser,
   never written by the model.
+- **A limit in the schema is an instruction:** structured outputs pass a count limit to the model through the
+  schema's description, and the model keeps to it. Given 45 requirements it returned the first 40, twice in two
+  runs, so the server's "more than 40 is an error" check never fired. Code cannot see what was left out; it can see
+  a result at the limit, and the page says so ([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md)).
 
 ## 5. Graders are code, and every answer is read
 
