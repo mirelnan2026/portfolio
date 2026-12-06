@@ -157,10 +157,35 @@ describe("checkMatch, the years check", () => {
     });
   });
 
+  /** A requirement of experience in general, which only the career can answer. */
+  const careerYears = (minMonths: number, evidenceIds: string[]) => {
+    const sent = withRequirementIds([
+      requirement({ text: "15+ years in software development", kind: "practice", minMonths }),
+    ]);
+    const result = check([answer({ evidenceIds })], sent);
+    if (!result.ok) throw new Error(result.failure);
+    return { match: result.matches[0]?.match, years: result.matches[0]?.years };
+  };
+
   it("uses the career only when no skill is cited", () => {
-    expect(yearsOf(180, { evidenceIds: ["career"] })).toEqual({
+    expect(careerYears(180, ["career"])).toEqual({
       match: "strong",
       years: { asked: 180, shown: 210 },
+    });
+  });
+
+  // Owner decision, 2026-12-06: the career's 17 years would claim seven years of TypeScript the CV does not show.
+  it("never meets a technology's duration with the career: Strong becomes Partial, nothing shown", () => {
+    expect(yearsOf(120, { evidenceIds: ["career", "highlight:jwp-connatix:2"] })).toEqual({
+      match: "partial",
+      years: { asked: 120, shown: null },
+    });
+  });
+
+  it("meets the duration of experience in general with the career, and lowers it when the career is short", () => {
+    expect(careerYears(240, ["career"])).toEqual({
+      match: "partial",
+      years: { asked: 240, shown: 210 },
     });
   });
 

@@ -11,7 +11,10 @@ export interface SentRequirement {
 export interface YearsCheck {
   /** Months the description asks for. */
   asked: number;
-  /** The most months a cited skill shows (or the career, when no skill is cited); null when only highlights are cited. */
+  /**
+   * The most months a cited skill shows (or the career, when no skill is cited and the requirement is not a
+   * technology); null when nothing cited shows a duration.
+   */
   shown: number | null;
 }
 
@@ -44,22 +47,25 @@ const skillPrefix = "skill:";
 
 /**
  * The years check (ADR 0018): a Strong match on a requirement with a duration stays Strong only when a cited skill
- * was used at least that long, or, when no skill is cited, the career; otherwise it becomes Partial. It only ever
- * lowers a match: the code applies the page's rule for years, it never upgrades the model's judgement.
+ * was used at least that long, or, when no skill is cited, the career; otherwise it becomes Partial. A technology's
+ * duration is never met by the career (owner decision, 2026-12-06): "10+ years of TypeScript" answered with the
+ * career's 17 years would claim seven years the CV does not show. It only ever lowers a match: the code applies the
+ * page's rule for years, it never upgrades the model's judgement.
  */
 function checkYears(
   match: MatchLevel,
   evidenceIds: readonly string[],
-  asked: number,
+  requirement: ExtractedRequirement & { minMonths: number },
   evidence: EvidenceList,
 ): { match: MatchLevel; years: YearsCheck } {
+  const asked = requirement.minMonths;
   const skillMonths = evidenceIds
     .filter((id) => id.startsWith(skillPrefix))
     .map((id) => evidence.skillMonths.get(id.slice(skillPrefix.length)) ?? 0);
   const shown =
     skillMonths.length > 0
       ? Math.max(...skillMonths)
-      : evidenceIds.includes(careerEvidenceId)
+      : requirement.kind !== "technology" && evidenceIds.includes(careerEvidenceId)
         ? evidence.careerMonths
         : null;
   const reached = shown !== null && shown >= asked;
@@ -104,7 +110,12 @@ export function checkMatch(
     const { match, years } =
       requirement.minMonths === null
         ? { match: answer.match, years: null }
-        : checkYears(answer.match, evidenceIds, requirement.minMonths, evidence);
+        : checkYears(
+            answer.match,
+            evidenceIds,
+            { ...requirement, minMonths: requirement.minMonths },
+            evidence,
+          );
     answered.set(answer.requirementId, {
       requirementId: answer.requirementId,
       match,

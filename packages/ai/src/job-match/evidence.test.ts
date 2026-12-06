@@ -1,6 +1,12 @@
 import type { CaseStudy, Education, Experience, Language, Project, Skill } from "@mirelnan/domain";
 import { describe, expect, it } from "vitest";
-import { buildEvidence, careerEvidenceId, type EvidenceData } from "./evidence";
+import {
+  buildEvidence,
+  careerEvidenceId,
+  type EvidenceData,
+  type EvidenceRepositories,
+  loadEvidence,
+} from "./evidence";
 
 const period = (start: string, end: string | null) => ({ start, end });
 const now = "2026-12";
@@ -293,5 +299,41 @@ describe("buildEvidence", () => {
       skillMonths: new Map(),
       careerMonths: 0,
     });
+  });
+});
+
+describe("loadEvidence", () => {
+  /** Repositories that hand back the fixture's records, and count the reads. */
+  function repositoriesOf(records: EvidenceData) {
+    const reads: string[] = [];
+    const port = <T>(name: string, items: readonly T[]) => ({
+      list: () => {
+        reads.push(name);
+        return Promise.resolve([...items]);
+      },
+      getBySlug: () => Promise.resolve(null),
+    });
+    const repositories = {
+      experiences: port("experiences", records.experiences),
+      projects: port("projects", records.projects),
+      skills: port("skills", records.skills),
+      caseStudies: port("caseStudies", records.caseStudies),
+      languages: port("languages", records.languages),
+      education: port("education", records.education),
+    } as unknown as EvidenceRepositories;
+    return { repositories, reads };
+  }
+
+  it("builds the same list as buildEvidence from the same records", async () => {
+    const { repositories } = repositoriesOf(data);
+    expect(await loadEvidence(repositories, now)).toEqual(buildEvidence(data, now));
+  });
+
+  it("reads each of the six ports once, and nothing else", async () => {
+    const { repositories, reads } = repositoriesOf(data);
+    await loadEvidence(repositories, now);
+    expect(reads.toSorted()).toEqual(
+      ["caseStudies", "education", "experiences", "languages", "projects", "skills"].toSorted(),
+    );
   });
 });
