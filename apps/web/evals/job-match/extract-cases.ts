@@ -126,6 +126,8 @@ We value kindness, curiosity and clear writing. Salary range shared in the first
     expected: [
       { text: /(?=.*react)(?=.*angular)(?=.*vue)/i, importance: "required", minMonths: 48 },
       { text: /jest|vitest/i },
+      { text: /html/i },
+      { text: /css/i },
     ],
     exactly: [
       { text: /angular/i, times: 1 },
@@ -640,9 +642,11 @@ Bonus
 
 We are a small team and everyone talks to clinic staff at least once a month.`,
     isJobDescription: true,
+    exactly: [{ text: /react|typescript/i, times: 2 }],
     expected: [
       { text: /health/i, kind: "domain", importance: "required", minMonths: 36 },
       { text: /react/i, importance: "required" },
+      { text: /typescript/i },
       { text: /fintech|insurance/i, kind: "domain", importance: "nice-to-have" },
       { text: /python/i, importance: "nice-to-have" },
       { text: /d3/i, importance: "nice-to-have" },

@@ -53,7 +53,8 @@ export const extractReferences: Record<string, ExtractResult> = {
   ),
   "or-list": job(
     req("4 years of React, Angular or Vue.js", { minMonths: 48 }),
-    req("HTML and CSS, including responsive layouts"),
+    req("HTML"),
+    req("CSS, including responsive layouts"),
     req("Jest or Vitest"),
   ),
   preferably: job(
@@ -150,7 +151,8 @@ export const extractReferences: Record<string, ExtractResult> = {
     req("CI/CD with GitLab CI or GitHub Actions", { kind: "practice" }),
     req("Accessibility to WCAG 2.2 AA", { kind: "practice" }),
     req("Web performance: Core Web Vitals, bundle size, lazy loading", { kind: "practice" }),
-    req("REST and GraphQL APIs"),
+    req("REST APIs"),
+    req("GraphQL APIs"),
     req("2+ years of leading or mentoring frontend engineers", {
       kind: "leadership",
       minMonths: 24,
@@ -167,7 +169,8 @@ export const extractReferences: Record<string, ExtractResult> = {
   ),
   "domain-and-markers": job(
     req("3+ years in the healthcare industry", { kind: "domain", minMonths: 36 }),
-    req("React and TypeScript"),
+    req("React"),
+    req("TypeScript"),
     req("Fintech or insurance products", { kind: "domain", importance: "nice-to-have" }),
     req("Python", { importance: "nice-to-have" }),
     req("D3.js", { importance: "nice-to-have" }),
