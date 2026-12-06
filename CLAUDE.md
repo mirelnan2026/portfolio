@@ -369,8 +369,12 @@ checks accessibility.
   `<th scope="rowgroup">` and its count), required before nice to have, then the description's order, fixed when the
   result arrives (WCAG 3.2.2). Requirements a CV cannot show (`checkable: false`) are not rows: the summary leaves
   them for the interview. A match is judged against what the requirement asks, never a fixed scale; for a
-  requirement with `minYears`, the server caps it at Partial unless a cited skill's `skillTenure` (rounded down)
-  reaches it. Only "Analyse the match" calls the model: it is `aria-disabled` with its reason while the field is
+  requirement with `minMonths`, the server caps it at Partial unless a cited skill's `skillTenure` reaches it (or,
+  when no skill is cited, the `career` record's); an "or" list ("React, Angular or Vue.js") is met by any one of
+  them. Under the field, always visible and tied by `aria-describedby`, one guide sentence: "Paste one job
+  description: its requirements and responsibilities. Leave out the company presentation, the benefits and the
+  page's menus." (no prefilled example, no placeholder alone; ADR 0018's 2026-12-06 amendment). Only "Analyse the
+  match" calls the model: it is `aria-disabled` with its reason while the field is
   empty, under 200 characters, over 10 000 or unchanged since the last analysis; a character count; "Cancel" while it
   runs; the last result kept in memory, never `localStorage`. No score chosen by the model, no interview questions,
   no chart of the counts, no separate gaps list, no summary from the model. Until it works, job match's entry points
@@ -558,10 +562,12 @@ code review checks security.
   return public CV data; no secrets or private data in prompts; `max_tokens` and conversation length capped; model
   output rendered as text/sanitized markdown (never `dangerouslySetInnerHTML`); job-match output validated with zod;
   **job match is a chain of two calls** ([ADR 0018](docs/adr/0018-job-match-as-a-two-step-chain.md)): _extract_
-  reads the job description and returns only requirements (≤ 15, each ≤ 160 characters, `kind` from a fixed list,
-  `importance` `required` or `nice-to-have` by the ADR's table, `minYears` only when the description writes a number,
-  `checkable: false` for what a CV cannot show), _match_ gets only the checkable requirements and the CV's evidence
-  list with ids built by code (never the description, never products) and returns no summary; the server rejects a
+  reads the job description and returns only requirements, plus what only its responsibilities name (≤ 30, each
+  ≤ 160 characters, more is a generic error, never a cut list; `kind` from a fixed list, `importance` `required` or
+  `nice-to-have` by the ADR's table, Romanian markers included, `minMonths` only when the description writes a
+  number, `checkable: false` for what a CV cannot show), _match_ gets only the checkable requirements and the CV's
+  evidence list with ids built by code (`skill:`, `highlight:`, `case-study:`, `career`, `language:<code>`,
+  `education:<slug>`; never the description, never products) and returns no summary; the server rejects a
   result with a requirement answered twice or not at all, an unknown evidence id, or Strong/Partial without evidence
   (a generic error, never a corrected guess), and builds every link and ownership label from the data. Route order:
   flag (`404`), same-site `Origin` and JSON `Content-Type`, rate limits `job-match-minute` (2 per minute),
