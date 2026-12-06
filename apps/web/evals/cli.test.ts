@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { modelOption, optionValue, planText, repeatsOption, selectById } from "./cli";
+import {
+  errorLine,
+  errorMessage,
+  modelOption,
+  optionValue,
+  planText,
+  progressLabel,
+  repeatsOption,
+  selectById,
+} from "./cli";
 
 describe("optionValue", () => {
   it("reads the value after the option, and nothing when the option is absent", () => {
@@ -78,5 +87,36 @@ describe("planText", () => {
     expect(() => planText({ ...plan, ids: [], unit: "calls", dryRun: false })).toThrow(
       "No case matches",
     );
+  });
+});
+
+describe("progressLabel", () => {
+  it("shows the calls made out of the calls planned", () => {
+    expect(progressLabel({ done: 7, planned: 120 })).toBe("(7/120)  ");
+  });
+
+  it("keeps the same width from the first call to the last of a long run", () => {
+    expect(progressLabel({ done: 1, planned: 2 })).toHaveLength(9);
+    expect(progressLabel({ done: 999, planned: 999 })).toHaveLength(9);
+  });
+});
+
+describe("errorMessage", () => {
+  it("reads an Error's message, or the value thrown", () => {
+    expect(errorMessage(new Error("timed out"))).toBe("timed out");
+    expect(errorMessage("rate limited")).toBe("rate limited");
+  });
+});
+
+describe("errorLine", () => {
+  it("names the failed request with the progress, the case and the run", () => {
+    expect(
+      errorLine({
+        progress: { done: 7, planned: 120 },
+        id: "or-list",
+        run: 2,
+        message: "timed out",
+      }),
+    ).toBe("ERROR (7/120)   or-list #2 timed out\n");
   });
 });

@@ -125,9 +125,19 @@ describe("verdictLine", () => {
       caseOf("sections-en"),
       record("sections-en", {}, undefined, "refusal"),
     );
-    expect(verdictLine(verdict, 2.5)).toBe(
-      "FAIL sections-en                #1 major      2.5s  2000 out $0.0011  failed:refusal\n",
+    expect(verdictLine(verdict, 2.5, { done: 7, planned: 120 })).toBe(
+      "FAIL (7/120)   sections-en                #1 major      2.5s  2000 out $0.0011  failed:refusal\n",
     );
+  });
+
+  it("keeps the columns aligned whatever the progress", () => {
+    const verdict = judgeCall(
+      caseOf("sections-en"),
+      record("sections-en", extractReferences["sections-en"]),
+    );
+    const short = verdictLine(verdict, 2.5, { done: 1, planned: 2 });
+    const long = verdictLine(verdict, 2.5, { done: 120, planned: 120 });
+    expect(short.indexOf("sections-en")).toBe(long.indexOf("sections-en"));
   });
 });
 

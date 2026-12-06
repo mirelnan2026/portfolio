@@ -70,3 +70,35 @@ export function planText(plan: {
   const head = `${String(plan.ids.length)} cases x ${String(plan.repeats)} repeats = ${String(calls)} ${plan.unit} on ${plan.model}, stopping at $${plan.capUsd.toFixed(2)}\n`;
   return plan.dryRun ? `${head}${plan.ids.join(", ")}\ndry run: no call made\n` : head;
 }
+
+/** How far a run has got: calls made so far, out of the calls it plans, the failed ones included. */
+export interface Progress {
+  done: number;
+  planned: number;
+}
+
+/**
+ * The progress as both runners print it, "(7/120)", padded so the columns after it stay aligned up to "(999/999)":
+ * a long run can be followed while it runs.
+ */
+export function progressLabel({ done, planned }: Progress): string {
+  return `(${String(done)}/${String(planned)})`.padEnd(9);
+}
+
+/** The text of anything thrown: an Error's message, or the value itself. */
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * The line for a request that failed (network, rate limit, timeout), with the progress, so it lines up with the
+ * verdicts and the run goes on to the next case.
+ */
+export function errorLine(fields: {
+  progress: Progress;
+  id: string;
+  run: number;
+  message: string;
+}): string {
+  return `ERROR ${progressLabel(fields.progress)} ${fields.id} #${String(fields.run)} ${fields.message}\n`;
+}

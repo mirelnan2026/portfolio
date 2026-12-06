@@ -9,7 +9,7 @@ import {
 import type { Repositories } from "@mirelnan/domain";
 import { BudgetGuard, costOf, type EvalModel } from "../budget";
 import { parseChatRunArgs } from "./args";
-import { planText, selectById } from "../cli";
+import { errorLine, errorMessage, planText, selectById } from "../cli";
 import { evalCases } from "./cases";
 import { type EvalCase, factHolds, grade, type ToolCall } from "./graders";
 import { reportLine } from "./report";
@@ -217,8 +217,10 @@ async function main(): Promise<void> {
           );
         } catch (error) {
           // One failed request (network, rate limit) must not lose the results of the other cases.
-          const message = error instanceof Error ? error.message : String(error);
-          process.stdout.write(`ERROR ${model} ${evalCase.id} #${String(run)} ${message}\n`);
+          const message = errorMessage(error);
+          process.stdout.write(
+            errorLine({ progress: { done: total, planned }, id: evalCase.id, run, message }),
+          );
           await appendFile(
             resultsFile,
             `${JSON.stringify({ model, id: evalCase.id, run, error: message })}\n`,
@@ -237,6 +239,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  process.stderr.write(`${errorMessage(error)}\n`);
   process.exitCode = 1;
 });

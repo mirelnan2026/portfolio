@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { readExtract } from "../../src/features/job-match/extract";
 import { costOf, type EvalModel } from "../budget";
+import { type Progress, progressLabel } from "../cli";
 import { type CasePriority, type ExtractCase, gradeExtract } from "./graders";
 
 /**
@@ -69,8 +70,11 @@ export function judgeCall(evalCase: ExtractCase, record: CallRecord): Verdict {
   };
 }
 
-/** One line per call: verdict, case, run, tokens, cost and the reasons, so a run can be read and grepped. */
-export function verdictLine(verdict: Verdict, seconds: number): string {
+/**
+ * One line per call: verdict, progress, case, run, tokens, cost and the reasons, so a run can be followed while it
+ * runs, and read and grepped after.
+ */
+export function verdictLine(verdict: Verdict, seconds: number, progress: Progress): string {
   const label = { pass: "PASS", fail: "FAIL", measured: "MEAS" }[verdict.status];
   const reasons =
     verdict.status === "measured"
@@ -78,7 +82,7 @@ export function verdictLine(verdict: Verdict, seconds: number): string {
       : verdict.failures.length === 0
         ? ""
         : `  ${verdict.failures.join("; ")}`;
-  return `${label} ${verdict.id.padEnd(26)} #${String(verdict.run)} ${verdict.priority.padEnd(8)} ${seconds.toFixed(1).padStart(5)}s ${String(verdict.outputTokens).padStart(5)} out $${verdict.costUsd.toFixed(4)}${reasons}\n`;
+  return `${label} ${progressLabel(progress)} ${verdict.id.padEnd(26)} #${String(verdict.run)} ${verdict.priority.padEnd(8)} ${seconds.toFixed(1).padStart(5)}s ${String(verdict.outputTokens).padStart(5)} out $${verdict.costUsd.toFixed(4)}${reasons}\n`;
 }
 
 function share(verdicts: readonly Verdict[]): string {

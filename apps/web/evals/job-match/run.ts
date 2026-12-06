@@ -4,7 +4,7 @@ import { extractRequest } from "../../src/features/job-match/extract";
 import { BudgetGuard, costOf } from "../budget";
 import { parseRunArgs } from "./args";
 import { extractCases } from "./extract-cases";
-import { planText, selectById } from "../cli";
+import { errorLine, errorMessage, planText, progressLabel, selectById } from "../cli";
 import { type ExtractCase, selectByPriority } from "./graders";
 import { type CallRecord, judgeCall, summary, type Verdict, verdictLine } from "./verdict";
 
@@ -23,23 +23,26 @@ function caseById(id: string): ExtractCase | undefined {
 async function regrade(file: string): Promise<void> {
   const lines = (await readFile(file, "utf8")).split("\n").filter((line) => line.trim() !== "");
   const verdicts: Verdict[] = [];
-  for (const line of lines) {
+  for (const [index, line] of lines.entries()) {
+    const progress = { done: index + 1, planned: lines.length };
     const record = JSON.parse(line) as Partial<CallRecord> & { error?: string };
     if (record.error !== undefined) {
       process.stdout.write(
-        `ERROR ${record.id ?? "?"} #${String(record.run ?? 0)} ${record.error}\n`,
+        errorLine({ progress, id: record.id ?? "?", run: record.run ?? 0, message: record.error }),
       );
       continue;
     }
     if (record.message === undefined || record.id === undefined) continue;
     const evalCase = caseById(record.id);
     if (evalCase === undefined) {
-      process.stdout.write(`SKIP ${record.id}: no such case any more\n`);
+      process.stdout.write(
+        `SKIP  ${progressLabel(progress)} ${record.id}: no such case any more\n`,
+      );
       continue;
     }
     const verdict = judgeCall(evalCase, record as CallRecord);
     verdicts.push(verdict);
-    process.stdout.write(verdictLine(verdict, record.seconds ?? 0));
+    process.stdout.write(verdictLine(verdict, record.seconds ?? 0, progress));
   }
   process.stdout.write(`\nregraded ${file}\n${summary(verdicts)}`);
 }
@@ -70,6 +73,8 @@ async function main(): Promise<void> {
   await mkdir(resultsDir, { recursive: true });
   const resultsFile = new URL(`extract-${args.model}-${stamp}.jsonl`, resultsDir);
   const verdicts: Verdict[] = [];
+  const planned = cases.length * args.repeats;
+  let done = 0;
 
   try {
     for (const evalCase of cases) {
@@ -78,6 +83,9 @@ async function main(): Promise<void> {
           process.stdout.write(`budget reached at $${budget.total.toFixed(4)}, stopping\n`);
           return;
         }
+        // Counted before the call, so a failed request moves the progress on too.
+        done += 1;
+        const progress = { done, planned };
         try {
           const startedAt = Date.now();
           const message = await client.messages.create(
@@ -96,11 +104,12 @@ async function main(): Promise<void> {
           await appendFile(resultsFile, `${JSON.stringify(record)}\n`);
           const verdict = judgeCall(evalCase, record);
           verdicts.push(verdict);
-          process.stdout.write(verdictLine(verdict, record.seconds));
+          process.stdout.write(verdictLine(verdict, record.seconds, progress));
         } catch (error) {
           // One failed request (network, rate limit, timeout) must not lose the other cases' results.
-          const message = error instanceof Error ? error.message : String(error);
-          process.stdout.write(`ERROR ${evalCase.id} #${String(run)} ${message}\n`);
+          const message = errorMessage(error);
+          process.stdout.write(errorLine({ progress, id: evalCase.id, run, message }));
+
           await appendFile(
             resultsFile,
             `${JSON.stringify({ model: args.model, id: evalCase.id, run, error: message })}\n`,
@@ -116,6 +125,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  process.stderr.write(`${errorMessage(error)}\n`);
   process.exitCode = 1;
 });
