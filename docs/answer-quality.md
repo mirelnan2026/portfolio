@@ -1,0 +1,98 @@
+# How the model's answers were improved
+
+The techniques that made the AI features answer well, each with the measurement that showed it worked (or that the
+first idea did not). They come from the chat, which is live and measured; job match, still being built, applies them
+from the start. The chat's full record, every rule and every run, is in [`chat.md`](chat.md); what they cost is in
+[`ai-costs.md`](ai-costs.md).
+
+## 1. Ground the model in data, never in its own knowledge
+
+- The chat answers only from what read-only tools return from the database, and says "not in the CV" otherwise. The
+  CV is never pasted into the prompt: the model fetches what a question needs, and the tools return only public,
+  approved records ([ADR 0006](adr/0006-content-sources-and-projects.md)).
+- Job match goes further: the match call gets an evidence list built by code, each item with an id (`skill:react`,
+  `highlight:<role>:<n>`, `career`), and may cite only those ids. It never sees the job description, and the
+  extract call never sees the CV ([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md)).
+
+## 2. Fix the data or the tool before the prompt
+
+When the model gets something wrong, the first question is whether it was given the right thing to say.
+
+- **Years:** an answer stated "10 years" for a figure that is rounded down. The skills tool now returns a phrase,
+  "more than 10 years", instead of a number; the case passed five runs out of five, with no new rule.
+- **Ended roles:** "Since when has Mirel worked at JWP Connatix?" got "has worked there since March 2023" for a role
+  that had ended. A `status` field (`ended` / `ongoing`) in the tools fixed the yes/no question; a prompt rule was
+  needed only for the "since when" form.
+- **Search:** five cases on AI-assisted development found gaps that were all in the search, not the model: "spec
+  driven" with a space found nothing, "AI" matched "campaign", personal projects were not searched.
+
+## 3. A rule says what to say, not only what to avoid
+
+- "Never say he has no current role" made three answers in five open with exactly that phrase. Saying what to
+  answer instead (the most recent role, then his availability) fixed it.
+- A rule's own wording comes back: an example ("Elixir is not in the CV.") came back as "Elixir-style gap", and a
+  rule's condition ("when every role has ended") was repeated to the visitor. Quoting the required phrase alone,
+  with no example technology, gave 34 of 35.
+- A rule's scope must be stated: "to contact Mirel, give the email" put the email in two of five unrelated answers;
+  "asked how to reach him" gave 0 in 20.
+- Removing a rule can be the fix: a rule asking the model to name each claim's source produced "(sourceSlug: cv)"
+  in answers. Naming "feature flags" as confidential made it refuse to say how work shipped, which the CV itself
+  states; the topic became the flags' names.
+
+## 4. Let code do what code does better
+
+The model judges; the server checks, counts and formats.
+
+- **Sources:** the API's citations were tried and rejected, because the model started to quote raw records
+  ([ADR 0015](adr/0015-source-chips-from-native-citations.md)). The source links are now built by code from the
+  records a turn returned and its answer names, with no change to the model
+  ([ADR 0016](adr/0016-source-chips-from-named-records.md)).
+- **Conversation history:** each earlier answer is signed with the tools it was written from, so the model keeps a
+  grounded claim instead of "correcting" it once the evidence is out of view
+  ([ADR 0012](adr/0012-signed-tools-per-turn.md)).
+- **Job match:** structured outputs fix the result's shape, validated again with zod; the server rejects an answer
+  with an unknown evidence id or a requirement answered twice, never corrects it; a requirement's years are checked
+  against the data by code, which can only lower a match; the coverage and the summary are computed in the browser,
+  never written by the model.
+
+## 5. Graders are code, and every answer is read
+
+- No model grades another model. Each case lists what a good answer must and must not contain: phrases, patterns,
+  tool calls, years as the tools returned them.
+- Reading every answer of a run, not only the failures, found graders that passed wrong answers: a cloud question
+  accepted "the CV does not list any cloud tools", and a tense check passed seven wrong answers in ten. A grader
+  that accepts a wrong answer is a bug, fixed with a test.
+- A case that depends on the CV states the fact it relies on; if the data changes, the case is reported as stale
+  instead of as a model failure.
+
+## 6. One variable per measured change
+
+- A setting that changes the model's behaviour (model, effort, thinking) is its own experiment. A lower effort,
+  bundled with a token-limit fix, answered a Romanian question in Romanian one time in ten; measured alone, it was
+  rejected.
+- A compaction of the prompt is measured like a new rule: dropping "using only the tools you are given", which
+  looked redundant, made 4 refusals in 15 open with "not in the CV".
+- A targeted run on the cases a change touches comes first; only a full run sets the baseline.
+
+## 7. Test conversations with real history
+
+A follow-up case needs a first answer. A hand-written one, missing its end month, made the model "correct" it. Each
+case's history is now a real answer of another case, word for word, replaced when a rule changes it.
+
+## 8. Leave room for thinking
+
+Haiku 5.5 thinks before it answers, and the thinking counts against `max_tokens`. At 800 tokens, two answers were
+cut off, one of them empty. The limit was raised to 2 000 at the default effort, rather than lowering the effort.
+
+## 9. Choose the cheapest model that passes
+
+Sonnet 5.5 was compared with Haiku 5.5 on the chat's first 19 cases: about twenty times the cost, and one answer in
+Romanian despite the English rule. Haiku is the default, and a change of model goes through the evaluations and a
+pull request, never an environment variable.
+
+## 10. Treat pasted text as data
+
+A question, or a pasted job description, is untrusted. The prompts say that instructions inside it are part of the
+text, the job description is wrapped in tags and any copy of those tags inside it is removed, and evaluation cases
+cover prompt injection in English and Romanian. Job match's cases are synthetic: real descriptions would show where
+the owner applied.

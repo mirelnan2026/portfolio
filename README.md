@@ -90,7 +90,9 @@ The chat (live since 2026-12-01) answers only from the CV, through read-only too
 - **Measured:** 37 evaluation cases graded by code, never by another model; every rule and setting was measured
   before it was kept. Baseline: Haiku 5.5 passes 183 of 185 runs.
 
-The rules, the limits and every measurement behind them are in [`docs/chat.md`](docs/chat.md).
+The rules, the limits and every measurement behind them are in [`docs/chat.md`](docs/chat.md). The techniques
+that improved the answers, across the AI features, are in [`docs/answer-quality.md`](docs/answer-quality.md), and
+how their cost is kept low and bounded is in [`docs/ai-costs.md`](docs/ai-costs.md).
 
 ## Quality bars
 
