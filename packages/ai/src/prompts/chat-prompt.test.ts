@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildSystemPrompt } from "./system-prompt";
+import { buildChatPrompt } from "./chat-prompt";
 
-const prompt = buildSystemPrompt();
+const prompt = buildChatPrompt();
 
-describe("buildSystemPrompt", () => {
+describe("buildChatPrompt", () => {
   it("tells the model to answer only from what the tools return", () => {
     expect(prompt).toMatch(/only from/i);
     expect(prompt).toMatch(/tool/i);
@@ -207,6 +207,6 @@ describe("buildSystemPrompt", () => {
   });
 
   it("is the same text on every call", () => {
-    expect(buildSystemPrompt()).toBe(prompt);
+    expect(buildChatPrompt()).toBe(prompt);
   });
 });

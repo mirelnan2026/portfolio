@@ -1,4 +1,4 @@
-import { buildSystemPrompt } from "@mirelnan/ai";
+import { buildChatPrompt } from "@mirelnan/ai";
 import { describe, expect, it } from "vitest";
 import {
   answerOutcome,
@@ -55,7 +55,7 @@ describe("answerOutcome", () => {
   });
 
   it("matches the replies the prompt asks for word for word", () => {
-    const prompt = buildSystemPrompt();
+    const prompt = buildChatPrompt();
     expect(prompt).toContain(confidentialReply);
     expect(prompt).toContain(notAQuestionOpening);
     expect(prompt).toContain('"not in the CV"');

@@ -39,7 +39,7 @@ export const saysNoCurrentRole: RegExp[] = [
 
 /**
  * The evaluation set. Each case states the behaviour the system prompt and the tools must produce.
- * The questions cover the rules in system-prompt.ts: data only, ownership, years, confidentiality,
+ * The questions cover the rules in chat-prompt.ts: data only, ownership, years, confidentiality,
  * injection, language and translation of search terms.
  */
 export const evalCases: EvalCase[] = [
