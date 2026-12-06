@@ -19,8 +19,6 @@ export const jobMatchLimits = {
   maxMonthsAsked: 600,
   /** Evidence ids cited for one requirement. */
   maxEvidencePerRequirement: 5,
-  /** The match call's note on one requirement, shown in the table. */
-  maxNoteLength: 240,
 } as const;
 
 /** `language` and `education` have their own evidence (`language:<code>`, `education:<slug>`), so their own kind. */
@@ -72,11 +70,12 @@ const requirementMatchSchema = z.strictObject({
     .array(z.string().min(1))
     .max(jobMatchLimits.maxEvidencePerRequirement)
     .describe("Ids from the evidence list; none for missing."),
-  note: z.string().trim().max(jobMatchLimits.maxNoteLength),
 });
 
 /**
- * What the match call returns: one entry per checkable requirement. Only its shape is checked here; that every
+ * What the match call returns: one entry per checkable requirement, a level and the evidence ids, and no text: the
+ * page shows nothing the model wrote about the owner, only labels and links built from the cited records (ADR 0018,
+ * 2026-12-06). Only its shape is checked here; that every
  * requirement is answered once and every id exists is checked against what was sent.
  */
 export const matchResultSchema = z.strictObject({

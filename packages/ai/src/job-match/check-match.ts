@@ -19,7 +19,6 @@ export interface CheckedMatch {
   requirementId: string;
   match: MatchLevel;
   evidenceIds: string[];
-  note: string;
   years: YearsCheck | null;
 }
 
@@ -110,7 +109,6 @@ export function checkMatch(
       requirementId: answer.requirementId,
       match,
       evidenceIds,
-      note: answer.note,
       years,
     });
   }

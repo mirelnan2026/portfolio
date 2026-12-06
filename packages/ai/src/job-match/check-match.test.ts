@@ -16,7 +16,6 @@ const answer = (overrides: Partial<RequirementMatch> = {}): RequirementMatch => 
   requirementId: "r1",
   match: "strong",
   evidenceIds: ["skill:react"],
-  note: "Used in several roles.",
   ...overrides,
 });
 
@@ -54,7 +53,7 @@ describe("withRequirementIds", () => {
 describe("checkMatch", () => {
   it("accepts one answer per requirement and returns them in the order sent", () => {
     const result = check([
-      answer({ requirementId: "r2", match: "missing", evidenceIds: [], note: "" }),
+      answer({ requirementId: "r2", match: "missing", evidenceIds: [] }),
       answer(),
     ]);
     expect(result).toEqual({
@@ -64,10 +63,9 @@ describe("checkMatch", () => {
           requirementId: "r1",
           match: "strong",
           evidenceIds: ["skill:react"],
-          note: "Used in several roles.",
           years: null,
         },
-        { requirementId: "r2", match: "missing", evidenceIds: [], note: "", years: null },
+        { requirementId: "r2", match: "missing", evidenceIds: [], years: null },
       ],
     });
   });
@@ -188,7 +186,7 @@ describe("checkMatch, the years check", () => {
   });
 
   it("keeps Missing as it is, with nothing shown", () => {
-    expect(yearsOf(12, { match: "missing", evidenceIds: [], note: "" })).toEqual({
+    expect(yearsOf(12, { match: "missing", evidenceIds: [] })).toEqual({
       match: "missing",
       years: { asked: 12, shown: null },
     });

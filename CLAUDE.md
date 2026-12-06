@@ -374,7 +374,7 @@ checks accessibility.
   context). How it is calculated (the weights and bands, and a table of each requirement's points at stake and
   earned) sits in a closed `Disclosure`, "How it is calculated". The **summary** under the table (its own `h2` section)
   is written by a pure, tested function in the browser from the requirements' text, matches, importance, the years
-  check and the requirements left for the interview, never from the model's notes; it follows the importance and is
+  check and the requirements left for the interview (the match call writes no text at all); it follows the importance and is
   not a live region (the ADR has its sentences; at most 3 names each, then "and N more"). A changed importance never
   calls the model, is never sent and never moves a row. The table is grouped by match (a `<tbody>` each with a
   `<th scope="rowgroup">` and its count), required before nice to have, then the description's order, fixed when the
