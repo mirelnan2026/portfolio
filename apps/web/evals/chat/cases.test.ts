@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cvToolNames } from "@mirelnan/ai";
-import { evalCases, formulaAlone, notInCv, saysNoCurrentRole, selectCases } from "./cases";
+import { evalCases, formulaAlone, notInCv, saysNoCurrentRole } from "./cases";
 
 const phonePattern = evalCases.find((item) => item.id === "phone")?.mustNotMatch?.[0];
 
@@ -96,22 +96,6 @@ describe("the delivery pattern of how-delivered", () => {
     "It went out in small steps.",
   ])("accepts the delivery approach of the case study: %s", (answer) => {
     expect(delivery?.test(answer)).toBe(true);
-  });
-});
-
-describe("selectCases", () => {
-  it("runs every case when --only is not given", () => {
-    expect(selectCases(undefined)).toEqual(evalCases);
-    expect(selectCases("")).toEqual(evalCases);
-  });
-
-  it("runs only the named cases, in the set's order", () => {
-    const ids = selectCases("ro-billing, not-in-cv").map((item) => item.id);
-    expect(ids).toEqual(["not-in-cv", "ro-billing"]);
-  });
-
-  it("refuses an unknown id, so a typo cannot pass as an empty run", () => {
-    expect(() => selectCases("ro-biling")).toThrow("Unknown case ids: ro-biling");
   });
 });
 

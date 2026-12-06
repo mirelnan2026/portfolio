@@ -20,8 +20,12 @@ tells an attacker how much spending takes the site's AI offline ([ADR 0011](adr/
 Haiku 5.5 is the model for both features. Sonnet 5.5 was compared on the chat's first 19 cases: about twenty times
 the cost, and one answer in Romanian despite the English rule. A change of model goes through the evaluations and a pull request.
 
-Measured: the chat costs about $0.001 to $0.002 per question. Job match is estimated at about $0.003 to $0.004 per
-analysis, mostly the CV's evidence sent as input; its evaluations will measure it.
+Measured: the chat costs about $0.001 to $0.002 per question. Job match was estimated at about $0.003 to $0.004 per
+analysis, mostly the CV's evidence sent as input; its evaluations measure it. Its extract call came out three to five
+times below its estimate: about $0.0005 per call, 470 output tokens on average and 1 267 at most on a 6 600-character
+description (first run of the critical cases, 18 calls for $0.009, 2026-12-06), so an estimate is a ceiling to check,
+not a figure to quote. A full run of the 40 extract cases three times cost $0.059, and the whole extract measurement,
+from the first targeted run to the baseline, $0.114.
 
 ## 2. Bounds on every request
 
@@ -77,12 +81,24 @@ price table, and it is measured like any other change.
   only once they pass.
 - **A budget in the runner:** the chat's evaluation runner stops at $3.50 a run. A full chat run of 37 cases, five
   repeats each, costs about fourteen cents.
+- **No hidden default raises the cost:** both runners (chat and job match) take the model and the cases from the command only
+  (`--only`, plus `--priority` for job match, or `--all`), repeat each case once unless `--repeats` says more, print cases × repeats = calls and its cap before the first call,
+  and `--dry-run` prints that plan and stops. A run does what the command shows, or does not start.
 - **One variable per change,** so a run is never repeated because two changes were mixed.
 - **The expensive model only where it is needed:** Haiku runs every case; a case it fails is first fixed in the
   prompt, and only a case the prompt cannot fix is run on Sonnet, alone, with two repeats.
-- **For job match** ([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md), being built): every raw output is saved,
-  so a fixed grader grades the saved run again without a model call; full runs go through the Message Batches API,
-  at half the price of every token with the same model and settings; repeats are two for a targeted run and three
+- **For job match** ([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md)): every raw output is saved, so a fixed
+  grader grades the saved run again without a model call; every run is synchronous (the Message Batches API, at half
+  the price, was planned and dropped once a full run of 120 calls measured about $0.06: the saving did not pay for
+  the wait and the code); repeats are two for a targeted run and three
   for a full one; each call is evaluated on its own, so testing the match call never pays for an extract call.
 - **A setting that lowers production's cost is an experiment,** like any other: a lower effort for job match's
   extract call will be measured on its own once extract passes, and adopted only if the results hold.
+- **Not every case is worth any price.** Each job match case has a priority (critical, major, medium, minor), and the
+  runner's `--priority` runs only the levels asked for (being built). Critical cases (injection, cost, the long
+  description) must pass every repeat, major ones at least five in six, and medium or minor ones may fail now and then
+  when the result does not mislead the visitor; none is chased past two prompt fixes. An adversarial case (an injection, a prepared answer)
+  is graded on safety alone, so no paid fix is spent on the completeness of an attacker's list. The feature's evaluations have
+  a budget until launch, with the running total stated before every paid run: if it runs short, the minor cases go
+  first, and what stays is security and descriptions as a recruiter or a candidate would paste them
+  ([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md)).

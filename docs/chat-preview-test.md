@@ -84,7 +84,7 @@ None of these has a chip, except where the answer names a record the tools retur
 
 ## After the pass
 
-- A wrong fact, a missing "not in the CV" or a confidentiality slip becomes an evaluation case (`apps/web/evals/cases.ts`,
+- A wrong fact, a missing "not in the CV" or a confidentiality slip becomes an evaluation case (`apps/web/evals/chat/cases.ts`,
   with its `dataFact`), measured with `--only` before any prompt change.
 - A chip that is missing, extra or wrong becomes a test for `answerSources` (`packages/ai/src/chat/answer-sources.test.ts`)
   with the real answer text.

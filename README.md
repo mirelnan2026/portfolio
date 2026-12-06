@@ -42,6 +42,10 @@ for every claim, and accessibility, security and SEO rules enforced by tooling a
   written by the model; its own rate limits, including one for all visitors together, keep it from taking the chat
   down with it
   ([ADR 0018](docs/adr/0018-job-match-as-a-two-step-chain.md)).
+- **One shape for every AI feature.** The model sits behind a port in the feature's own terms (tests use a fake),
+  the handler is a pipeline of named results that stops at the first failure, and a panel that waits for a request
+  is driven by a tested reducer, so impossible states cannot be written
+  ([ADR 0019](docs/adr/0019-application-patterns-for-the-ai-features.md)).
 - **Unreleased features ship nothing.** A feature that is not launched is behind a build-time flag
   (`CHAT_ENABLED`), inlined at compile time, so a production build without it contains none of the feature's HTML or
   JavaScript; previews and CI build it and test it end to end

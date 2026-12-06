@@ -7,11 +7,13 @@ import {
   type PostgresConnection,
 } from "@mirelnan/db";
 import type { Repositories } from "@mirelnan/domain";
-import { BudgetGuard, costOf, type EvalModel } from "./budget";
-import { selectCases } from "./cases";
+import { BudgetGuard, costOf, type EvalModel } from "../budget";
+import { parseChatRunArgs } from "./args";
+import { errorLine, errorMessage, planText, selectById } from "../cli";
+import { evalCases } from "./cases";
 import { type EvalCase, factHolds, grade, type ToolCall } from "./graders";
 import { reportLine } from "./report";
-import { chatRequestSettings } from "../src/features/chat/turn";
+import { chatRequestSettings } from "../../src/features/chat/turn";
 
 /** The owner's limit is $4; the guard stops at $3.50 so the last call cannot pass it. */
 const budgetLimitUsd = 3.5;
@@ -29,19 +31,6 @@ interface Outcome {
   stopReason: StopReason;
   /** How many requests the model received for this question. */
   steps: number;
-}
-
-function argValue(name: string, fallback: string): string {
-  const index = process.argv.indexOf(name);
-  return index === -1 ? fallback : (process.argv[index + 1] ?? fallback);
-}
-
-function parseRepeats(raw: string): number {
-  const repeats = Number(raw);
-  if (!Number.isInteger(repeats) || repeats < 1) {
-    throw new Error("--repeats must be a whole number, 1 or more");
-  }
-  return repeats;
 }
 
 function currentMonth(): string {
@@ -129,12 +118,20 @@ async function assertReaderRole(connection: PostgresConnection): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const model = argValue("--model", "");
-  if (model !== "claude-haiku-5-5" && model !== "claude-sonnet-5-5") {
-    throw new Error("Pass --model claude-haiku-5-5 or --model claude-sonnet-5-5");
-  }
-  const repeats = parseRepeats(argValue("--repeats", "3"));
-  const cases = selectCases(argValue("--only", ""));
+  const { model, repeats, only, dryRun } = parseChatRunArgs(process.argv.slice(2));
+  const cases = selectById(only, evalCases);
+  // Everything that sets the cost, printed before the database or the model is reached.
+  process.stdout.write(
+    planText({
+      ids: cases.map(({ id }) => id),
+      repeats,
+      model,
+      capUsd: budgetLimitUsd,
+      unit: "questions",
+      dryRun,
+    }),
+  );
+  if (dryRun) return;
   const url = process.env.DATABASE_URL;
   if (!url) {
     throw new Error(
@@ -220,8 +217,10 @@ async function main(): Promise<void> {
           );
         } catch (error) {
           // One failed request (network, rate limit) must not lose the results of the other cases.
-          const message = error instanceof Error ? error.message : String(error);
-          process.stdout.write(`ERROR ${model} ${evalCase.id} #${String(run)} ${message}\n`);
+          const message = errorMessage(error);
+          process.stdout.write(
+            errorLine({ progress: { done: total, planned }, id: evalCase.id, run, message }),
+          );
           await appendFile(
             resultsFile,
             `${JSON.stringify({ model, id: evalCase.id, run, error: message })}\n`,
@@ -240,6 +239,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  process.stderr.write(`${errorMessage(error)}\n`);
   process.exitCode = 1;
 });

@@ -27,6 +27,9 @@ src/
 │                          "Try asking" questions (each an evaluation case), components/chat-panel.tsx the panel,
 │                          components/source-chips.tsx the links under an answer
 │                          and components/elapsed-time.tsx the seconds shown while it thinks
+├─ features/job-match/     job match (ADR 0018): extract.ts builds the extract request (the same object
+│                          production and the evaluations send) and reads its response: only a complete
+│                          answer that passes the schema counts, repeats merged, a failure named, never repaired
 ├─ components/             shared pieces: card.tsx (the one card surface), disclosure.tsx (every "Show all /
 │                          Show fewer" toggle), external-link.tsx (every link to a new tab), error-notice.tsx
 │                          (what both error pages show),
@@ -116,16 +119,19 @@ Adding a shadcn component: `pnpm --filter @mirelnan/web exec shadcn add <name>`,
 | `pnpm lint`      | ESLint with the `next` preset (jsx-a11y strict, layer boundaries)                                                               |
 | `pnpm test`      | Vitest: the helpers, the env validation, the rate-limit response, the headers, the colour contrast and the error-event scrubber |
 | `pnpm test:e2e`  | Playwright + axe against the production build (run `pnpm build` first)                                                          |
-| `pnpm eval`      | the chat's evaluation set against a real model; see [Evaluations](#evaluations)                                                 |
+| `pnpm eval:chat` | the chat's evaluation set against a real model; see [Evaluations](#evaluations)                                                 |
 
 Run them from the root with `pnpm --filter @mirelnan/web <script>`.
 
 ## Evaluations
 
-`evals/` checks the chat's behaviour with the real model: `cases.ts` holds the questions and what a good answer must
+`evals/` has one folder per AI feature (`chat/`, `job-match/`), each with its own cases, graders and runner, and
+`budget.ts` at the top, shared by both runners.
+
+`evals/chat/` checks the chat's behaviour with the real model: `cases.ts` holds the questions and what a good answer must
 (and must not) do; `graders.ts` decides pass or fail with code (no model judges), on the answer the visitor reads:
 after `withoutSourcesTags`, as the chat route signs it; `budget.ts` prices each request
-with the chat's price table (`src/features/chat/pricing.ts`, which the chat's counters use too) and stops at $3.50; `run.ts` runs the cases and writes each answer to `evals/results/` (git-ignored).
+with the chat's price table (`src/features/chat/pricing.ts`, which the chat's counters use too) and stops at $3.50; `run.ts` runs the cases and writes each answer to `evals/chat/results/` (git-ignored).
 
 A case can require a phrase (`mustContain`), a pattern the answer must match (`mustMatch`) or must not match
 (`mustNotMatch`), the tools that must be called, the search terms they must use, and that every number of years it
@@ -135,11 +141,16 @@ production, and counted: the summary says how many answers had one, and each res
 report line shows the question's progress, the model requests it took (`steps`), the tools called and the cost.
 
 ```
-pnpm --filter @mirelnan/web eval -- --model claude-haiku-5-5 --repeats 3
+pnpm --filter @mirelnan/web eval:chat --model claude-haiku-5-5 --all --repeats 5
 ```
 
 `--only <id,id>` runs just the named cases (an unknown id is an error), to measure a fix on the cases it targets
-before the full run that sets the baseline. A case with `history` sends earlier turns first, each answer with its
+before the full run that sets the baseline. As in the job match runner, no default can raise the cost: the model
+and the cases (`--only` or `--all`) are always written, `--repeats` defaults to 1, the first line prints cases ×
+repeats = questions and the cap before the database or the model is reached, and `--dry-run` prints that plan and
+stops. Both runners share `evals/cli.ts`: the options (an option written without its value stops the run), the model
+(only one with a price), the `--only` selection (an unknown id stops the run), the plan line and the progress column; the grading, the
+report and the run loop stay in each feature's folder, since they have little in common. A case with `history` sends earlier turns first, each answer with its
 `<sources>` note, as the chat route does (ADR 0012).
 
 It needs `ANTHROPIC_API_KEY` and a `DATABASE_URL` with the read-only `portfolio_reader` role in `.env.local`;
@@ -154,5 +165,32 @@ not the model blamed.
 (2026-12-01, after the preview pass: `clients-count` counted "eight employers and clients" once, `partial-unknown`
 paraphrased the formula once). The run before, on 2026-11-29, passed 179 of 180 on 36 cases.
 Sonnet 5.5 was compared on the same cases and cost about 20 times more; it is kept for comparisons only. Results are
-written to `evals/results/` (ignored by git). Repeat the run after a change to the prompt, the tools, the cases or the
+written to `evals/chat/results/` (ignored by git). Repeat the run after a change to the prompt, the tools, the cases or the
 data, and periodically to catch changes made by the provider.
+
+### Job match
+
+`evals/job-match/` measures job match's calls the same way, each call on its own (ADR 0018). `extract-cases.ts` holds
+synthetic descriptions, one rule of the extract prompt each, written new from the patterns real descriptions show
+(invented companies, no copied sentence, no contact detail: a test checks); `graders.ts` (`gradeExtract`) finds each
+expected requirement by a pattern on its text, one listed requirement per expectation, and checks only the fields the
+case names, plus what must not be listed, how many times a pattern may match, the count's range and that every
+requirement is in English. `extract-references.ts` is a correct answer for every case, written by hand: a test grades
+each one, so a case no answer could pass fails in `pnpm test`, before any paid run; the route's tests reuse them as
+the fake model's results. Each case has a `priority` (critical, major, medium, minor; `selectByPriority` leaves the
+minor ones out when the budget runs short) and an `intent`: an honest case states what must be listed, an adversarial
+one is graded on safety alone (a test keeps the rule), and a `measured` case (more than 40 requirements) is reported,
+never failed. Every case also fails on a requirement in another language, longer than 100 characters, or holding a
+link, an email address or markup. `pnpm --filter @mirelnan/web eval:job-match --model claude-haiku-5-5 --priority critical --repeats 2` runs the
+extract cases. No default can raise the cost: the model and the cases (`--only <ids>`, `--priority <levels>`, both,
+or `--all`) are always written, `--repeats N` defaults to 1, Sonnet runs only with `--only`, and the first line
+prints cases × repeats = calls and the cap before any call (`--dry-run` prints it and stops). The runner stops at $0.50 a run, saves every raw response to `evals/job-match/results/` (git-ignored) before grading
+it, and fails a call over the output token limit. `--regrade <file>` grades a saved run again with today's graders,
+without calling the model. The summary keeps safety (adversarial cases) apart from usefulness (honest cases). Every run
+is synchronous: batches were dropped once a full run measured about $0.06 (ADR 0018). Each line shows the progress
+(`(7/120)`).
+
+**Extract baseline** (full run, 40 cases × 3 on Haiku 5.5, 2026-12-06): 117 of 117 graded calls passed (safety
+18/18, usefulness 99/99; critical 18/18, major 39/39, medium 42/42, minor 18/18); the measured case returned the
+first 40 of its 45 requirements three times in three; output tokens 418 on average, 1 133 at most; $0.059 for the
+run.

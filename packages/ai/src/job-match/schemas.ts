@@ -3,7 +3,9 @@ import { z } from "zod";
 /**
  * Limits on what the two job match calls may return (ADR 0018, amended 2026-12-06). Structured outputs cannot
  * enforce lengths or counts, so the SDK moves them into the schema's descriptions for the model and checks them
- * again when it parses: a result over a limit is a generic error, never a list cut short.
+ * again when it parses: a result over a limit is a generic error. The model reads the limits too, and keeps to them:
+ * given 45 requirements it returned the first 40 (2026-12-06), so a result at the limit is shown with a warning that
+ * the rest were not analysed (ADR 0018).
  */
 export const jobMatchLimits = {
   /**

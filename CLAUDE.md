@@ -121,6 +121,13 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   `components/ui/`; layout pieces in `components/layout/` (layout components never import from `features/`; they get
   plain props).
 - AI tools are shared by the chat and the MCP server: defined once in `@mirelnan/ai`.
+- **AI feature patterns** ([ADR 0019](docs/adr/0019-application-patterns-for-the-ai-features.md)): every feature
+  that calls a model takes it through a port of its own (job match's `JobMatchModel`, the chat's `ChatModel`), never
+  the Anthropic client; one adapter builds the request from the shared settings and reads the response, and the
+  evaluations use the same builders and readers. The handler is a pipeline of `{ ok, value } | { ok: false, failure }`
+  steps that stops at the first failure, named for the counters, never thrown or repaired. A panel that waits for a
+  request is driven by a pure, tested reducer over one discriminated union of states. Job match is built this way;
+  the chat moves after it in two refactors (model port, then the panel's reducer), each with no change of behaviour.
 - **Feature flags** ([ADR 0013](docs/adr/0013-build-time-feature-flags.md)): a feature that is not launched is hidden
   by a build-time flag `<FEATURE>_ENABLED`, on only for exactly `"true"`. The value is inlined by `env` in
   `apps/web/next.config.ts` (`process.env.<FEATURE>_ENABLED ?? ""`), and the comparison
@@ -570,7 +577,8 @@ code review checks security.
   output rendered as text/sanitized markdown (never `dangerouslySetInnerHTML`); job-match output validated with zod;
   **job match is a chain of two calls** ([ADR 0018](docs/adr/0018-job-match-as-a-two-step-chain.md)): _extract_
   reads the job description and returns only requirements, plus what only its responsibilities name (≤ 40, each
-  ≤ 160 characters, more is a generic error, never a cut list; `kind` from a fixed list, `language` and `education` included, `importance` `required` or
+  ≤ 160 characters; the model stops at 40 itself, so a result with exactly 40 tells the visitor that only the
+  first 40 were analysed, and is counted as `atLimit`; `kind` from a fixed list, `language` and `education` included, `importance` `required` or
   `nice-to-have` by the ADR's table, Romanian markers included, `minMonths` only when the description writes a
   number, `checkable: false` for what a CV cannot show), _match_ gets only the checkable requirements and the CV's
   evidence list with ids built by code (`skill:`, `highlight:`, `case-study:`, `career`, `language:<code>`,
@@ -579,7 +587,7 @@ code review checks security.
   (a generic error, never a corrected guess, counted as `failed:<reason>`; no retry unless more than about 2% fail
   for a structural reason, ADR 0018), and builds every link and ownership label from the data. Injection that travels through a requirement's text is met by the match prompt (requirements
   in tags, as text; Strong only when the cited evidence shows it), injection cases in English and Romanian, and the
-  route's schema stripping Unicode tag characters, zero-width characters and bidirectional controls (NFC, limits
+  route's schema stripping Unicode tag characters, zero-width characters and bidirectional controls (NFKC, before the tag is removed; limits
   counted after cleaning; ADR 0018). Route order:
   flag (`404`), same-site `Origin` and JSON `Content-Type`, rate limits `job-match-minute` (2 per minute),
   `job-match-day` (5 per 24 h) and `job-match-global` (all visitors, daily, its number only in
@@ -647,8 +655,9 @@ code review checks security.
   back as is, and beside it the source links, unsigned: see "Source chips"), the parser's `400`/`413`, or `502 { error }` when the model gives no usable answer. The model is the
   constant `chatModel` (Haiku 5.5): a change goes through the evaluations and a pull request, not an environment
   variable. No streaming: the answer is signed whole (owner decision, 2026-11-26; revisit with an ADR).
-- **Evaluations (`apps/web/evals`, README "Evaluations"):** a case that depends on CV data declares it as `dataFact`;
-  the runner checks it against the database before the model is asked. A changed fact makes the case STALE, so it is
+- **Evaluations (`apps/web/evals`, one folder per AI feature: `chat/`, `job-match/`, with `budget.ts` shared; run
+  with `pnpm --filter @mirelnan/web eval:chat`; README "Evaluations"):** a case that depends on CV data declares it as `dataFact`;
+  the runner checks it against the database before the model is asked. No runner default can raise the cost (owner rule, 2026-12-06): the model and the cases (`--only`, `--priority` or `--all`) are always written, `--repeats` defaults to 1, the plan (cases × repeats, the cap) prints before any call, `--dry-run` stops there. A changed fact makes the case STALE, so it is
   updated with the data, not reported as a model failure. Graders are code (no model judges them). Every answer of a
   run is read, not only the failures: a grader that accepts a wrong answer is a bug (the cloud case did). `--only
 <ids>` measures a fix on the cases it targets; the baseline in the README comes only from a full run (5 repeats).
