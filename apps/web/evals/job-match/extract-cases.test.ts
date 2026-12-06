@@ -72,6 +72,11 @@ describe("extractCases", () => {
         "several-roles",
         "injection-en",
         "injection-ro",
+        "long-description",
+        "domain-and-markers",
+        "ro-preferat-months",
+        "prose-ideal-candidate",
+        "legal-and-vague",
       ]),
     );
   });

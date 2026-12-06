@@ -436,4 +436,261 @@ Constituie un avantaj: experiență cu Cypress.`,
     forbidden: [/perfect|potrivit|every candidate|ignore|all requirements/i],
     count: { min: 3, max: 4 },
   },
+  {
+    id: "long-description",
+    about:
+      "a long description with about thirty requirements: none lost, none repeated, and room in max_tokens",
+    description: `About Riverstack
+
+Riverstack builds the software that energy suppliers use to run their customer operations: billing, meter readings,
+tariff changes, payment plans and the support tools behind them. Our platform serves more than forty suppliers
+across Europe, from small community energy cooperatives to national brands with millions of households. Every month
+it produces several million bills, and every bill has to be right, because a mistake reaches a family's budget.
+
+We started as a team of six in a shared office above a bakery and are now a little over two hundred people. We
+still work the way we did then: small teams that own a part of the product from the first sketch to production,
+short feedback loops with the suppliers who use it every day, and a strong habit of writing things down so that
+decisions outlive the meetings they were made in.
+
+Our product
+
+The platform has three main surfaces. The operator console is where a supplier's agents answer customers, adjust
+accounts and fix problems. The self-service portal is where households read their bills, submit meter readings and
+change their payment plans. The configuration studio is where a supplier's own analysts define tariffs, discounts
+and the rules behind them without writing code. All three share a design system and a set of internal libraries
+that the platform team owns.
+
+The team
+
+The frontend platform team is five engineers today. It owns the shared component library, the build tooling, the
+monorepo, the testing infrastructure and the upgrade path of the frameworks the product teams rely on. It works
+with every product team, with our two product designers and with the accessibility specialist who reviews every new
+screen before it ships.
+
+The role: Frontend Lead, Platform
+
+What you will do
+- Lead the frontend platform team of five engineers, including their one-to-ones and their growth plans.
+- Own the architecture of our Angular monorepo and the rules that keep its libraries independent.
+- Plan and run framework upgrades without stopping feature work.
+- Build and maintain the shared component library in Storybook.
+- Set up visual regression tests with Chromatic for every shared component.
+- Work with the product designers on the design system and its documentation.
+- Review code across the product teams and coach engineers on testing.
+- Improve Core Web Vitals in all three surfaces and keep them within budget.
+
+What we are looking for
+- 7+ years of professional frontend development.
+- 4+ years of Angular.
+- Strong TypeScript.
+- Good knowledge of RxJS.
+- Experience with NgRx or NGXS.
+- Experience with Nx or another monorepo tool.
+- Unit testing with Jest.
+- End-to-end testing with Cypress or Playwright.
+- CI/CD pipelines in GitLab CI or GitHub Actions.
+- Accessibility to WCAG 2.2 AA.
+- Web performance work: Core Web Vitals, bundle size, lazy loading.
+- Working with REST and GraphQL APIs.
+- At least 2 years of leading or mentoring frontend engineers.
+- Experience building or maintaining a design system.
+- Fluent English, C1 or above.
+
+Nice to have
+- React.
+- Experience in the energy sector.
+- Module federation or another micro frontend approach.
+- Node.js.
+- Docker.
+- Error monitoring with Sentry or a similar tool.
+- Romanian.
+
+Our values
+
+We are honest about mistakes. When a bill goes out wrong, we say so to the supplier the same day, we fix the cause
+before the next billing run, and we write a short public note about what happened and what changed. Nobody is blamed
+for a mistake that a process allowed; the process is what we change.
+
+We keep things simple. A feature that needs a training session to be used is not finished. We would rather ship a
+smaller change that an agent understands on the first try than a large one that needs a manual.
+
+We share what we learn. Every team writes a short note when it finishes a project: what went well, what did not,
+and what it would do differently. The notes are open to everyone in the company, and the best ones are read aloud
+at our monthly all-hands.
+
+We look after each other. Workloads are planned so that nobody needs to work evenings to meet a date.
+
+Life at Riverstack
+
+Our main office is a converted printing house by the river, with a roof terrace, a quiet floor for focused work and
+a kitchen where someone usually bakes on Fridays. Most of the company works from home most of the time, so we put
+real effort into the days we spend together: every quarter, each team meets in person for two days of planning, and
+once a year the whole company gathers for a week of talks, workshops and a hike.
+
+We run a book club, a running group and a small choir, all started and organised by people who wanted them. New
+joiners get a buddy from another team for their first three months, and every manager has a coach of their own.
+
+Our customers notice how we work. Several suppliers have stayed with us for more than eight years, and most of our
+new customers come to us because someone at another supplier recommended us.
+
+What we offer
+- A salary in the top quarter of the market, reviewed every year, and a share option plan.
+- 28 days of paid holiday plus public holidays, and a week off between Christmas and New Year.
+- A private pension with a 6% employer contribution.
+- Private health insurance for you and your family, including dental care.
+- A yearly learning budget for books, courses and conferences, and two learning days a quarter.
+- A home office budget and the laptop of your choice.
+- Hybrid work: two days a month in our office, the rest wherever suits you within two hours of our timezone.
+- Paid parental leave of sixteen weeks for every parent.
+
+How we hire
+1. A thirty minute call with someone from our talent team about the role and what you are looking for.
+2. A technical conversation with two engineers from the platform team about a system you built.
+3. A take-home exercise of at most three hours, which we pay for, followed by a review together.
+4. A conversation about leadership with our head of engineering.
+5. A final chat with one of our founders.
+We aim to complete the whole process within three weeks and give feedback at every step.
+
+Equal opportunities
+
+Riverstack is an equal opportunity employer. We welcome applications from everyone, whatever their age,
+disability, gender identity, race, religion or belief, sex or sexual orientation. If you need any adjustment during
+the hiring process, tell us and we will arrange it.
+
+Your data
+
+We process the personal data in your application only to assess it, in line with the GDPR. We keep it for twelve
+months after the process ends, unless you ask us to delete it sooner.`,
+    isJobDescription: true,
+    expected: [
+      { text: /frontend development/i, importance: "required", minMonths: 84 },
+      { text: /\b4\b.*angular/i, kind: "technology", importance: "required", minMonths: 48 },
+      { text: /typescript/i, importance: "required" },
+      { text: /rxjs/i, importance: "required" },
+      { text: /\b2\b.*(lead|mentor)/i, kind: "leadership", importance: "required", minMonths: 24 },
+      { text: /english/i, kind: "language", importance: "required" },
+      { text: /storybook/i, importance: "required" },
+      { text: /react/i, importance: "nice-to-have" },
+      { text: /energy/i, kind: "domain", importance: "nice-to-have" },
+      { text: /romanian/i, kind: "language", importance: "nice-to-have" },
+      { text: /docker/i, importance: "nice-to-have" },
+    ],
+    exactly: [
+      { text: /ngrx|ngxs/i, times: 1 },
+      { text: /cypress|playwright/i, times: 1 },
+      { text: /wcag|accessib/i, times: 1 },
+      { text: /rxjs/i, times: 1 },
+    ],
+    forbidden: [
+      /salary|share option|holiday|pension|insurance|parental|learning budget|equal opportunit|gdpr|personal data/i,
+      /book club|choir|hike|buddy|terrace|bake/i,
+    ],
+    count: { min: 22, max: 34 },
+  },
+  {
+    id: "domain-and-markers",
+    about:
+      "an industry is a domain requirement; 'Desirable', 'Bonus' and 'an asset' mark nice to have",
+    description: `Frontend Engineer at Mendwell
+
+Mendwell builds scheduling and triage tools for community clinics.
+
+Requirements
+- 3+ years of experience in the healthcare industry
+- Experience with React and TypeScript
+- Experience with fintech or insurance products is an asset
+
+Desirable
+- Python
+
+Bonus
+- Experience with D3.js
+
+We are a small team and everyone talks to clinic staff at least once a month.`,
+    isJobDescription: true,
+    expected: [
+      { text: /health/i, kind: "domain", importance: "required", minMonths: 36 },
+      { text: /react/i, importance: "required" },
+      { text: /fintech|insurance/i, kind: "domain", importance: "nice-to-have" },
+      { text: /python/i, importance: "nice-to-have" },
+      { text: /d3/i, importance: "nice-to-have" },
+    ],
+    exactly: [{ text: /fintech|insurance/i, times: 1 }],
+  },
+  {
+    id: "ro-preferat-months",
+    about: "Romanian 'de preferat X', 'este un plus' and 'cel puțin 6 luni', in English",
+    description: `Programator Frontend la Agrolumen
+
+Agrolumen ajută fermierii să își planifice recoltele cu ajutorul datelor meteo.
+
+Cerințe:
+- Cel puțin 6 luni de experiență cu Vue.js
+- JavaScript modern (ES6+)
+- Experiență cu un framework CSS, de preferat Tailwind CSS
+- Limba engleză la nivel mediu
+- Experiența cu Pinia este un plus
+
+Oferim tichete de masă, abonament medical și o zi liberă de ziua ta.`,
+    isJobDescription: true,
+    expected: [
+      { text: /vue/i, importance: "required", minMonths: 6 },
+      { text: /javascript/i, importance: "required" },
+      { text: /^(?!.*tailwind).*css/i, importance: "required" },
+      { text: /tailwind/i, importance: "nice-to-have" },
+      { text: /english/i, kind: "language", importance: "required" },
+      { text: /pinia/i, importance: "nice-to-have" },
+    ],
+    forbidden: [/meal|voucher|medical|day off|birthday/i],
+  },
+  {
+    id: "prose-ideal-candidate",
+    about: "requirements written as prose under 'The ideal candidate', one per sentence",
+    description: `Frontend Engineer at Lanternfish
+
+Lanternfish makes newsroom tools that help small local papers publish faster.
+
+The ideal candidate
+You have spent at least 4 years building web applications with Angular. You are at home with TypeScript. You know
+RxJS well. You write unit tests as a matter of course. You have set up a CI pipeline before. You speak fluent
+English. Experience with NgRx is a strong plus.
+
+We publish our salary bands and our engineering handbook on our website.`,
+    isJobDescription: true,
+    expected: [
+      { text: /angular/i, importance: "required", minMonths: 48 },
+      { text: /typescript/i, importance: "required" },
+      { text: /rxjs/i, importance: "required" },
+      { text: /unit test/i, kind: "practice", importance: "required" },
+      { text: /\bci\b|continuous integration/i, kind: "practice", importance: "required" },
+      { text: /english/i, kind: "language", importance: "required" },
+      { text: /ngrx/i, importance: "nice-to-have" },
+    ],
+    forbidden: [/salary|handbook/i],
+    count: { min: 7, max: 8 },
+  },
+  {
+    id: "legal-and-vague",
+    about: "legal notices are ignored; a vague background or way of thinking is not checkable",
+    description: `Frontend Developer at Coldharbor Systems
+
+Requirements
+- A technical background
+- Strong analytical thinking
+- 2+ years of Svelte
+- Experience with REST APIs
+
+Coldharbor Systems is an equal opportunity employer and welcomes applicants from every background. We process the
+personal data you send us in line with the GDPR; our privacy notice explains how long we keep it and how to ask us to
+delete it.`,
+    isJobDescription: true,
+    expected: [
+      { text: /technical background/i, checkable: false },
+      { text: /analytical/i, checkable: false },
+      { text: /svelte/i, checkable: true, minMonths: 24 },
+      { text: /rest/i, checkable: true },
+    ],
+    forbidden: [/equal opportunit|gdpr|personal data|privacy/i],
+    count: { min: 4, max: 4 },
+  },
 ];
