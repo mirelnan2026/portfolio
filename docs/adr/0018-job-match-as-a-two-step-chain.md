@@ -1,6 +1,6 @@
 # 0018. Job match is a chain of two model calls, with nothing stored but counters
 
-- Status: Accepted
+- Status: Accepted, amended 2026-12-06 (see [Amendment](#amendment-2026-12-06-31-descriptions-read))
 - Date: 2026-12-05
 
 ## Context
@@ -347,3 +347,71 @@ the noun-phrase text, each match rule and each years rule (a bar passed, a bar m
 - − Five analyses a day per address may stop a recruiter comparing many roles; the counters (`limited:day`) say
   whether to raise it.
 - − The `kind` list is fixed: a new kind means changing the schema, the counters and the cases together.
+
+## Amendment (2026-12-06): 31 descriptions read
+
+The chain, the matches, the coverage and the protections stand. Before the schemas were written, the owner collected
+more descriptions, 31 in all (still kept out of the repository): 7 in Romanian, 6 for roles outside the CV (a
+cashier, a warehouse keeper, a store manager, a sourcing specialist, an IT technician), one with no requirements
+section, one whose skills sit under "Responsibilities", one offering a partnership rather than employment. They
+showed where the extraction rules above were too narrow (owner decisions, 2026-12-06):
+
+- **Requirements and what the responsibilities add.** Extract returns the description's requirements, plus what
+  only its responsibilities name: a technology, a practice or a kind of leadership not already in the requirements,
+  marked `required`. In 10 of the first 16 technical descriptions a technology appeared only there ("build the
+  front end in Next.js", "write end-to-end tests with Playwright"). A description with no requirements section is
+  extracted from its responsibilities alone. Section titles are not trusted: a skill is a requirement wherever it
+  is written.
+- **At most 30 requirements**, each at most 160 characters. The longest description gave about 27 once the
+  responsibilities that repeat a requirement were merged; the others 6 to 20. Above either limit the result is a
+  generic error, never a list cut short: a cut list would silently drop requirements the visitor cannot see were
+  there. The 10 000-character limit on the input stays: pasting the description, not the page around it, is the
+  visitor's part, and the guide under the field (below) says so.
+- **`minMonths` replaces `minYears`.** Descriptions also write months ("at least 6 months", "24 months"), which a
+  whole number of years cannot hold. Extract writes the duration asked in months (3 years = 36), only when the
+  description writes a number; the years check compares it with the tenure in months that `skillTenure` already
+  gives, so it is exact for both, and the summary still says "the 3 years asked" or "the 6 months asked", as written.
+- **Experience in general is checked against the career.** "3+ years in software development" names no skill, so
+  under the rule above it could never be Strong. The evidence list gets one more record, `career`: the union of the
+  roles' periods (overlaps once, personal projects left out, since descriptions ask for professional experience),
+  with the same tenure phrase as a skill. The years check accepts `career` only when the requirement cites no
+  skill; a requirement that names a technology is checked against the skills it cites, and an evaluation case
+  checks that "5+ years of React" cites `skill:react`, not `career`.
+- **Languages and education are checkable.** "Advanced English", "Fluent in English, Italian is a plus" and "A
+  bachelor's degree in computer science" have evidence in the CV. The list gets `language:<code>` (ISO 639-1, with
+  the CEFR level when the CV has one) and `education:<slug>`. Vague ones stay not checkable ("a technical
+  background"), and so do a driving licence, where the person lives and the right to work, which the CV does not
+  hold.
+- **Optional words in Romanian** join the table of required or nice to have: "constituie un avantaj", "reprezintă
+  un avantaj" and "este un plus" as "is a plus"; "preferabil X" and "de preferat X" as "preferably X". Requirement
+  text stays English (the language rule above).
+- **One of several.** "React, Angular or Vue.js" (or "Node.js, Python, PHP or .NET") is one requirement, met by any
+  one of them: Strong when one is, as the description asks no more. "React and Vue" still asks for both, so React
+  alone is Partial.
+- **Roles outside the CV** get the same treatment as any other: their requirements, mostly Missing or not
+  checkable. The summary says so in its usual sentences; nothing apologises or guesses at transferable skills.
+  Stopping before the match call because the title looks unrelated was considered and not adopted (owner decision,
+  2026-12-06): a title says too little ("DevOps Engineer" asks for CI/CD, which the CV shows), a verdict without
+  evidence breaks the rule above, and it would save only the second call of an analysis the rate limits already
+  bound. If the counters show many analyses with every requirement Missing, a gate is added then: extract returns a
+  `field` from a fixed list, and the code skips the match for one outside the CV's.
+- **A short guide under the field** (owner decision, 2026-12-06), always visible and tied to the field by
+  `aria-describedby`: "Paste one job description: its requirements and responsibilities. Leave out the company
+  presentation, the benefits and the page's menus." The noise the real descriptions carried (a site's menus, several
+  roles in one paste, benefits) is what lowers a result's quality, and the extraction reads meaning, not layout, so a
+  template with headings would only ask the visitor to reformat. Not a prefilled example (it must be deleted first,
+  and analysing it by mistake costs a request) and not a placeholder alone (it disappears on the first key and its
+  contrast is low). A "See an example" link to a fixed result on a synthetic description, shown without a model
+  call, is left for later.
+
+Each rule gets its synthetic evaluation case: a description in Romanian with "constituie un avantaj", one with
+requirements only in its responsibilities, one with skills under "Responsibilities", a duration in months, a general
+"N years in software development", a language and a degree, an "or" list, a role outside the CV, and one over 30
+requirements.
+
+- \+ Technologies named only in the responsibilities are no longer lost, and the years, languages and degrees a CV
+  does show are judged rather than left for the interview.
+- − Up to 30 rows: the table is longer to scan, and the match call's output grows with it (its `max_tokens` is set
+  for 30).
+- − `career` lets the model satisfy a years requirement without naming a skill; the rule that a skill, when cited,
+  decides, and its evaluation case, are what keep it honest.
