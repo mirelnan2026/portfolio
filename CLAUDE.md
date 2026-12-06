@@ -570,7 +570,8 @@ code review checks security.
   evidence list with ids built by code (`skill:`, `highlight:`, `case-study:`, `career`, `language:<code>`,
   `education:<slug>`; never the description, never products) and returns no summary; the server rejects a
   result with a requirement answered twice or not at all, an unknown evidence id, or Strong/Partial without evidence
-  (a generic error, never a corrected guess), and builds every link and ownership label from the data. Route order:
+  (a generic error, never a corrected guess, counted as `failed:<reason>`; no retry unless more than about 2% fail
+  for a structural reason, ADR 0018), and builds every link and ownership label from the data. Route order:
   flag (`404`), same-site `Origin` and JSON `Content-Type`, rate limits `job-match-minute` (2 per minute),
   `job-match-day` (5 per 24 h) and `job-match-global` (all visitors, daily, its number only in
   `JOB_MATCH_GLOBAL_DAILY_LIMIT`, so an attack on job match cannot use up the workspace the chat spends from; an

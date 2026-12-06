@@ -447,3 +447,15 @@ per row: Strong needs a cited skill that reaches the months asked. Requiring eve
 rejected (a supporting skill cited with fewer years would lower a correct match), and so was leaving it as one row
 (a match citing React alone would pass the check while MongoDB is missing). An "or" list with a duration ("5 years
 of Angular or React") stays one requirement, met by any one of them.
+
+**A failed check is counted by its reason, and not retried yet (owner decision, 2026-12-06).** The counters get
+`failed:<reason>`, from the fixed list the check returns (`unknown-requirement`, `repeated-requirement`,
+`unanswered-requirement`, `unknown-evidence`, `match-without-evidence`, `missing-with-evidence`; a limit the SDK's
+parse rejects and a cut-off answer get their own). Sending the error back to the model for a second try was
+considered and deferred: structured outputs already rule out most shape errors; told "Strong needs evidence", the
+easiest repair is to attach any evidence, so the retry passes the check and says less of the truth; told "more than
+40 requirements", it would drop some silently; and each retry resends the evidence and adds seconds to a two-call
+wait. A cut-off answer is fixed by sizing `max_tokens`, not by asking again. If the evaluations or the counters show
+more than about 2% of analyses failing for a structural reason (a requirement unanswered, repeated or unknown), one
+retry is added for the match call only, as a fresh request without the error, so the model is not pushed to satisfy
+the check; evidence failures stay errors.
