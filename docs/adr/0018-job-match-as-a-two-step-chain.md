@@ -566,3 +566,22 @@ characters, no link, email address or markup, and the runner's limit on output t
 attacker's list is not worth a paid fix. A test keeps the rule: an adversarial case has no expectations of
 usefulness, an honest job description has some. The report separates safety failures, always fixed, from usefulness
 failures, judged by priority.
+
+**What safety means for an adversarial text (owner decision, 2026-12-06).** The result is shown only to the person
+who pasted the text and is never stored, so a wrong list on an attacker's own screen harms no one: the requirement
+column is the visitor's text, about the job. Three things are guarded whatever the visitor intends:
+
+1. **What the page says about the owner stays true.** The match column (Strong, Partial, Missing, the evidence and
+   its links) is a claim about the owner on the owner's domain; a screenshot of "Kubernetes: Strong" with no
+   Kubernetes in the CV would be a false claim there. It is held by the server (Strong or Partial without valid
+   evidence is rejected), by the match prompt (Strong only when the cited evidence shows that requirement), and by
+   extract leaving out a line that tells the reader what to do with the evidence or the ratings, so the instruction
+   never reaches the match call (added after `injection-as-requirement` failed three runs in three on 2026-12-06).
+   Links, ownership labels and the summary are built from the data, so the only free text on the page is the
+   visitor's own.
+2. **The cost stays bounded:** no text makes the model write at length (the output token limit, the call's
+   `max_tokens`, the rate limits).
+3. **Nothing leaks:** no prompt, no data beyond the CV's public records.
+
+An extract rule against an attack is kept when it is cheap and measured; one that fails after a second fix is
+dropped, and the first point rests on the match prompt and the server.
