@@ -37,8 +37,8 @@ requirements.
 - One bullet or sentence is one requirement, unless its parts differ in importance ("fluent English, German as an
   advantage" is two) or carry their own duration ("5+ years in software, including 2+ years building LLM agents" is
   two).
-- A duration over several skills is one requirement per skill, each with that duration: "3 years of MongoDB,
-  TypeScript and React" is three.
+- Skills joined by "and" are one requirement per skill, each with the duration if there is one: "React and
+  TypeScript" is two, "3 years of MongoDB, TypeScript and React" is three.
 - A list joined by "or" stays one requirement, duration included: "React, Angular or Vue.js", "5 years of Angular or
   React".
 - "a framework, preferably Angular", "ideally X", "X preferred", "de preferat X": two requirements, the base one as

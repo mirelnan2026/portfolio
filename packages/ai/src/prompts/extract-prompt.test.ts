@@ -24,8 +24,13 @@ describe("buildExtractPrompt", () => {
     expect(flat).toMatch(/read from its responsibilities alone/i);
   });
 
-  it("splits a duration over several skills into one requirement per skill (owner decision, 2026-12-06)", () => {
-    expect(flat).toMatch(/one requirement per skill/i);
+  // Owner decision, 2026-12-06; extended to lists without a duration the same day, after "React and TypeScript" came
+  // back as one requirement in some runs and as two in others.
+  it('splits skills joined by "and" into one requirement per skill, with or without a duration', () => {
+    expect(flat).toMatch(
+      /Skills joined by "and" are one requirement per skill, each with the duration if there is one/,
+    );
+    expect(flat).toContain('"React and TypeScript" is two');
     expect(flat).toContain('"3 years of MongoDB, TypeScript and React" is three');
   });
 
