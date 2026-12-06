@@ -104,6 +104,9 @@ The chat was built the same way, with one addition: its behaviour is measured, n
   setting, bundled with an unrelated fix, once broke the English-only rule; measured alone, it was rejected.
 - **Decisions from measurements:** the model, the effort, the token limit and the way sources are cited were each
   measured before they were chosen, and [`chat.md`](chat.md) records the numbers.
+- **What worked, and what it costs:** the techniques that improved the answers are in
+  [`answer-quality.md`](answer-quality.md), and how the cost of the chat, job match and the evaluations is kept low
+  in [`ai-costs.md`](ai-costs.md).
 - **A manual pass on a preview** before launch ([`chat-preview-test.md`](chat-preview-test.md)): real questions on the
   preview deployment, each finding turned into a test, a rule or an evaluation case.
 - **After launch,** the [monitoring guide](monitoring.md) turns what the logs and counters show into the same loop:

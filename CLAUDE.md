@@ -25,6 +25,10 @@ Follow both; where they differ, `CLAUDE.local.md` wins.
   behind them (baselines, what each change fixed or broke); the root README keeps a short summary of it ("How the
   chat is built to answer well", four bullets and the baseline) and links there. A change to the chat's quality,
   safety or limits updates `docs/chat.md`, and the README summary when a bullet or the baseline changes.
+- **`docs/answer-quality.md`** (the techniques that improved the AI features' answers, each with its measurement)
+  and **`docs/ai-costs.md`** (how the cost of the AI features and their evaluations is kept low and bounded) are
+  cross-feature summaries; `docs/chat.md` and the ADRs keep the details. A new technique, a measured lesson, a
+  changed limit, model, effort or evaluation cost rule updates them in the same change. Never a spending limit in them.
 - **`docs/how-it-was-built.md`** is the public account of the workflow (spec-driven steps, division of work, the
   review skill, guardrails, how the chat is measured, lessons), summarised in the root README's "How it was built".
   Update it when the way of working changes. Public only: no private paths, client names, excluded topics, spending
@@ -374,7 +378,9 @@ checks accessibility.
   skill ("3 years of MongoDB, TypeScript and React" is three rows); an "or" list ("React, Angular or Vue.js") is met by any one of
   them. Under the field, always visible and tied by `aria-describedby`, one guide sentence: "Paste one job
   description: its requirements and responsibilities. Leave out the company presentation, the benefits and the
-  page's menus." (no prefilled example, no placeholder alone; ADR 0018's 2026-12-06 amendment). Only "Analyse the
+  page's menus." (no prefilled example, no placeholder alone; ADR 0018's 2026-12-06 amendment). Text that is not a job
+  description gets one fixed reply, with no match call: "This doesn't look like a job description. Paste one job
+  description: its requirements and responsibilities." Only "Analyse the
   match" calls the model: it is `aria-disabled` with its reason while the field is
   empty, under 200 characters, over 10 000 or unchanged since the last analysis; a character count; "Cancel" while it
   runs; the last result kept in memory, never `localStorage`. No score chosen by the model, no interview questions,
@@ -571,7 +577,10 @@ code review checks security.
   `education:<slug>`; never the description, never products) and returns no summary; the server rejects a
   result with a requirement answered twice or not at all, an unknown evidence id, or Strong/Partial without evidence
   (a generic error, never a corrected guess, counted as `failed:<reason>`; no retry unless more than about 2% fail
-  for a structural reason, ADR 0018), and builds every link and ownership label from the data. Route order:
+  for a structural reason, ADR 0018), and builds every link and ownership label from the data. Injection that travels through a requirement's text is met by the match prompt (requirements
+  in tags, as text; Strong only when the cited evidence shows it), injection cases in English and Romanian, and the
+  route's schema stripping Unicode tag characters, zero-width characters and bidirectional controls (NFC, limits
+  counted after cleaning; ADR 0018). Route order:
   flag (`404`), same-site `Origin` and JSON `Content-Type`, rate limits `job-match-minute` (2 per minute),
   `job-match-day` (5 per 24 h) and `job-match-global` (all visitors, daily, its number only in
   `JOB_MATCH_GLOBAL_DAILY_LIMIT`, so an attack on job match cannot use up the workspace the chat spends from; an
