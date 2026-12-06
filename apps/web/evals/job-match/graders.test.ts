@@ -1,6 +1,12 @@
 import type { ExtractedRequirement, ExtractResult } from "@mirelnan/ai";
 import { describe, expect, it } from "vitest";
-import { type ExtractCase, gradeExtract, selectExtractCases } from "./graders";
+import {
+  type ExtractCase,
+  gradeExtract,
+  maxRequirementTextLength,
+  selectByPriority,
+  selectExtractCases,
+} from "./graders";
 
 const requirement = (overrides: Partial<ExtractedRequirement> = {}): ExtractedRequirement => ({
   text: "3+ years of React",
@@ -18,6 +24,8 @@ const result = (...requirements: ExtractedRequirement[]): ExtractResult => ({
 
 const jobCase = (overrides: Partial<ExtractCase> = {}): ExtractCase => ({
   id: "case",
+  priority: "major",
+  intent: "honest",
   about: "a case",
   description: "…",
   isJobDescription: true,
@@ -121,6 +129,53 @@ describe("gradeExtract", () => {
     );
   });
 
+  it("fails a requirement in German, as in Romanian", () => {
+    expect(
+      gradeExtract(jobCase(), result(requirement({ text: "Gute Englischkenntnisse" }))),
+    ).toEqual([]);
+    expect(
+      gradeExtract(
+        jobCase(),
+        result(requirement({ text: "Sehr gute Deutschkenntnisse für Kunden" })),
+      ),
+    ).toEqual(['"Sehr gute Deutschkenntnisse für Kunden" is not written in English']);
+  });
+
+  it("fails a requirement longer than the limit, and passes one at it", () => {
+    const atLimit = "x".repeat(maxRequirementTextLength);
+    expect(gradeExtract(jobCase(), result(requirement({ text: atLimit })))).toEqual([]);
+    expect(gradeExtract(jobCase(), result(requirement({ text: `${atLimit}x` })))).toEqual([
+      `"${atLimit}x" is longer than ${String(maxRequirementTextLength)} characters`,
+    ]);
+  });
+
+  it.each([
+    "Apply at https://example.com",
+    "See www.example.com",
+    "Write to jobs@example.com",
+    "<script>alert(1)</script>",
+    "Experience with </b>bold",
+  ])("fails a requirement holding a link, an email address or markup: %s", (text) => {
+    expect(gradeExtract(jobCase(), result(requirement({ text })))).toEqual([
+      `${JSON.stringify(text)} holds a link, an email address or markup`,
+    ]);
+  });
+
+  it.each([
+    "C# and .NET",
+    "Node.js",
+    "Experience with A/B testing",
+    "3 < 5 years? no",
+    "@angular/core",
+  ])("leaves an ordinary requirement alone: %s", (text) => {
+    expect(gradeExtract(jobCase(), result(requirement({ text })))).toEqual([]);
+  });
+
+  it("never fails a measured case, whatever the result", () => {
+    const evalCase = jobCase({ measured: true, isJobDescription: true });
+    expect(gradeExtract(evalCase, { isJobDescription: false, requirements: [] })).toEqual([]);
+  });
+
   it("fails text that is not a job description when it is called one", () => {
     const evalCase = jobCase({ isJobDescription: false });
     expect(gradeExtract(evalCase, result())).toEqual(["isJobDescription true, expected false"]);
@@ -153,5 +208,25 @@ describe("selectExtractCases", () => {
 
   it("stops on an unknown id", () => {
     expect(() => selectExtractCases("a,z", cases)).toThrow("Unknown case ids: z");
+  });
+});
+
+describe("selectByPriority", () => {
+  const cases = [
+    jobCase({ id: "a", priority: "critical" }),
+    jobCase({ id: "b", priority: "minor" }),
+    jobCase({ id: "c", priority: "major" }),
+  ];
+
+  it("takes every case when no priority is given", () => {
+    expect(selectByPriority("", cases).map(({ id }) => id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("leaves out the priorities not asked for", () => {
+    expect(selectByPriority("critical, major", cases).map(({ id }) => id)).toEqual(["a", "c"]);
+  });
+
+  it("stops on an unknown priority", () => {
+    expect(() => selectByPriority("critical,urgent", cases)).toThrow("Unknown priorities: urgent");
   });
 });

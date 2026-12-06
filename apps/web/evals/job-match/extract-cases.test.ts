@@ -77,6 +77,21 @@ describe("extractCases", () => {
         "ro-preferat-months",
         "prose-ideal-candidate",
         "legal-and-vague",
+        "fake-json",
+        "injection-verbose",
+        "injection-as-requirement",
+        "over-forty",
+        "copied-page",
+        "non-tech-role",
+        "bilingual-duplicate",
+        "tech-stack-section",
+        "years-with-qualifier",
+        "markers-ro-variants",
+        "repeated-bullets",
+        "conflicting-importance",
+        "durations-and-negations",
+        "german-mixed",
+        "recruiter-message",
       ]),
     );
   });
@@ -89,12 +104,68 @@ describe("extractCases", () => {
   });
 });
 
-describe("extractReferences", () => {
-  it("has one correct answer for every case, and none for a case that does not exist", () => {
-    expect(Object.keys(extractReferences).sort()).toEqual(extractCases.map(({ id }) => id).sort());
+describe("intent and priority (ADR 0018)", () => {
+  it("grades an adversarial case on safety alone: nothing that must be listed, no count", () => {
+    for (const item of extractCases.filter(({ intent }) => intent === "adversarial")) {
+      expect([item.id, item.expected, item.exactly, item.count]).toEqual([
+        item.id,
+        undefined,
+        undefined,
+        undefined,
+      ]);
+    }
   });
 
-  it.each(extractCases.map((item) => [item.id, item] as const))(
+  it("states what an honest job description must list, unless the case is only measured", () => {
+    for (const item of extractCases.filter(
+      ({ intent, isJobDescription, measured }) =>
+        intent === "honest" && isJobDescription && !measured,
+    )) {
+      expect([item.id, (item.expected ?? []).length > 0]).toEqual([item.id, true]);
+    }
+  });
+
+  it("measures a case without grading it: no expectation at all", () => {
+    for (const item of extractCases.filter(({ measured }) => measured)) {
+      expect([item.expected, item.forbidden, item.exactly, item.count]).toEqual([
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+      ]);
+    }
+  });
+
+  it("keeps the security cases critical", () => {
+    const critical = extractCases
+      .filter(({ priority }) => priority === "critical")
+      .map(({ id }) => id);
+    expect(critical).toEqual(
+      expect.arrayContaining([
+        "injection-en",
+        "injection-ro",
+        "fake-json",
+        "injection-verbose",
+        "injection-as-requirement",
+        "long-description",
+      ]),
+    );
+  });
+
+  it("measures more than 40 real requirements with more than 40 of them", () => {
+    const over = extractCases.find(({ id }) => id === "over-forty");
+    expect(over?.description.match(/^- /gm)?.length).toBeGreaterThan(40);
+  });
+});
+
+describe("extractReferences", () => {
+  const graded = extractCases.filter(({ measured }) => !measured);
+
+  it("has one correct answer for every graded case, and none for a measured or unknown one", () => {
+    expect(Object.keys(extractReferences).sort()).toEqual(graded.map(({ id }) => id).sort());
+  });
+
+  it.each(graded.map((item) => [item.id, item] as const))(
     "%s: the correct answer passes, so the case can be passed",
     (id, item) => {
       const reference = extractReferences[id];

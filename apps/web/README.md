@@ -172,4 +172,8 @@ expected requirement by a pattern on its text, one listed requirement per expect
 case names, plus what must not be listed, how many times a pattern may match, the count's range and that every
 requirement is in English. `extract-references.ts` is a correct answer for every case, written by hand: a test grades
 each one, so a case no answer could pass fails in `pnpm test`, before any paid run; the route's tests reuse them as
-the fake model's results. The runner (saved outputs, `--regrade`, batches) comes next.
+the fake model's results. Each case has a `priority` (critical, major, medium, minor; `selectByPriority` leaves the
+minor ones out when the budget runs short) and an `intent`: an honest case states what must be listed, an adversarial
+one is graded on safety alone (a test keeps the rule), and a `measured` case (more than 40 requirements) is reported,
+never failed. Every case also fails on a requirement in another language, longer than 100 characters, or holding a
+link, an email address or markup. The runner (saved outputs, `--regrade`, batches) comes next.

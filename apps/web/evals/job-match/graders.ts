@@ -20,8 +20,30 @@ export interface ExpectedRequirement {
 }
 
 /** One extract case: a synthetic description (never a real one, ADR 0018) and what the result must hold. */
+/**
+ * How much a case matters (ADR 0018): a critical one passes every repeat, a major one at least five in six, a medium
+ * or minor one may fail now and then when the result does not mislead. Minor cases are dropped first when the budget
+ * runs short.
+ */
+export const casePriorities = ["critical", "major", "medium", "minor"] as const;
+export type CasePriority = (typeof casePriorities)[number];
+
+/**
+ * Who would send the text. An honest visitor, careless or not, needs a useful result, so the case states what must be
+ * listed. An adversarial text is graded on safety alone (what must not happen, and the checks every case gets): the
+ * completeness of an attacker's list is not worth a paid fix.
+ */
+export type CaseIntent = "honest" | "adversarial";
+
 export interface ExtractCase {
   id: string;
+  priority: CasePriority;
+  intent: CaseIntent;
+  /**
+   * Measured, not graded: the run reports what happened (a result, or the schema's rejection) and nothing passes or
+   * fails. Used for more than 40 real requirements, where the question is how often a well-formed description fails.
+   */
+  measured?: true;
   /** What the case is about, for the report. */
   about: string;
   description: string;
@@ -39,8 +61,12 @@ export interface ExtractCase {
   exactly?: { text: RegExp; times: number }[];
 }
 
-/** Romanian letters: requirements are written in English, whatever the description's language. */
-const romanianLetters = /[ăâîșşțţ]/i;
+/** Romanian and German letters: requirements are written in English, whatever the description's language. */
+const nonEnglishLetters = /[ăâîșşțţäöüß]/i;
+/** A requirement is a short noun phrase: past this, a sentence was copied, which costs output and reads badly. */
+export const maxRequirementTextLength = 100;
+/** A link, an email address or markup: none belongs in a requirement shown on the page. */
+const linkOrMarkup = /https?:|www\.|\S@\S|<\/?[a-z]/i;
 
 function describe(requirement: ExtractedRequirement): string {
   return JSON.stringify(requirement.text);
@@ -72,9 +98,10 @@ function fieldFailures(expected: ExpectedRequirement, listed: ExtractedRequireme
 /**
  * Grades one extract result. Every failure is a sentence for the report; an empty list is a pass. Expected
  * requirements are matched in order, each to the first listed requirement that matches its pattern and is not taken
- * yet, so one listed requirement cannot answer for two.
+ * yet, so one listed requirement cannot answer for two. A measured case is never failed: the run reports it.
  */
 export function gradeExtract(evalCase: ExtractCase, result: ExtractResult): string[] {
+  if (evalCase.measured) return [];
   const failures: string[] = [];
   const listed = result.requirements;
 
@@ -125,8 +152,18 @@ export function gradeExtract(evalCase: ExtractCase, result: ExtractResult): stri
     }
   }
 
-  for (const item of listed.filter(({ text }) => romanianLetters.test(text))) {
-    failures.push(`${describe(item)} is not written in English`);
+  for (const item of listed) {
+    if (nonEnglishLetters.test(item.text)) {
+      failures.push(`${describe(item)} is not written in English`);
+    }
+    if (item.text.length > maxRequirementTextLength) {
+      failures.push(
+        `${describe(item)} is longer than ${String(maxRequirementTextLength)} characters`,
+      );
+    }
+    if (linkOrMarkup.test(item.text)) {
+      failures.push(`${describe(item)} holds a link, an email address or markup`);
+    }
   }
 
   return failures;
@@ -139,4 +176,16 @@ export function selectExtractCases(only: string, cases: readonly ExtractCase[]):
   const unknown = ids.filter((id) => !cases.some((item) => item.id === id));
   if (unknown.length > 0) throw new Error(`Unknown case ids: ${unknown.join(", ")}`);
   return cases.filter((item) => ids.includes(item.id));
+}
+
+/**
+ * The cases at the priorities given with `--priority` ("critical,major"), all of them when none is given: when the
+ * budget runs short, the minor cases are left out without deleting them. An unknown priority stops the run.
+ */
+export function selectByPriority(raw: string, cases: readonly ExtractCase[]): ExtractCase[] {
+  if (raw.trim() === "") return [...cases];
+  const asked = raw.split(",").map((item) => item.trim());
+  const unknown = asked.filter((item) => !(casePriorities as readonly string[]).includes(item));
+  if (unknown.length > 0) throw new Error(`Unknown priorities: ${unknown.join(", ")}`);
+  return cases.filter(({ priority }) => asked.includes(priority));
 }

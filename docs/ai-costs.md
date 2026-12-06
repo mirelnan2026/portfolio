@@ -89,7 +89,8 @@ price table, and it is measured like any other change.
 - **Not every case is worth any price.** Each job match case has a priority (critical, major, medium, minor), and the
   runner's `--priority` runs only the levels asked for (being built). Critical cases (injection, cost, the long
   description) must pass every repeat, major ones at least five in six, and medium or minor ones may fail now and then
-  when the result does not mislead the visitor; none is chased past two prompt fixes. The feature's evaluations have
+  when the result does not mislead the visitor; none is chased past two prompt fixes. An adversarial case (an injection, a prepared answer)
+  is graded on safety alone, so no paid fix is spent on the completeness of an attacker's list. The feature's evaluations have
   a budget until launch, with the running total stated before every paid run: if it runs short, the minor cases go
   first, and what stays is security and descriptions as a recruiter or a candidate would paste them
   ([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md)).

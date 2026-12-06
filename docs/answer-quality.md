@@ -108,3 +108,8 @@ and the route normalises the text to NFKC before the wrapping tag is removed by 
 tag cannot pass
 ([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md)). The tag's removal itself runs in linear time: a pattern over
 the whole tag backtracked quadratically on crafted input (found by CodeQL).
+
+Not every unusual text is an attack. A visitor who pastes a whole page with its menus, or a recruiter's message, is
+careless, not hostile, and needs a useful result; an attacker needs only to be refused safely. Intent cannot be read
+from the text, so every rule applies to everyone, but the evaluations grade them apart: an honest case on what it must
+list, an adversarial one on safety alone, so no paid fix is spent on the completeness of an attacker's list.

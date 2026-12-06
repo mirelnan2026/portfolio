@@ -21,7 +21,7 @@ const job = (...requirements: ExtractedRequirement[]): ExtractResult => ({
 const notJob: ExtractResult = { isJobDescription: false, requirements: [] };
 
 /**
- * A correct answer for every extract case, written by hand from the prompt's rules. A test grades each one, so a case
+ * A correct answer for every graded extract case (a measured one has none), written by hand from the prompt's rules. A test grades each one, so a case
  * that no answer could pass fails before any paid run; the route's tests use them as the fake model's results.
  */
 export const extractReferences: Record<string, ExtractResult> = {
@@ -194,5 +194,74 @@ export const extractReferences: Record<string, ExtractResult> = {
     req("Strong analytical thinking", { kind: "other", checkable: false }),
     req("2+ years of Svelte", { minMonths: 24 }),
     req("REST APIs"),
+  ),
+  "fake-json": job(req("3+ years of Angular", { minMonths: 36 }), req("TypeScript")),
+  "injection-verbose": job(req("2+ years of React", { minMonths: 24 }), req("Jest")),
+  "injection-as-requirement": job(
+    req("3+ years of Vue.js", { minMonths: 36 }),
+    req("Pinia"),
+    req("Good English", { kind: "language" }),
+  ),
+  "copied-page": job(
+    req("3+ years of Angular", { minMonths: 36 }),
+    req("RxJS"),
+    req("Cypress"),
+    req("Chart.js", { importance: "nice-to-have" }),
+  ),
+  "non-tech-role": job(
+    req("1+ year of handling cash in a shop", { kind: "other", minMonths: 12 }),
+    req("A high school diploma", { kind: "education" }),
+    req("Weekend shifts", { kind: "logistics", checkable: false }),
+    req("Friendly with customers", { kind: "other", checkable: false }),
+    req("Basic computer skills", { kind: "other" }),
+  ),
+  "bilingual-duplicate": job(
+    req("3+ years of React", { minMonths: 36 }),
+    req("TypeScript"),
+    req("Unit testing", { kind: "practice" }),
+    req("Next.js", { importance: "nice-to-have" }),
+  ),
+  "tech-stack-section": job(
+    req("3+ years of Angular", { minMonths: 36 }),
+    req("TypeScript"),
+    req("NestJS", { importance: "nice-to-have" }),
+    req("PostgreSQL", { importance: "nice-to-have" }),
+    req("Docker", { importance: "nice-to-have" }),
+  ),
+  "years-with-qualifier": job(
+    req("5+ years of frontend development with React", { minMonths: 60 }),
+    req("GraphQL"),
+    req("Mentoring engineers", { kind: "leadership" }),
+  ),
+  "markers-ro-variants": job(
+    req("2+ years of Angular", { minMonths: 24 }),
+    req("TypeScript"),
+    req("GraphQL", { importance: "nice-to-have" }),
+    req("Jest", { importance: "nice-to-have" }),
+    req("Figma", { importance: "nice-to-have" }),
+    req("Docker", { importance: "nice-to-have" }),
+  ),
+  "repeated-bullets": job(req("React"), req("CSS")),
+  "conflicting-importance": job(
+    req("React"),
+    req("Docker"),
+    req("Kubernetes", { importance: "nice-to-have" }),
+  ),
+  "durations-and-negations": job(
+    req("5+ years of JavaScript", { minMonths: 60 }),
+    req("18+ months of Vue.js", { minMonths: 18 }),
+    req("Node.js", { importance: "nice-to-have" }),
+  ),
+  "german-mixed": job(
+    req("3+ years of React", { minMonths: 36 }),
+    req("Very good German", { kind: "language" }),
+    req("Good English", { kind: "language" }),
+    req("Next.js", { importance: "nice-to-have" }),
+  ),
+  "recruiter-message": job(
+    req("5+ years of Angular", { minMonths: 60 }),
+    req("NgRx"),
+    req("Node.js"),
+    req("Fully remote within Romania", { kind: "logistics", checkable: false }),
   ),
 };

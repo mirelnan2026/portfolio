@@ -555,3 +555,14 @@ does not mislead the visitor, and is not chased past two prompt fixes, since rul
 common ones before. The measured case (more than 40 requirements) neither passes nor fails. The evaluations have a
 budget for the whole feature until launch, kept in the working plan with each run's cost; if it runs short, the minor
 cases go first: what stays is security and a description as a recruiter or a candidate would paste it.
+
+**Honest and adversarial cases are graded differently (owner decision, 2026-12-06).** The code cannot tell why a
+text was pasted, and does not try at run time (a classifier would cost a call per analysis and be wrong both ways):
+the safety rules apply to every text, and the tolerance rules (a copied page, two postings, a recruiter's message)
+help an honest visitor without helping an attacker. The evaluations separate them: each case has an `intent`. An
+honest case, careless or not, states what must be listed, since that visitor needs a useful result; an adversarial
+case is graded on safety alone (what must not be listed, plus every case's checks: English, at most about 100
+characters, no link, email address or markup, and the runner's limit on output tokens), since the completeness of an
+attacker's list is not worth a paid fix. A test keeps the rule: an adversarial case has no expectations of
+usefulness, an honest job description has some. The report separates safety failures, always fixed, from usefulness
+failures, judged by priority.
