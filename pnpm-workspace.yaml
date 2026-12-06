@@ -29,17 +29,3 @@ minimumReleaseAgeExclude:
   # Browser data published almost daily, read only by build tools.
   - caniuse-lite
   - electron-to-chromium
-# Advisories pnpm audit skips, each with the date to remove it.
-auditConfig:
-  ignoreGhsas:
-    # cross-spawn < 7.1.0, command injection when spawning batch files on Windows (critical). Nothing here runs on
-    # Windows; the patched 7.1.x was published 2026-11-28/29, under minimumReleaseAge. Remove on 2026-12-06 and run
-    # `pnpm update cross-spawn --recursive`.
-    - GHSA-ghv9-86vm-4v8m
-    # cross-spawn < 7.1.0, argument injection on Windows via backslashes before a double quote (high), published
-    # 2026-12-04. Same package, same patch (7.1.0) and the same reasoning: remove with the entry above on 2026-12-06.
-    - GHSA-m6qr-m48x-3xhh
-    # cross-spawn < 7.1.1, command injection on Windows when the command is not a plain program name or path (high),
-    # reported 2026-12-05. Same package and reasoning; 7.1.1 (published 2026-11-28 23:09 UTC) passes minimumReleaseAge
-    # on 2026-12-06: remove with the two entries above and run `pnpm update cross-spawn --recursive`.
-    - GHSA-w3gc-668g-rf8f
