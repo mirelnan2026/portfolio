@@ -12,6 +12,8 @@ describe("parseRunArgs", () => {
   it("repeats a full run three times and a targeted one twice", () => {
     expect(parseRunArgs(haiku).repeats).toBe(3);
     expect(parseRunArgs([...haiku, "--only", "sections-en"]).repeats).toBe(2);
+    // A run of the critical cases repeated three times, 2026-12-06: a priority is a targeted run too.
+    expect(parseRunArgs([...haiku, "--priority", "critical"]).repeats).toBe(2);
   });
 
   it("takes the repeats given, a whole number from 1", () => {

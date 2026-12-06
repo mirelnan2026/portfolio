@@ -20,7 +20,7 @@ function value(argv: readonly string[], name: string): string | undefined {
 /**
  * Reads the runner's options. The model is always named, so a paid run never starts on a default. Sonnet runs only
  * with `--only` (ADR 0018: it costs about twenty times as much, and is kept for cases Haiku fails after a prompt
- * fix). Repeats default to two for a targeted run and three for a full one.
+ * fix). Repeats default to two for a targeted run (`--only` or `--priority`) and three for a full one.
  */
 export function parseRunArgs(argv: readonly string[]): RunArgs {
   const regrade = value(argv, "--regrade") ?? null;
@@ -39,7 +39,8 @@ export function parseRunArgs(argv: readonly string[]): RunArgs {
   }
 
   const rawRepeats = value(argv, "--repeats");
-  const repeats = rawRepeats === undefined ? (only.trim() === "" ? 3 : 2) : Number(rawRepeats);
+  const targeted = only.trim() !== "" || priority.trim() !== "";
+  const repeats = rawRepeats === undefined ? (targeted ? 2 : 3) : Number(rawRepeats);
   if (!Number.isInteger(repeats) || repeats < 1) {
     throw new Error("--repeats must be a whole number, 1 or more");
   }
