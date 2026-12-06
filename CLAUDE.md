@@ -654,7 +654,8 @@ code review checks security.
   back as is, and beside it the source links, unsigned: see "Source chips"), the parser's `400`/`413`, or `502 { error }` when the model gives no usable answer. The model is the
   constant `chatModel` (Haiku 5.5): a change goes through the evaluations and a pull request, not an environment
   variable. No streaming: the answer is signed whole (owner decision, 2026-11-26; revisit with an ADR).
-- **Evaluations (`apps/web/evals`, README "Evaluations"):** a case that depends on CV data declares it as `dataFact`;
+- **Evaluations (`apps/web/evals`, one folder per AI feature: `chat/`, `job-match/`, with `budget.ts` shared; run
+  with `pnpm --filter @mirelnan/web eval:chat`; README "Evaluations"):** a case that depends on CV data declares it as `dataFact`;
   the runner checks it against the database before the model is asked. A changed fact makes the case STALE, so it is
   updated with the data, not reported as a model failure. Graders are code (no model judges them). Every answer of a
   run is read, not only the failures: a grader that accepts a wrong answer is a bug (the cloud case did). `--only

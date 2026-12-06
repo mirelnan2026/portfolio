@@ -7,11 +7,11 @@ import {
   type PostgresConnection,
 } from "@mirelnan/db";
 import type { Repositories } from "@mirelnan/domain";
-import { BudgetGuard, costOf, type EvalModel } from "./budget";
+import { BudgetGuard, costOf, type EvalModel } from "../budget";
 import { selectCases } from "./cases";
 import { type EvalCase, factHolds, grade, type ToolCall } from "./graders";
 import { reportLine } from "./report";
-import { chatRequestSettings } from "../src/features/chat/turn";
+import { chatRequestSettings } from "../../src/features/chat/turn";
 
 /** The owner's limit is $4; the guard stops at $3.50 so the last call cannot pass it. */
 const budgetLimitUsd = 3.5;

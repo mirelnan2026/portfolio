@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evalCases } from "../../../evals/cases";
+import { evalCases } from "../../../evals/chat/cases";
 import { canAsk } from "./client";
 import { chatSuggestions } from "./suggestions";
 

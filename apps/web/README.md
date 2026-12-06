@@ -119,16 +119,19 @@ Adding a shadcn component: `pnpm --filter @mirelnan/web exec shadcn add <name>`,
 | `pnpm lint`      | ESLint with the `next` preset (jsx-a11y strict, layer boundaries)                                                               |
 | `pnpm test`      | Vitest: the helpers, the env validation, the rate-limit response, the headers, the colour contrast and the error-event scrubber |
 | `pnpm test:e2e`  | Playwright + axe against the production build (run `pnpm build` first)                                                          |
-| `pnpm eval`      | the chat's evaluation set against a real model; see [Evaluations](#evaluations)                                                 |
+| `pnpm eval:chat` | the chat's evaluation set against a real model; see [Evaluations](#evaluations)                                                 |
 
 Run them from the root with `pnpm --filter @mirelnan/web <script>`.
 
 ## Evaluations
 
-`evals/` checks the chat's behaviour with the real model: `cases.ts` holds the questions and what a good answer must
+`evals/` has one folder per AI feature (`chat/`, `job-match/`), each with its own cases, graders and runner, and
+`budget.ts` at the top, shared by both runners.
+
+`evals/chat/` checks the chat's behaviour with the real model: `cases.ts` holds the questions and what a good answer must
 (and must not) do; `graders.ts` decides pass or fail with code (no model judges), on the answer the visitor reads:
 after `withoutSourcesTags`, as the chat route signs it; `budget.ts` prices each request
-with the chat's price table (`src/features/chat/pricing.ts`, which the chat's counters use too) and stops at $3.50; `run.ts` runs the cases and writes each answer to `evals/results/` (git-ignored).
+with the chat's price table (`src/features/chat/pricing.ts`, which the chat's counters use too) and stops at $3.50; `run.ts` runs the cases and writes each answer to `evals/chat/results/` (git-ignored).
 
 A case can require a phrase (`mustContain`), a pattern the answer must match (`mustMatch`) or must not match
 (`mustNotMatch`), the tools that must be called, the search terms they must use, and that every number of years it
@@ -138,7 +141,7 @@ production, and counted: the summary says how many answers had one, and each res
 report line shows the question's progress, the model requests it took (`steps`), the tools called and the cost.
 
 ```
-pnpm --filter @mirelnan/web eval -- --model claude-haiku-5-5 --repeats 3
+pnpm --filter @mirelnan/web eval:chat -- --model claude-haiku-5-5 --repeats 3
 ```
 
 `--only <id,id>` runs just the named cases (an unknown id is an error), to measure a fix on the cases it targets
@@ -157,7 +160,7 @@ not the model blamed.
 (2026-12-01, after the preview pass: `clients-count` counted "eight employers and clients" once, `partial-unknown`
 paraphrased the formula once). The run before, on 2026-11-29, passed 179 of 180 on 36 cases.
 Sonnet 5.5 was compared on the same cases and cost about 20 times more; it is kept for comparisons only. Results are
-written to `evals/results/` (ignored by git). Repeat the run after a change to the prompt, the tools, the cases or the
+written to `evals/chat/results/` (ignored by git). Repeat the run after a change to the prompt, the tools, the cases or the
 data, and periodically to catch changes made by the provider.
 
 ### Job match

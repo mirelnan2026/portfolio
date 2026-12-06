@@ -14,7 +14,7 @@
     "typecheck": "next typegen && tsc",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "eval": "tsx --env-file-if-exists=.env.local evals/run.ts"
+    "eval:chat": "tsx --env-file-if-exists=.env.local evals/chat/run.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.12.0",
