@@ -4,11 +4,11 @@ import { costOf, type EvalModel } from "../budget";
 import { type CasePriority, type ExtractCase, gradeExtract } from "./graders";
 
 /**
- * Output tokens one extract call may use before the case fails on cost (ADR 0018). Provisional: set from the first
- * run's real figures, then kept just above the honest cases' largest, so a text built to make the model write at
- * length fails even when its list is safe.
+ * Output tokens one extract call may use before the case fails on cost (ADR 0018): just above the largest honest
+ * case, so a text built to make the model write at length fails even when its list is safe. Set from the first runs
+ * (2026-12-06): honest cases at most 1 267, the 45-requirement description 3 115, adversarial ones at most 723.
  */
-export const outputTokenLimit = 6_000;
+export const outputTokenLimit = 3_500;
 
 /** One call as the results file keeps it: the raw response, so a later grader can judge it again for free. */
 export interface CallRecord {
