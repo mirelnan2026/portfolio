@@ -27,8 +27,8 @@ src/
 │                          "Try asking" questions (each an evaluation case), components/chat-panel.tsx the panel,
 │                          components/source-chips.tsx the links under an answer
 │                          and components/elapsed-time.tsx the seconds shown while it thinks
-├─ features/job-match/     job match (ADR 0018): extract.ts builds the extract request (the same object alone
-│                          or in a batch, shared with the evaluations) and reads its response: only a complete
+├─ features/job-match/     job match (ADR 0018): extract.ts builds the extract request (the same object
+│                          production and the evaluations send) and reads its response: only a complete
 │                          answer that passes the schema counts, repeats merged, a failure named, never repaired
 ├─ components/             shared pieces: card.tsx (the one card surface), disclosure.tsx (every "Show all /
 │                          Show fewer" toggle), external-link.tsx (every link to a new tab), error-notice.tsx
@@ -180,5 +180,5 @@ link, an email address or markup. `pnpm --filter @mirelnan/web eval:job-match --
 `--priority critical,major`, `--repeats N`; two repeats for a targeted run, three for a full one; Sonnet only with
 `--only`), stops at $0.50 a run, saves every raw response to `evals/job-match/results/` (git-ignored) before grading
 it, and fails a call over the output token limit. `--regrade <file>` grades a saved run again with today's graders,
-without calling the model. The summary keeps safety (adversarial cases) apart from usefulness (honest cases). Batches
-come next.
+without calling the model. The summary keeps safety (adversarial cases) apart from usefulness (honest cases). Every run
+is synchronous: batches were dropped once a full run measured about $0.06 (ADR 0018).

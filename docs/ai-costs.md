@@ -83,9 +83,10 @@ price table, and it is measured like any other change.
 - **One variable per change,** so a run is never repeated because two changes were mixed.
 - **The expensive model only where it is needed:** Haiku runs every case; a case it fails is first fixed in the
   prompt, and only a case the prompt cannot fix is run on Sonnet, alone, with two repeats.
-- **For job match** ([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md), being built): every raw output is saved,
-  so a fixed grader grades the saved run again without a model call; full runs go through the Message Batches API,
-  at half the price of every token with the same model and settings; repeats are two for a targeted run and three
+- **For job match** ([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md)): every raw output is saved, so a fixed
+  grader grades the saved run again without a model call; every run is synchronous (the Message Batches API, at half
+  the price, was planned and dropped once a full run of 120 calls measured about $0.06: the saving did not pay for
+  the wait and the code); repeats are two for a targeted run and three
   for a full one; each call is evaluated on its own, so testing the match call never pays for an extract call.
 - **A setting that lowers production's cost is an experiment,** like any other: a lower effort for job match's
   extract call will be measured on its own once extract passes, and adopted only if the results hold.

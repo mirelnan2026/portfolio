@@ -366,7 +366,7 @@ showed where the extraction rules above were too narrow (owner decisions, 2026-1
 - **At most 30 requirements**, each at most 160 characters. The longest description gave about 27 once the
   responsibilities that repeat a requirement were merged; the others 6 to 20. Above either limit the result is a
   generic error, never a list cut short: a cut list would silently drop requirements the visitor cannot see were
-  there. The 10 000-character limit on the input stays: pasting the description, not the page around it, is the
+  there (_amended below: the model cuts the list itself, so a result at the limit carries a warning_). The 10 000-character limit on the input stays: pasting the description, not the page around it, is the
   visitor's part, and the guide under the field (below) says so.
 - **`minMonths` replaces `minYears`.** Descriptions also write months ("at least 6 months", "24 months"), which a
   whole number of years cannot hold. Extract writes the duration asked in months (3 years = 36), only when the
@@ -585,3 +585,21 @@ column is the visitor's text, about the job. Three things are guarded whatever t
 
 An extract rule against an attack is kept when it is cheap and measured; one that fails after a second fix is
 dropped, and the first point rests on the match prompt and the server.
+
+**A list at the limit carries a warning (owner decision, 2026-12-06).** The measured case (45 real requirements)
+did not fail: twice in two runs the model returned exactly 40, the first 40 in the description's order, and left the
+last five out. The schema's limit reaches the model through its description, and the model keeps to it, so the
+server's check never sees more than 40 and "never a list cut short" cannot hold by the check alone. The result is
+kept (40 requirements are still a useful analysis), and a result with exactly 40 tells the visitor so: "This
+description lists 40 or more requirements: only the first 40 were analysed. Paste a shorter part to check the rest."
+A description with exactly 40 gets the same sentence, which stays true. It is counted as `atLimit`, so the counters
+say how often it happens. Rejected: a `truncated` field the model sets (a schema and prompt change to measure, and it
+rests on the model reporting its own cut); a higher limit (moves the same cut higher and costs output tokens, while
+the longest of 50 descriptions read listed 30).
+
+**Every evaluation run is synchronous: the batch runner is dropped (owner decision, 2026-12-06).** Batches were
+planned when an extract call was estimated at $0.001 to $0.004. Measured, it costs about $0.0005 (370 to 610 output
+tokens on average across the priorities), so a full run of the 40 cases three times is about $0.06, and a batch would
+save about $0.03 a run, against results that arrive in minutes or hours instead of about five minutes, and a second
+path through the runner to maintain. The rule about full runs going through the Message Batches API, above, no longer
+holds. Reconsidered if a run grows to hundreds of cases, or a full run moves to Sonnet.
