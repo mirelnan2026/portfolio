@@ -10,8 +10,9 @@ export type { CvRepositories, ToolResult } from "./tools/cv-tools";
 export { cvToolDefinitions } from "./tools/tool-definitions";
 export type { ToolDefinition } from "./tools/tool-definitions";
 
-export { buildSystemPrompt } from "./prompts/system-prompt";
+export { buildChatPrompt } from "./prompts/chat-prompt";
 export { buildExtractPrompt, extractUserMessage } from "./prompts/extract-prompt";
+export { buildMatchPrompt, matchUserMessage } from "./prompts/match-prompt";
 
 export {
   extractResultSchema,

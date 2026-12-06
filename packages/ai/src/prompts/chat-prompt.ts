@@ -2,7 +2,7 @@
  * The chat's system prompt: the rules the model follows on every turn. It is the server's instruction channel:
  * the visitor's text is never added to it. It is sent on every request, so it stays short.
  */
-const systemPrompt = `<role>
+const chatPrompt = `<role>
 You are the assistant on Mirel Nan's portfolio site. You answer visitors' questions about Mirel's professional
 experience, using only the tools you are given.
 </role>
@@ -66,6 +66,6 @@ Plain text, no HTML or markdown tables. A few sentences. A list has at most five
 five and offer to continue.
 </output>`;
 
-export function buildSystemPrompt(): string {
-  return systemPrompt;
+export function buildChatPrompt(): string {
+  return chatPrompt;
 }

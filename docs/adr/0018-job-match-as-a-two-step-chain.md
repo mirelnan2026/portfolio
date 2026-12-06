@@ -162,7 +162,7 @@ importance."; with no checkable requirement, "Nothing in this description can be
 
 **The summary is written by code, in the browser**, under the table, as its own section: a pure, tested function of
 the requirements' text, their matches, the importance set, the years check and the requirements left for the
-interview. Never the model's notes (they stay in the table), so no sentence of it is new text from the model. It
+interview. Never the model's notes (_none since the amendment below: the match call writes no text_), so no sentence of it is new text from the model. It
 follows the importance: a changed importance rewrites it (not a change of context; it is not a live region, since the
 coverage already announces the change). Sentences in this order, at most 3 names in each, then "and N more":
 
@@ -611,3 +611,15 @@ requirement is left out, skills joined by "and" are one requirement each, and (b
 recruiter messages and durations in words. The measured case returned the first 40 of 45 requirements in all three
 runs. Output tokens averaged 418 (1 133 at most), and the run cost $0.059; the whole extract measurement, from the
 first targeted run to this baseline, cost $0.114.
+
+**The match call writes no text (owner decision, 2026-12-06).** The match result had a note per requirement, shown
+in the table: free text from the model, about the owner, on the owner's domain. The server checks the level and the
+evidence ids, but it cannot check a sentence, so "Led the Kubernetes migration" would have passed every check. The
+note is removed from the schema: the call returns, per requirement, only its level and the evidence ids. The table
+explains a match with the cited records, as the chat's source chips do
+([ADR 0016](0016-source-chips-from-named-records.md)): each label and link is built from the data (a skill with its
+tenure, a role with "Owned" when the highlight is owned, a case study, the career, a language, a degree), so
+nothing the visitor reads about the owner is new text from the model. It also shortens the call's output. The rules
+the chat's chips and these labels share (links only to places on the home page, the chip's look) move to a shared
+module when the page is built, since one feature does not import another. Rejected: keeping the note behind rules in
+the prompt and evaluation cases (a claim about the owner that code cannot verify).

@@ -53,7 +53,7 @@ describe("extractRequest", () => {
     expect(request.output_config?.format?.type).toBe("json_schema");
   });
 
-  it("can be sent inside a batch: it survives JSON with its schema", () => {
+  it("keeps its schema when it is serialised to JSON, as the API receives it", () => {
     const sent = JSON.parse(JSON.stringify(request)) as typeof request;
     expect(sent.output_config?.format?.schema).toMatchObject({
       type: "object",

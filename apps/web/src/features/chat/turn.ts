@@ -1,5 +1,5 @@
 import type { ChatConversation, CvRepositories, ToolOutput } from "@mirelnan/ai";
-import { buildSystemPrompt, cvToolDefinitions, runCvTool, withoutSourcesTags } from "@mirelnan/ai";
+import { buildChatPrompt, cvToolDefinitions, runCvTool, withoutSourcesTags } from "@mirelnan/ai";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { TokenUsage } from "./pricing";
 
@@ -91,7 +91,7 @@ export async function runChatTurn(input: TurnInput): Promise<TurnResult> {
         {
           model: input.model,
           ...chatRequestSettings,
-          system: buildSystemPrompt(),
+          system: buildChatPrompt(),
           // The definitions are plain JSON Schema; the SDK's type expects a stricter object shape.
           tools: cvToolDefinitions as unknown as Anthropic.Tool[],
           messages,

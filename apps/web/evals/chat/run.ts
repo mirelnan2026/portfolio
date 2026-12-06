@@ -1,6 +1,6 @@
 import { appendFile, mkdir } from "node:fs/promises";
 import Anthropic from "@anthropic-ai/sdk";
-import { buildSystemPrompt, cvToolDefinitions, runCvTool, withSourcesNote } from "@mirelnan/ai";
+import { buildChatPrompt, cvToolDefinitions, runCvTool, withSourcesNote } from "@mirelnan/ai";
 import {
   connectToPostgres,
   createDrizzleRepositories,
@@ -70,7 +70,7 @@ async function askOnce(
       model,
       // The same settings as the chat in production, so a change there is measured here.
       ...chatRequestSettings,
-      system: buildSystemPrompt(),
+      system: buildChatPrompt(),
       // The definitions are plain JSON Schema; the SDK's type expects a stricter object shape.
       tools: cvToolDefinitions as unknown as Anthropic.Tool[],
       messages,

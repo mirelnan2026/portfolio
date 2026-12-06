@@ -20,7 +20,6 @@ const match = (overrides: Record<string, unknown> = {}) => ({
   requirementId: "r1",
   match: "strong",
   evidenceIds: ["skill:react"],
-  note: "Used in every frontend role.",
   ...overrides,
 });
 
@@ -34,7 +33,6 @@ describe("jobMatchLimits", () => {
       maxRequirementLength: 160,
       maxMonthsAsked: 600,
       maxEvidencePerRequirement: 5,
-      maxNoteLength: 240,
     });
   });
 });
@@ -140,7 +138,7 @@ describe("extractResultSchema", () => {
 describe("matchResultSchema", () => {
   it.each([
     ["a strong match", [match()]],
-    ["a missing one with no evidence", [match({ match: "missing", evidenceIds: [], note: "" })]],
+    ["a missing one with no evidence", [match({ match: "missing", evidenceIds: [] })]],
     ["no match", []],
     [
       "the most evidence",
@@ -153,7 +151,6 @@ describe("matchResultSchema", () => {
         }),
       ],
     ],
-    ["a note at its exact limit", [match({ note: "a".repeat(jobMatchLimits.maxNoteLength) })]],
   ])("accepts %s", (_name, matches) => {
     expect(matchResultSchema.safeParse({ matches }).success).toBe(true);
   });
@@ -175,10 +172,8 @@ describe("matchResultSchema", () => {
       ],
     ],
     ["an empty evidence id", [match({ evidenceIds: [""] })]],
-    [
-      "a note one character too long",
-      [match({ note: "a".repeat(jobMatchLimits.maxNoteLength + 1) })],
-    ],
+    // Owner decision, 2026-12-06: the page shows no text the model wrote about the owner.
+    ["a note, which the page would show as text about the owner", [match({ note: "Led it." })]],
     ["a level outside the list", [match({ match: "excellent" })]],
     ["no requirement id", [match({ requirementId: "" })]],
     ["a score of its own", [match({ score: 0.9 })]],

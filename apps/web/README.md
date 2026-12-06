@@ -27,9 +27,11 @@ src/
 │                          "Try asking" questions (each an evaluation case), components/chat-panel.tsx the panel,
 │                          components/source-chips.tsx the links under an answer
 │                          and components/elapsed-time.tsx the seconds shown while it thinks
-├─ features/job-match/     job match (ADR 0018): extract.ts builds the extract request (the same object
-│                          production and the evaluations send) and reads its response: only a complete
-│                          answer that passes the schema counts, repeats merged, a failure named, never repaired
+├─ features/job-match/     job match (ADR 0018): extract.ts and match.ts build each call's request (the same
+│                          object production and the evaluations send) and read its response through
+│                          structured-response.ts: only a complete answer that passes the schema counts, a
+│                          failure named, never repaired; extract merges repeats, match runs checkMatch against
+│                          what was sent (the years check included); the match call writes no text
 ├─ components/             shared pieces: card.tsx (the one card surface), disclosure.tsx (every "Show all /
 │                          Show fewer" toggle), external-link.tsx (every link to a new tab), error-notice.tsx
 │                          (what both error pages show),

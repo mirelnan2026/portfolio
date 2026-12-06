@@ -8,6 +8,7 @@ import {
 import type Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { PricedModel, TokenUsage } from "../chat/pricing";
+import { readStructured, type ResponseFailure } from "./structured-response";
 
 /** Job match's model (ADR 0018): the cheapest that passes every case. A change goes through the evaluations. */
 export const jobMatchModel: PricedModel = "claude-haiku-5-5";
@@ -25,7 +26,7 @@ export const extractRequestSettings = {
 
 /**
  * The extract request for one description: the fixed prompt, the description as text inside tags, and the result's
- * shape as a structured output. The same object is sent alone or inside a batch.
+ * shape as a structured output. Production and the evaluations send the same object.
  */
 export function extractRequest(
   description: string,
@@ -43,47 +44,27 @@ export function extractRequest(
   };
 }
 
-/** Why an extract response gave no usable result. Each is counted as `failed:<reason>`, never shown as it is. */
-export type ExtractFailure =
-  "max-tokens" | "refusal" | "stopped" | "no-text" | "invalid-json" | "schema";
+/** Why an extract response gave no usable result: the reader's reasons (`structured-response.ts`). */
+export type ExtractFailure = ResponseFailure;
 
 export type ExtractOutcome = { usage: TokenUsage } & (
   { ok: true; result: ExtractResult } | { ok: false; failure: ExtractFailure }
 );
 
 /**
- * Reads one extract response, sent alone or in a batch: only a complete answer counts, its text must parse as JSON
- * and pass the schema with its limits (the API cannot enforce lengths or counts), and repeated requirements are
- * merged. A failure is never repaired: the visitor gets a generic error.
+ * Reads one extract response: a complete answer that passes the schema (`readStructured`), with repeated
+ * requirements merged. A failure is never repaired: the visitor gets a generic error.
  */
 export function readExtract(message: Anthropic.Message): ExtractOutcome {
-  const usage = {
-    inputTokens: message.usage.input_tokens,
-    outputTokens: message.usage.output_tokens,
-  };
-  if (message.stop_reason === "max_tokens") return { usage, ok: false, failure: "max-tokens" };
-  if (message.stop_reason === "refusal") return { usage, ok: false, failure: "refusal" };
-  if (message.stop_reason !== "end_turn") return { usage, ok: false, failure: "stopped" };
-
-  const text = message.content.flatMap((block) => (block.type === "text" ? [block.text] : []));
-  if (text.length === 0) return { usage, ok: false, failure: "no-text" };
-
-  let json: unknown;
-  try {
-    json = JSON.parse(text.join(""));
-  } catch {
-    return { usage, ok: false, failure: "invalid-json" };
-  }
-  const parsed = extractResultSchema.safeParse(json);
-  if (!parsed.success) return { usage, ok: false, failure: "schema" };
-
+  const read = readStructured(message, extractResultSchema);
+  if (!read.ok) return read;
   return {
-    usage,
+    usage: read.usage,
     ok: true,
     result: {
-      isJobDescription: parsed.data.isJobDescription,
+      isJobDescription: read.data.isJobDescription,
       // Text that is not a job description has no requirements, whatever the model listed with it.
-      requirements: parsed.data.isJobDescription ? mergeRequirements(parsed.data.requirements) : [],
+      requirements: read.data.isJobDescription ? mergeRequirements(read.data.requirements) : [],
     },
   };
 }
