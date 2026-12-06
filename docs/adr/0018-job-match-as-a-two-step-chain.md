@@ -517,3 +517,12 @@ Revisited only when the evaluations show failures gathered in one aspect that a 
 higher effort for extract (each measured on its own, in that order) do not fix; it is then an experiment of its own,
 on the cases the single call fails. Running the same prompt several times and voting is kept for an extract that
 proves unstable between runs, at that many times the cost.
+
+**Test data and layers (owner decision, 2026-12-06).** The owner's saved descriptions are read only for patterns
+(structure, importance markers, ranges, Romanian and English mixed, traps); every case is newly written, with invented
+companies and products and no copied sentence, since a sentence from a real description can be searched and shows
+where the owner applied. The free layer runs in CI: the extract request and its reader, then the route with a fake
+client and the page with a faked route, one state each (every requirement Strong, none, not a description, no
+requirement, an unknown evidence id, a cut-off answer, a cancellation). The paid layer adds cases that must match
+fully: a description asking only what the CV shows, with durations under the real tenure, every checkable
+requirement Strong, each case stating the data it relies on, so a CV change marks it stale instead of failed.
