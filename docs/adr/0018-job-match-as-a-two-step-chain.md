@@ -1,6 +1,7 @@
 # 0018. Job match is a chain of two model calls, with nothing stored but counters
 
-- Status: Accepted, amended 2026-12-06 (see [Amendment](#amendment-2026-12-06-31-descriptions-read))
+- Status: Accepted, amended 2026-12-06 (see [Amendment](#amendment-2026-12-06-31-descriptions-read) and
+  [the second](#amendment-2026-12-06-50-descriptions-read))
 - Date: 2026-12-05
 
 ## Context
@@ -415,3 +416,27 @@ requirements.
   for 30).
 - − `career` lets the model satisfy a years requirement without naming a skill; the rule that a skill, when cited,
   decides, and its evaluation case, are what keep it honest.
+
+## Amendment (2026-12-06): 50 descriptions read
+
+The owner added 19 more the same day, as the schemas were written: three-tier lists ("Required / Should have / Nice
+to have"), an inline "Nice to have:" sentence of nine items, a posting for several levels with its requirements
+written as reasons not to apply, run-on prose with no list, a duration over a list of skills ("3 years of MongoDB,
+TypeScript and React"), a range ("2-3 years"), certifications, and languages with a CEFR level ("German and English
+at C1+"). Two changes to the schemas (owner decision, 2026-12-06, "change the schema if the analysis needs it"):
+
+- **At most 40 requirements, not 30.** The longest description listed 16 requirements and 14 desirables before its
+  responsibilities added any; another packed eight technologies into one bullet. 30 would have turned well-formed
+  descriptions into errors. Ten more rows cost about a thousand output tokens across the two calls.
+- **`language` and `education` are kinds.** They have their own evidence since the first amendment, and the counters
+  (`missingKind:<kind>`) should say how often a language or a degree is what the CV lacks, rather than hide it in
+  `other`. A certification is `education`; the CV lists none, so it is Missing.
+
+Everything else fits the schemas as they are, and goes into the extract prompt and its cases: "Should have",
+"Desirable", "Advantages", "A plus", "a strong plus", "Optional" and "ideally" read as the table above says
+("Should have" is `required`, as everything outside an optional section); a range keeps its lower bound; a level
+posted alone is read for its own level; a reason not to apply is written as the requirement it implies; a bullet
+stays one requirement unless its parts differ in importance ("fluent English, German as an advantage") or carry a
+duration of their own ("5+ years in software, including 2+ years building LLM agents"). A CEFR level asked is
+judged by the match call against the level the CV states, with a case, and gets no field: one description in 50
+wrote one.

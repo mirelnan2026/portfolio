@@ -562,8 +562,8 @@ code review checks security.
   return public CV data; no secrets or private data in prompts; `max_tokens` and conversation length capped; model
   output rendered as text/sanitized markdown (never `dangerouslySetInnerHTML`); job-match output validated with zod;
   **job match is a chain of two calls** ([ADR 0018](docs/adr/0018-job-match-as-a-two-step-chain.md)): _extract_
-  reads the job description and returns only requirements, plus what only its responsibilities name (≤ 30, each
-  ≤ 160 characters, more is a generic error, never a cut list; `kind` from a fixed list, `importance` `required` or
+  reads the job description and returns only requirements, plus what only its responsibilities name (≤ 40, each
+  ≤ 160 characters, more is a generic error, never a cut list; `kind` from a fixed list, `language` and `education` included, `importance` `required` or
   `nice-to-have` by the ADR's table, Romanian markers included, `minMonths` only when the description writes a
   number, `checkable: false` for what a CV cannot show), _match_ gets only the checkable requirements and the CV's
   evidence list with ids built by code (`skill:`, `highlight:`, `case-study:`, `career`, `language:<code>`,
