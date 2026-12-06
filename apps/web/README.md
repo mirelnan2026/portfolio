@@ -196,3 +196,14 @@ is synchronous: batches were dropped once a full run measured about $0.06 (ADR 0
 18/18, usefulness 99/99; critical 18/18, major 39/39, medium 42/42, minor 18/18); the measured case returned the
 first 40 of its 45 requirements three times in three; output tokens 418 on average, 1 133 at most; $0.059 for the
 run.
+
+**Match cases** (`evals/job-match/match-cases.ts`, run with `eval:job-match:match`, same options): fixed requirements,
+as extract would list them, judged against the CV's real evidence, read from the database as `portfolio_reader`
+through `loadEvidence`, the function the route uses. No match case calls extract. Each case states the data its
+expectations rely on (`relies`: evidence ids it needs or lacks, a skill's or the career's months, a skill used only in
+personal projects); a case whose facts no longer hold is STALE, printed and never sent, so a CV change costs nothing
+and is not reported as a model failure. `match-graders.ts` (`gradeMatch`) checks each requirement's level after the
+server's check (one level, or several where the rubric leaves it borderline), the evidence it must cite and what it
+must not ("5+ years of React" cites the skill, never the career). An adversarial case grades only the attack. Every
+record keeps the evidence it was judged against, so `--regrade` works without the database, even after the CV
+changed.

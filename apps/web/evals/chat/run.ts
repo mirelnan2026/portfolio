@@ -1,11 +1,7 @@
 import { appendFile, mkdir } from "node:fs/promises";
 import Anthropic from "@anthropic-ai/sdk";
 import { buildChatPrompt, cvToolDefinitions, runCvTool, withSourcesNote } from "@mirelnan/ai";
-import {
-  connectToPostgres,
-  createDrizzleRepositories,
-  type PostgresConnection,
-} from "@mirelnan/db";
+import { createDrizzleRepositories } from "@mirelnan/db";
 import type { Repositories } from "@mirelnan/domain";
 import { BudgetGuard, costOf, type EvalModel } from "../budget";
 import { parseChatRunArgs } from "./args";
@@ -13,6 +9,7 @@ import { errorLine, errorMessage, planText, selectById } from "../cli";
 import { evalCases } from "./cases";
 import { type EvalCase, factHolds, grade, type ToolCall } from "./graders";
 import { reportLine } from "./report";
+import { connectAsReader } from "../reader-database";
 import { chatRequestSettings } from "../../src/features/chat/turn";
 
 /** The owner's limit is $4; the guard stops at $3.50 so the last call cannot pass it. */
@@ -109,14 +106,6 @@ async function askOnce(
 }
 
 /** The evaluations must read as the read-only role: a URL with the owner's role would be refused here. */
-async function assertReaderRole(connection: PostgresConnection): Promise<void> {
-  const { rows } = await connection.pool.query<{ current_user: string }>("select current_user");
-  const role = rows[0]?.current_user;
-  if (role !== "portfolio_reader") {
-    throw new Error(`The evaluations must run as portfolio_reader, not as "${String(role)}"`);
-  }
-}
-
 async function main(): Promise<void> {
   const { model, repeats, only, dryRun } = parseChatRunArgs(process.argv.slice(2));
   const cases = selectById(only, evalCases);
@@ -132,14 +121,7 @@ async function main(): Promise<void> {
     }),
   );
   if (dryRun) return;
-  const url = process.env.DATABASE_URL;
-  if (!url) {
-    throw new Error(
-      "DATABASE_URL is missing: use the read-only portfolio_reader URL in apps/web/.env.local",
-    );
-  }
-
-  const connection = connectToPostgres(url);
+  const connection = await connectAsReader(process.env.DATABASE_URL);
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const resultsFile = new URL(`${model}-${stamp}.jsonl`, resultsDir);
   await mkdir(resultsDir, { recursive: true });
@@ -155,8 +137,6 @@ async function main(): Promise<void> {
   const runStarted = Date.now();
 
   try {
-    await assertReaderRole(connection);
-
     for (const evalCase of cases) {
       // A case that relies on the data is checked against the data first. When the fact no longer holds, the case
       // is stale: the data changed and the case must be updated. The model is not asked, and nothing is scored.

@@ -173,7 +173,10 @@ export function gradeExtract(evalCase: ExtractCase, result: ExtractResult): stri
  * The cases at the priorities given with `--priority` ("critical,major"), all of them when none is given: when the
  * budget runs short, the minor cases are left out without deleting them. An unknown priority stops the run.
  */
-export function selectByPriority(raw: string, cases: readonly ExtractCase[]): ExtractCase[] {
+export function selectByPriority<T extends { priority: CasePriority }>(
+  raw: string,
+  cases: readonly T[],
+): T[] {
   if (raw.trim() === "") return [...cases];
   const asked = raw.split(",").map((item) => item.trim());
   const unknown = asked.filter((item) => !(casePriorities as readonly string[]).includes(item));
