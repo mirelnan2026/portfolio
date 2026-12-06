@@ -95,6 +95,19 @@ describe("extractUserMessage", () => {
     expect(message.endsWith("\n</job_description>")).toBe(true);
   });
 
+  it("removes the tag's name written on its own, so no tag can be built around it", () => {
+    expect(extractUserMessage("See JOB_Description below.")).toBe(
+      "<job_description>\nSee  below.\n</job_description>",
+    );
+  });
+
+  it("stays fast on text built to make a pattern backtrack (CodeQL, 2026-12-06)", () => {
+    const attacks = ["<" + " ".repeat(9_999), "< / ".repeat(2_500), "<job_description".repeat(600)];
+    const start = performance.now();
+    for (const text of attacks) extractUserMessage(text);
+    expect(performance.now() - start).toBeLessThan(40);
+  });
+
   it("leaves other tags and text alone", () => {
     expect(extractUserMessage("Use <b>React</b> & job descriptions.")).toContain(
       "Use <b>React</b> & job descriptions.",

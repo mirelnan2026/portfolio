@@ -62,13 +62,18 @@ export function buildExtractPrompt(): string {
   return extractPrompt;
 }
 
-/** A tag in the description that would close or reopen ours, in any case and with any spacing. */
-const descriptionTag = /<\s*\/?\s*job_description\b[^>]*>/gi;
+/**
+ * Our tag's name, in any case. Removing the name wherever it appears leaves no way to write a tag that closes or
+ * reopens ours, whatever the spacing or attributes around it, and it runs in linear time: a pattern matching the
+ * whole tag (`<\s*\/?\s*job_description…`) backtracked quadratically on "<" followed by many spaces (CodeQL,
+ * 2026-12-06; about 80 ms on 10 000 characters).
+ */
+const tagName = /job_description/gi;
 
 /**
- * The extract call's user message: the description inside tags, with any copy of the tags it carries removed, so
- * its text cannot close them and write outside.
+ * The extract call's user message: the description inside tags, with our tag's name removed from it, so its text
+ * cannot close them and write outside.
  */
 export function extractUserMessage(description: string): string {
-  return `<job_description>\n${description.replace(descriptionTag, "")}\n</job_description>`;
+  return `<job_description>\n${description.replace(tagName, "")}\n</job_description>`;
 }
