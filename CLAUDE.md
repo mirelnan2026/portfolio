@@ -118,9 +118,14 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   which matches any open ancestor (a closed disclosure inside an open one read "Show less"). "Earlier experience" stays
   a plain `<details>`: one label in 16px, a different structure.
 - `apps/web/src`: `app/` is routing only; feature code lives in `features/<feature>/`; shadcn components in
-  `components/ui/`; layout pieces in `components/layout/`: everything that places content on the page, the site's
-  frame (header, navigation, footer, skip link) and the wrappers a page puts around its sections (`PageSection`; owner
-  decision, 2026-12-07). Layout components never import from `features/`; they get plain props. **Feature slices, one-way dependencies** ([ADR 0020](docs/adr/0020-feature-slices-and-one-way-dependencies.md)):
+  `components/ui/`. **Where a shared component lives** (owner decision, 2026-12-07), by one test: take it away and
+  see what the page loses. If the placement breaks (where content sits, how much room it has, the frame around it),
+  it goes in `components/layout/`: the site's frame (`SiteHeader`, `SectionNav`, `ThemeToggle`, `SkipLink`,
+  `SiteFooter`; the frame's own controls stay with it) and the page's structure (`PageSection`). If an object
+  disappears (a card, a link, a title, a toggle), it goes in the root of `components/`: `Card` is the object placed,
+  never the placement, so it is not layout; nor is `SectionHeading` (text). No atomic-design or per-kind folders;
+  the root is split by its largest kind only past about 12 files. Layout components never import from `features/`;
+  they get plain props. **Feature slices, one-way dependencies** ([ADR 0020](docs/adr/0020-feature-slices-and-one-way-dependencies.md)):
   `app` → `features/<x>` → `components` / `server` / `lib` → packages. A feature owns all its code, its server code
   included (contract, handler, counters); a feature never imports another (what two need moves down: the price table
   is `server/model-pricing.ts`; what a page combines, `app/` passes through a slot); `components/` and `lib/` never

@@ -46,14 +46,16 @@ src/
 │                          contract.ts is everything that leaves the pipeline (the response, the error body,
 │                          the failures by name, the analysis as counted), so the handler, the page and
 │                          stats.ts (the fields an analysis adds to jobmatch:stats) never import each other
-├─ components/             shared pieces: card.tsx (the one card surface), disclosure.tsx (every "Show all /
-│                          Show fewer" toggle), external-link.tsx (every link to a new tab), error-notice.tsx
-│                          (what both error pages show), section-heading.tsx (every
-│                          section title), elapsed-time.tsx (the seconds shown while the chat or job match waits),
-│                          e2e-error-trigger.tsx (the error pages' test hook, built only with E2E_ERROR_PAGES)
-├─ components/layout/      what places content on the page: header, section navigation, theme toggle, skip
-│                          link, footer, and page-section.tsx (the full-width wrapper a page puts around each
-│                          section, plain or band; the home page alternates them)
+├─ components/             shared pieces of content (take one away and an object disappears): card.tsx (the
+│                          one card surface), disclosure.tsx (every "Show all / Show fewer" toggle),
+│                          external-link.tsx (every link to a new tab), error-notice.tsx (what both error
+│                          pages show), section-heading.tsx (every section title), elapsed-time.tsx (the
+│                          seconds shown while the chat or job match waits), e2e-error-trigger.tsx (the
+│                          error pages' test hook, built only with E2E_ERROR_PAGES)
+├─ components/layout/      what places content (take one away and the placement breaks): the frame (header,
+│                          section navigation, theme toggle, skip link, footer) and page-section.tsx (the
+│                          full-width wrapper a page puts around each section, plain or band; the home page
+│                          alternates them)
 ├─ components/ui/          shadcn/ui components on Base UI, with our accessibility fixes
 ├─ lib/                    the fonts (shared with global-error), security headers, deployment flags, the canonical origin, the 429 and 503 responses, formatElapsed
 ├─ server/                 env validation, the composition root, the rate limiter and the chat turn
