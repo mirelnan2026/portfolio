@@ -29,6 +29,13 @@ export default defineConfig(library, {
   prefix, `no-console` (a warning; allowed in command-line scripts by a local override).
 - **Layer boundaries** are `no-restricted-imports` patterns: an import that breaks the dependency direction
   fails lint, so the architecture is enforced, not only documented.
+- **Slice boundaries** (`./slice-boundaries`,
+  [ADR 0020](../../docs/adr/0020-feature-slices-and-one-way-dependencies.md)):
+  `sliceBoundaries({ slicesDir, slices, alias?, sharedDirs, messages })` returns config blocks in which no slice (a
+  feature of `apps/web`, a capability of `packages/ai`) imports another and no shared folder imports a slice: static,
+  type-only, re-exported and dynamic imports, by alias and by relative path. `folderNames(dir, { except })` lists the
+  slices when ESLint starts, so a new folder is covered at once. Types in `slice-boundaries.d.ts`. Tested in each
+  consumer against its real config.
 - Plain JavaScript files skip type-aware rules (`disableTypeChecked`).
 
 ## Versions

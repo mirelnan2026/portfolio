@@ -6,7 +6,11 @@
   "exports": {
     "./base": "./base.js",
     "./library": "./library.js",
-    "./next": "./next.js"
+    "./next": "./next.js",
+    "./slice-boundaries": {
+      "types": "./slice-boundaries.d.ts",
+      "default": "./slice-boundaries.js"
+    }
   },
   "dependencies": {
     "@eslint/js": "catalog:",

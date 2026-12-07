@@ -47,13 +47,20 @@ app/  →  features/<x>/  →  components/ · server/ · lib/  →  packages
 - **Shared only at the second or third real use**, as components already are (owner rule, 2026-12-04): nothing is
   moved down "for later".
 
-**Checked by ESLint, not by review.** `apps/web/eslint.boundaries.js` builds one
-`@typescript-eslint/no-restricted-imports` block per feature folder, read from `src/features` when ESLint starts (a
-new feature is covered the day its folder exists), forbidding the other features by alias and by relative path,
-type imports and re-exports included, and one block forbidding any feature in `components/` and `lib/`. A rule of its
-own, so it never replaces the core rule that keeps the database drivers out of the app. `no-restricted-imports` does
-not see a dynamic `import()`, so each block also refuses it through `no-restricted-syntax` with the same paths. `eslint.boundaries.test.ts` runs the
-real config on probe imports, allowed and forbidden, and checks that every feature folder has its block.
+**The same rule in `packages/ai`.** Its folders mixed two axes: `chat/` and `job-match/` by capability, `prompts/`
+and `tools/` by kind, and `prompts/match-prompt.ts` imported from `job-match/` while `job-match/evidence.ts` imported
+from `tools/`. It now has one folder per capability (`chat/`, `job-match/`, `cv-tools/`), each holding its prompts,
+because a prompt changes with its schema and its checks; `shared/` holds what two use (the tenure phrase). No
+`prompts/` folder: the prompts are the `*prompt.ts` files, and their length is tested per prompt anyway.
+
+**Checked by ESLint, not by review.** `sliceBoundaries` (`@mirelnan/eslint-config/slice-boundaries`, shared at its
+second use) builds one `@typescript-eslint/no-restricted-imports` block per slice folder, read when ESLint starts (a
+new feature or capability is covered the day its folder exists), forbidding the other slices by alias and by
+relative path, type imports and re-exports included, and one block forbidding any slice in the shared folders
+(`components/` and `lib/` in the web app, `shared/` in `ai`). A rule of its own, so it never replaces the core rule
+that keeps the database drivers out. `no-restricted-imports` does not see a dynamic `import()`, so each block also
+refuses it through `no-restricted-syntax` with the same paths. `apps/web/eslint.boundaries.test.ts` and
+`packages/ai/src/slice-boundaries.test.ts` run each real config on probe imports, allowed and forbidden.
 
 **Not adopted:** a boundaries plugin (another dependency, for a rule twenty lines of config express);
 `import/no-restricted-paths` (it did not resolve this repository's imports, so it reported nothing); folders by

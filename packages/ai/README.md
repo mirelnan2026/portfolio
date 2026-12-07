@@ -18,7 +18,8 @@ src/
 [ADR 0020](../../docs/adr/0020-feature-slices-and-one-way-dependencies.md)): a capability holds all its code, its
 prompts included, because a prompt changes with its schema and its checks. There is no `prompts/` folder: the prompts
 are the `*prompt.ts` files. A capability never imports another; what two of them use moves to `shared/` at its second
-real use. One public `index.ts`, grouped by capability.
+real use. ESLint checks it (`sliceBoundaries` in `eslint.config.js`; tested by `src/slice-boundaries.test.ts`).
+One public `index.ts`, grouped by capability.
 
 **A new AI capability**, in its own folder:
 
