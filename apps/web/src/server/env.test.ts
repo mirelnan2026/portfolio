@@ -3,6 +3,7 @@ import {
   readAnthropicEnv,
   readChatSigningEnv,
   readErrorReportingEnv,
+  readJobMatchEnv,
   readRateLimitEnv,
   readServerEnv,
 } from "./env";
@@ -66,6 +67,41 @@ describe("readRateLimitEnv", () => {
     expect(() =>
       readRateLimitEnv({ UPSTASH_REDIS_REST_URL: "not a url", UPSTASH_REDIS_REST_TOKEN: token }),
     ).toThrow(/^(?!.*not-a-real-token)/s);
+  });
+});
+
+describe("readJobMatchEnv", () => {
+  it.each([
+    ["1", 1],
+    ["40", 40],
+    ["999999999", 999_999_999],
+  ])("reads %s as a whole number", (value, expected) => {
+    expect(readJobMatchEnv({ JOB_MATCH_GLOBAL_DAILY_LIMIT: value })).toEqual({
+      JOB_MATCH_GLOBAL_DAILY_LIMIT: expected,
+    });
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["empty", ""],
+    ["zero", "0"],
+    ["negative", "-5"],
+    ["a fraction", "10.5"],
+    ["in exponent form", "1e3"],
+    ["padded", " 10"],
+    ["with a leading zero", "010"],
+    ["too large to be meant", "1000000000"],
+    ["not a number", "many"],
+  ])("names the variable when it is %s", (_case, value) => {
+    expect(() => readJobMatchEnv({ JOB_MATCH_GLOBAL_DAILY_LIMIT: value })).toThrow(
+      "Missing or invalid environment variables: JOB_MATCH_GLOBAL_DAILY_LIMIT.",
+    );
+  });
+
+  it("never puts the value in the error", () => {
+    expect(() => readJobMatchEnv({ JOB_MATCH_GLOBAL_DAILY_LIMIT: "424242x" })).toThrow(
+      /^(?!.*424242)/s,
+    );
   });
 });
 
