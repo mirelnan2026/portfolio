@@ -9,16 +9,16 @@ limiting), GitHub for code and CI.
 
 Every service the site depends on. Secrets are never written here, only the names of the variables they become.
 
-| Platform                     | Used for                                                                                                                             | Secrets → where they go                                                                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| GitHub                       | repository, CI, Dependabot, secret scanning                                                                                          | none                                                                                                                        |
-| Vercel                       | hosting, previews, Web Analytics                                                                                                     | none (holds the variables below)                                                                                            |
-| Neon                         | Postgres: the CV data                                                                                                                | owner URL → `packages/db/.env.local` (`DATABASE_ADMIN_URL`); reader URL → `apps/web/.env.local` and Vercel (`DATABASE_URL`) |
-| Upstash                      | Redis (database `portfolio-redis`): the rate-limit counters, and the chat's daily counters (`chat:stats:<env>:<day>`, 90-day expiry) | REST URL and token → `apps/web/.env.local` and Vercel (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`)                |
-| Anthropic                    | Claude API: the chat                                                                                                                 | API key → `apps/web/.env.local` and Vercel (`ANTHROPIC_API_KEY`); spend limit set in the console                            |
-| Registrar                    | the domain `mirelnan.dev` and its DNS                                                                                                | none                                                                                                                        |
-| Google Search Console / Bing | indexing (Bing imported from Search Console)                                                                                         | none; verified by a DNS `TXT` record that must stay                                                                         |
-| Sentry (ADR 0014)            | server error alerts (EU region, free plan)                                                                                           | project DSN → Vercel (`SENTRY_DSN`, Production and Preview); optional locally, never in CI                                  |
+| Platform                     | Used for                                                                                                                                                    | Secrets → where they go                                                                                                     |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| GitHub                       | repository, CI, Dependabot, secret scanning                                                                                                                 | none                                                                                                                        |
+| Vercel                       | hosting, previews, Web Analytics                                                                                                                            | none (holds the variables below)                                                                                            |
+| Neon                         | Postgres: the CV data                                                                                                                                       | owner URL → `packages/db/.env.local` (`DATABASE_ADMIN_URL`); reader URL → `apps/web/.env.local` and Vercel (`DATABASE_URL`) |
+| Upstash                      | Redis (database `portfolio-redis`): the rate-limit counters, and the daily counters (`chat:stats:<env>:<day>`, `jobmatch:stats:<env>:<day>`, 90-day expiry) | REST URL and token → `apps/web/.env.local` and Vercel (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`)                |
+| Anthropic                    | Claude API: the chat and job match                                                                                                                          | API key → `apps/web/.env.local` and Vercel (`ANTHROPIC_API_KEY`); spend limit set in the console                            |
+| Registrar                    | the domain `mirelnan.dev` and its DNS                                                                                                                       | none                                                                                                                        |
+| Google Search Console / Bing | indexing (Bing imported from Search Console)                                                                                                                | none; verified by a DNS `TXT` record that must stay                                                                         |
+| Sentry (ADR 0014)            | server error alerts (EU region, free plan)                                                                                                                  | project DSN → Vercel (`SENTRY_DSN`, Production and Preview); optional locally, never in CI                                  |
 
 Vercel variables are **Sensitive**, for Production **and** Preview. No store is connected through a Vercel
 integration: each variable is set by hand.
@@ -158,6 +158,24 @@ The "Ask about me" panel is built only when `CHAT_ENABLED` is exactly `true`.
   production sees it with the chat turned off.
 - **Check that the chat is really out:** after that `false` build, `grep -rl "Your question" apps/web/.next/static`
   finds nothing. The HTML hiding the button is not enough: the panel's JavaScript must not be in the page either.
+
+### Job match (`JOB_MATCH_ENABLED`)
+
+`/api/job-match` answers only when `JOB_MATCH_ENABLED` is exactly `true`; off, it answers `404` before any other
+check. Not launched: no page links to it yet.
+
+- **Where it is set:** CI sets it in `ci.yml`. On Vercel, add `JOB_MATCH_ENABLED` = `true` for **Preview** only
+  (plain), and `JOB_MATCH_GLOBAL_DAILY_LIMIT` for **Preview** (and **Production** at launch): a whole number, every
+  visitor's analyses together in a day, counted per environment. It is not a secret, but the number stays out of the
+  repository (it says how many analyses take the feature offline); keep it in the password manager with the spend
+  limits. Missing or invalid, job match is closed: a generic `503` before any limit, reported to Sentry once per
+  instance.
+- **Launching:** both variables for **Production**, then redeploy. **To turn it off:** set `JOB_MATCH_ENABLED` for
+  Production to empty, then redeploy; then
+  `curl -s -o /dev/null -w "%{http_code}" -X POST https://mirelnan.dev/api/job-match` prints `404`. To stop spending
+  at once, revoke the production key as for the chat (they share it).
+- **Raising everyone's daily limit:** change `JOB_MATCH_GLOBAL_DAILY_LIMIT` and redeploy; the counter itself
+  (`ratelimit:job-match-global:<env>`) is a sliding window of 24 hours and needs no reset.
 
 ## Error monitoring (Sentry)
 

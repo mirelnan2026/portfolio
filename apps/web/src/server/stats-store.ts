@@ -39,8 +39,11 @@ export interface StatsCounterDeps {
  */
 export function createStatsCounter(deps: StatsCounterDeps) {
   return function count(fields: Readonly<Record<string, number>>): void {
-    const write = deps.store
-      .increment(statsKey(deps.feature, deps.environment, deps.now()), fields, statsTtlSeconds)
+    // Inside a promise, so a store that throws before it returns one (the Upstash client failing to start, say) is
+    // reported like a failed write instead of escaping to the route after the visitor's answer was paid for.
+    const key = statsKey(deps.feature, deps.environment, deps.now());
+    const write = Promise.resolve()
+      .then(() => deps.store.increment(key, fields, statsTtlSeconds))
       .catch((error: unknown) => {
         deps.reportError(error);
       });

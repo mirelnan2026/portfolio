@@ -47,6 +47,7 @@ describe("the dependency rule (ADR 0020) in @mirelnan/ai", () => {
     ["src/job-match/boundary-probe.ts", "../cv-tools/cv-tools"],
     ["src/cv-tools/boundary-probe.ts", "../chat/conversation"],
     ["src/shared/boundary-probe.ts", "../job-match/evidence"],
+    ["src/chat/boundary-probe.ts", "../../src/job-match/schemas"],
   ])("%s never imports %s", async (path, from) => {
     expect(await refused(path, from)).toBe(true);
   });

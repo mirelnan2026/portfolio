@@ -1,7 +1,7 @@
 import { cleanDescription, descriptionLimits } from "@mirelnan/ai";
 import { fail, ok, type Result } from "@mirelnan/domain";
 import { z } from "zod";
-import { readLimitedBody } from "../../server/read-limited-body";
+import { type BodyFailure, readLimitedBody } from "../../server/read-limited-body";
 
 /**
  * The most a job match request may weigh (ADR 0018): 10 000 characters of up to 4 bytes, plus the JSON around them. A
@@ -11,10 +11,11 @@ export const maxJobMatchBodyBytes = 48 * 1024;
 
 /**
  * Why a job match request was refused before any model call, each counted as `failed:request:<reason>`: the body was
- * too large to read, it was not `{ description }` as JSON, or the cleaned description was shorter or longer than the
- * limits. The page checks the lengths first, so the visitor reads one generic line for all of them.
+ * too large to read or its upload broke off, it was not `{ description }` as JSON, or the cleaned description was
+ * shorter or longer than the limits (a visitor who left mid-upload is counted as abandoned instead). The page checks
+ * the lengths first, so the visitor reads one generic line for all of them.
  */
-export type RequestFailure = "too-large" | "invalid" | "too-short" | "too-long";
+export type RequestFailure = BodyFailure | "invalid" | "too-short" | "too-long";
 
 /** What the rest of the pipeline reads: only the description, cleaned. */
 export interface JobMatchInput {
@@ -31,8 +32,9 @@ const bodySchema = z.strictObject({ description: z.string() });
 export async function parseJobMatchRequest(
   request: Request,
 ): Promise<Result<JobMatchInput, RequestFailure>> {
-  const text = await readLimitedBody(request, maxJobMatchBodyBytes);
-  if (text === null) return fail("too-large");
+  const read = await readLimitedBody(request, maxJobMatchBodyBytes);
+  if (!read.ok) return read;
+  const text = read.value;
 
   let json: unknown;
   try {

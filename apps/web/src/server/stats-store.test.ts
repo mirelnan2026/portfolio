@@ -77,6 +77,21 @@ describe("createStatsCounter", () => {
     await expect(Promise.all(pending)).resolves.toBeDefined();
     expect(reportError).toHaveBeenCalledExactlyOnceWith(failure);
   });
+
+  it("reports a store that throws before it returns a promise, and never throws either", async () => {
+    const failure = new Error("Missing or invalid environment variables: UPSTASH_REDIS_REST_URL.");
+    const store = {
+      increment: () => {
+        throw failure;
+      },
+    };
+    const { count, pending, reportError } = counter(store);
+    expect(() => {
+      count({ requests: 1 });
+    }).not.toThrow();
+    await Promise.all(pending);
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(failure);
+  });
 });
 
 describe("redisStatsStore", () => {

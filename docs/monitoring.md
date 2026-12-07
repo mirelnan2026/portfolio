@@ -122,12 +122,49 @@ The day is the UTC day: a conversation that crosses midnight UTC is split betwee
 Anthropic Console's usage page; `costMicroUsd` is an estimate from the price table in
 `apps/web/src/server/model-pricing.ts`.
 
-## Job match's counters (planned)
+## Job match's log line and counters
 
-Job match will count into its own hash, `jobmatch:stats:<env>:<YYYY-MM-DD>`, with the chat's rules (90 days, written
-after the response, numbers and fixed-list values only, never the description or a requirement's text). The fields
-and what each answers are in [ADR 0018](adr/0018-job-match-as-a-two-step-chain.md); this section gets the signals to
-watch when the feature ships.
+`/api/job-match` (behind `JOB_MATCH_ENABLED`, not launched yet) logs one line per analysis, never the description,
+a requirement or the IP:
+
+```json
+{
+  "event": "job_match",
+  "outcome": "matched",
+  "failure": null,
+  "requirements": 14,
+  "atLimit": false,
+  "durationMs": 9120,
+  "inputTokens": 6210,
+  "outputTokens": 1180,
+  "costMicroUsd": 1211
+}
+```
+
+`outcome` is `matched`, `not-a-job-description`, `failed` (with `failure`, `<step>:<reason>`) or `abandoned` (the
+visitor left). It counts into its own hash, `jobmatch:stats:<env>:<YYYY-MM-DD>`, with the chat's rules (90 days,
+written after the response, numbers and fixed-list values only):
+
+| Field                                                         | What it counts                                                                                                                    |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `requests`, `inputChars`, `durationMs`                        | analyses that ran to an end (not the abandoned ones), their total length and time: averages divide                                |
+| `outcome:<outcome>`                                           | each ending, `abandoned` included                                                                                                 |
+| `failed:<step>:<reason>`                                      | a failed analysis, by step (`request`, `extract`, `evidence`, `match`) and reason (`timeout`, `api-error`, `unknown-evidence`, …) |
+| `atLimit`                                                     | descriptions where extract stopped at 40 requirements (the visitor was told only 40 were analysed)                                |
+| `requirements`, `importance:<label>`, `notCheckable`          | requirements found, by label, and those left for the interview                                                                    |
+| `<match>:<label>`, `partialKind:<kind>`, `missingKind:<kind>` | how requirements were matched, and the kinds that were not Strong                                                                 |
+| `evidence:<id>`                                               | in how many analyses each record was cited                                                                                        |
+| `inputTokens`, `outputTokens`, `costMicroUsd`                 | both calls' tokens and cost, failed and abandoned ones included                                                                   |
+| `limited:minute`, `limited:day`, `limited:global`             | requests refused by each limit (a 429; a 503 from the limiter is not counted)                                                     |
+
+The cost fields undercount in one case: a call that ends in a timeout, an API error or the visitor's cancellation
+reports no tokens, although Anthropic may bill the input it already received (and a timed-out call is retried once).
+The Console's usage page stays the bill; a gap that grows with `failed:*:timeout` or `outcome:abandoned` is this.
+
+Signals to watch once it ships: `failed:match:*` for a structural reason above about 2% of `requests` (ADR 0018's
+threshold for adding a retry); any `limited:global` (everyone's allowance ran out: check Sentry and the minute and day
+counters for one visitor at work before raising it); `atLimit` growing (descriptions longer than the cap); a
+`missingKind` that keeps coming back (a skill the CV may be missing, or a matching rule to check).
 
 ## What to look for
 

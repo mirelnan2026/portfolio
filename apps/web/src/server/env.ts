@@ -25,6 +25,16 @@ const chatSigningEnvSchema = z.object({
     .refine((key) => key.length >= signatureKeyMinBytes),
 });
 
+const jobMatchEnvSchema = z.object({
+  // How many analyses every visitor together may start in a day (ADR 0018): a whole number from 1, written in
+  // digits only, so "1e3", "10.5" or " 10" are refused rather than read as something else. The number lives only
+  // here, never in a tracked file.
+  JOB_MATCH_GLOBAL_DAILY_LIMIT: z
+    .string()
+    .regex(/^[1-9]\d{0,8}$/)
+    .transform(Number),
+});
+
 const errorReportingEnvSchema = z.object({
   // Optional: without it error reporting is off (CI, builds, local runs). "" counts as missing, as .env.example has it.
   SENTRY_DSN: z
@@ -38,6 +48,7 @@ export type ServerEnv = z.infer<typeof serverEnvSchema>;
 export type RateLimitEnv = z.infer<typeof rateLimitEnvSchema>;
 export type AnthropicEnv = z.infer<typeof anthropicEnvSchema>;
 export type ChatSigningEnv = z.infer<typeof chatSigningEnvSchema>;
+export type JobMatchEnv = z.infer<typeof jobMatchEnvSchema>;
 export type ErrorReportingEnv = z.infer<typeof errorReportingEnvSchema>;
 
 /**
@@ -77,6 +88,11 @@ export function readAnthropicEnv(env: Record<string, string | undefined>): Anthr
 /** The key that signs the chat's assistant turns: read on the first request, never at build. */
 export function readChatSigningEnv(env: Record<string, string | undefined>): ChatSigningEnv {
   return readEnv(chatSigningEnvSchema, env);
+}
+
+/** Job match's daily limit for every visitor together: read on the first request, never at build. */
+export function readJobMatchEnv(env: Record<string, string | undefined>): JobMatchEnv {
+  return readEnv(jobMatchEnvSchema, env);
 }
 
 /** Sentry's address: read when the server starts. Optional, and not a secret: it can only send events. */
