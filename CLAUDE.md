@@ -147,8 +147,9 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   `fail(name)`), the failure a name from a closed union, never a sentence (the visitor's line and the HTTP status come
   from the feature's `messages.ts`); counted as `failed:<step>:<reason>`. Every AI feature has the same files:
   `features/<feature>/request.ts` (body and schema), `model.ts` (port and adapter), `handler.ts` (the pipeline),
-  `messages.ts`, `client.ts` (browser fetch → `Result`), `reducer.ts` (the panel), `server/<feature>-stats.ts` (its
-  fields, over `server/stats-store.ts`), and a route that only lists its guards and wires the dependencies. Not a
+  `messages.ts`, `client.ts` (browser fetch → `Result`), `reducer.ts` (the panel), `contract.ts` (what leaves the
+  pipeline), `stats.ts` (its fields, over `server/stats-store.ts`; the chat's are still `server/chat-stats.ts` until its
+  first refactor, ADR 0020), and a route that only lists its guards (`firstRefusal`) and wires the dependencies. Not a
   `Result`, on purpose: `runCvTool`'s answer (a wire format the model and the MCP server read) and configuration or
   programming errors (they throw). Job match is built this way; the chat follows in three refactors, each with no
   change of behaviour: request, signature check, route guards and messages; the model port with named failures and
@@ -596,7 +597,8 @@ code review checks security.
   `by: "everyone"` counts every visitor together, keyed by the environment (`ratelimit:<name>:<VERCEL_ENV>`,
   `development` without it), so a preview never uses production's allowance; its `requests` may be a function, called
   once on the first request (job match's global limit reads `JOB_MATCH_GLOBAL_DAILY_LIMIT` through `readJobMatchEnv`:
-  digits only, 1 to 999 999 999; missing or invalid fails the request, closed, 500).
+  digits only, 1 to 999 999 999; read by the route before any limit: missing or invalid closes job match with a
+  generic `503`, reported once per instance, so no visitor's own allowance is used up).
 - **Secrets:** validated with zod in `server/env.ts`, one schema per moment they are read: `readServerEnv`
   (`DATABASE_URL`) when the composition root loads, because the build needs it; `readRateLimitEnv` (Upstash),
   `readAnthropicEnv`, `readChatSigningEnv` and `readJobMatchEnv` lazily on the first API request, so the build and CI
@@ -620,17 +622,16 @@ code review checks security.
   for a structural reason, ADR 0018), and builds every link and ownership label from the data. Injection that travels through a requirement's text is met by the match prompt (requirements
   in tags, as text; Strong only when the cited evidence shows it), injection cases in English and Romanian, and the
   route's schema stripping Unicode tag characters, zero-width characters and bidirectional controls (NFKC, before the tag is removed; limits
-  counted after cleaning; ADR 0018). Route order:
-  flag (`404`), same-site `Origin` and JSON `Content-Type`, rate limits `job-match-minute` (2 per minute),
-  `job-match-day` (5 per 24 h) and `job-match-global` (all visitors, daily, its number only in
-  `JOB_MATCH_GLOBAL_DAILY_LIMIT`, so an attack on job match cannot use up the workspace the chat spends from; an
-  Upstash timeout denies), the body measured before it is read (48 KB), zod (200–10 000 characters), then the two
-  calls with `max_tokens`, timeouts and the visitor's cancellation (`app/api/job-match/route.ts` lists the checks for
-  `firstRefusal` from `server/request-guards.ts`, which also holds `sameOrigin` and `jsonContentType`; tested with its
-  dependencies faked, and `e2e/job-match-api.spec.ts` checks the two refusals on the build). Nothing the visitor wrote
-  is stored (the runtime role stays read-only); only counters in `jobmatch:stats:<env>:<day>`, numbers and fixed-list
-  values only (the ADR's table), never requirement text. Its evaluation cases are synthetic, never real job descriptions
-  (they would say where the owner applied);
+  counted after cleaning; ADR 0018). Route order: flag (`404`), same-site `Origin` (`403`) and JSON `Content-Type`
+  (`415`), everyone's limit configured (`503`), rate limits `job-match-minute` (2 per minute), `job-match-day` (5 per 24
+  h) and `job-match-global` (all visitors, daily, its number only in `JOB_MATCH_GLOBAL_DAILY_LIMIT`, so an attack on job
+  match cannot use up the workspace the chat spends from; an Upstash timeout denies), the body measured before it is
+  read (48 KB), zod (200–10 000 characters), then the two calls with `max_tokens`, timeouts and the visitor's
+  cancellation (`app/api/job-match/route.ts` lists the checks for `firstRefusal` from `server/request-guards.ts`, which
+  also holds `sameOrigin` and `jsonContentType`; tested with its dependencies faked, and `e2e/job-match-api.spec.ts`
+  checks the two refusals on the build). Nothing the visitor wrote is stored (the runtime role stays read-only); only
+  counters in `jobmatch:stats:<env>:<day>`, numbers and fixed-list values only (the ADR's table), never requirement
+  text. Its evaluation cases are synthetic, never real job descriptions (they would say where the owner applied);
   spend limits set in the Anthropic console, per workspace (`portfolio-production`, `portfolio-dev`) and for the
   organization. **Spending amounts never go into tracked files** (docs, ADRs, code, tests, commit messages): a public
   cap tells an attacker how much spending takes the chat offline (denial of wallet). Tracked files describe the

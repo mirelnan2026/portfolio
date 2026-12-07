@@ -15,7 +15,7 @@ Every service the site depends on. Secrets are never written here, only the name
 | Vercel                       | hosting, previews, Web Analytics                                                                                                                            | none (holds the variables below)                                                                                            |
 | Neon                         | Postgres: the CV data                                                                                                                                       | owner URL → `packages/db/.env.local` (`DATABASE_ADMIN_URL`); reader URL → `apps/web/.env.local` and Vercel (`DATABASE_URL`) |
 | Upstash                      | Redis (database `portfolio-redis`): the rate-limit counters, and the daily counters (`chat:stats:<env>:<day>`, `jobmatch:stats:<env>:<day>`, 90-day expiry) | REST URL and token → `apps/web/.env.local` and Vercel (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`)                |
-| Anthropic                    | Claude API: the chat                                                                                                                                        | API key → `apps/web/.env.local` and Vercel (`ANTHROPIC_API_KEY`); spend limit set in the console                            |
+| Anthropic                    | Claude API: the chat and job match                                                                                                                          | API key → `apps/web/.env.local` and Vercel (`ANTHROPIC_API_KEY`); spend limit set in the console                            |
 | Registrar                    | the domain `mirelnan.dev` and its DNS                                                                                                                       | none                                                                                                                        |
 | Google Search Console / Bing | indexing (Bing imported from Search Console)                                                                                                                | none; verified by a DNS `TXT` record that must stay                                                                         |
 | Sentry (ADR 0014)            | server error alerts (EU region, free plan)                                                                                                                  | project DSN → Vercel (`SENTRY_DSN`, Production and Preview); optional locally, never in CI                                  |
@@ -168,7 +168,8 @@ check. Not launched: no page links to it yet.
   (plain), and `JOB_MATCH_GLOBAL_DAILY_LIMIT` for **Preview** (and **Production** at launch): a whole number, every
   visitor's analyses together in a day, counted per environment. It is not a secret, but the number stays out of the
   repository (it says how many analyses take the feature offline); keep it in the password manager with the spend
-  limits. Missing or invalid, every analysis is refused with a `500`, closed.
+  limits. Missing or invalid, job match is closed: a generic `503` before any limit, reported to Sentry once per
+  instance.
 - **Launching:** both variables for **Production**, then redeploy. **To turn it off:** set `JOB_MATCH_ENABLED` for
   Production to empty, then redeploy; then
   `curl -s -o /dev/null -w "%{http_code}" -X POST https://mirelnan.dev/api/job-match` prints `404`. To stop spending

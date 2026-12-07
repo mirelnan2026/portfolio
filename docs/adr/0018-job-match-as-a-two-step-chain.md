@@ -689,7 +689,8 @@ what is written above:
   another site from spending the allowance through its visitors' browsers.
 - **Everyone's daily limit is counted per environment** (`ratelimit:job-match-global:<VERCEL_ENV>`), since
   production, previews and local runs share one Upstash database: a preview never uses production's allowance. Its
-  number is read on the first request; missing or invalid, every analysis is refused (`500`), closed.
+  number is read on the first request, before any limit; missing or invalid, job match is closed (a generic `503`,
+  reported once per instance), and no visitor's own allowance is used up.
 
 Each call has a 30 s timeout and one retry (the evaluations measured a p95 of 4.5 s and at most 11 s over 753 calls),
 so the route's `maxDuration` is 150 s.

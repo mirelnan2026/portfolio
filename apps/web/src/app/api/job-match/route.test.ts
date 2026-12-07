@@ -20,6 +20,7 @@ const fake = vi.hoisted(() => ({
   ),
   loadEvidence: vi.fn(() => Promise.resolve({})),
   createClient: vi.fn(() => ({ fake: "client" })),
+  reportError: vi.fn(),
 }));
 
 vi.mock("@vercel/functions", () => ({ waitUntil: () => undefined }));
@@ -51,7 +52,7 @@ vi.mock("@/features/job-match/stats", () => ({
   }),
 }));
 vi.mock("@/server/anthropic", () => ({ createAnthropicClient: fake.createClient }));
-vi.mock("@/server/error-reporting", () => ({ reportError: vi.fn() }));
+vi.mock("@/server/error-reporting", () => ({ reportError: fake.reportError }));
 vi.mock("@/server/stats-store", () => ({ redisStatsStore: vi.fn() }));
 vi.mock("@/server/upstash", () => ({ upstashRedis: vi.fn() }));
 vi.mock("@/server/container", () => ({
@@ -86,6 +87,7 @@ const tooMany = () => new Response(null, { status: 429 });
 
 beforeEach(() => {
   vi.stubEnv("JOB_MATCH_ENABLED", "true");
+  vi.stubEnv("JOB_MATCH_GLOBAL_DAILY_LIMIT", "40");
   fake.limits.clear();
   fake.asked.length = 0;
   fake.recordLimit.mockClear();
@@ -176,12 +178,10 @@ describe("POST /api/job-match, the limits", () => {
     expect(policy("job-match-day")?.by).toBeUndefined();
   });
 
-  it("reads everyone's daily limit from the environment when it is asked, never at build", () => {
+  it("reads everyone's daily limit from the environment, on the first request", async () => {
+    await POST(analysis());
     const requests = policy("job-match-global")?.requests as () => number;
-    vi.stubEnv("JOB_MATCH_GLOBAL_DAILY_LIMIT", "40");
     expect(requests()).toBe(40);
-    vi.stubEnv("JOB_MATCH_GLOBAL_DAILY_LIMIT", undefined);
-    expect(() => requests()).toThrow(/JOB_MATCH_GLOBAL_DAILY_LIMIT/);
   });
 });
 
@@ -235,5 +235,59 @@ describe("POST /api/job-match, an analysis", () => {
 
   it("allows the platform the time of two calls with a retry each", () => {
     expect(maxDuration).toBe(150);
+  });
+});
+
+describe("POST /api/job-match, without everyone's daily limit", () => {
+  /** A fresh instance of the route, which has not read the limit yet. */
+  async function freshRoute() {
+    vi.resetModules();
+    return import("./route");
+  }
+
+  it.each([
+    ["missing", undefined],
+    ["invalid", "many"],
+  ])(
+    "is closed when the limit is %s: a generic 503, before any limit, reported once",
+    async (_case, value) => {
+      vi.stubEnv("JOB_MATCH_GLOBAL_DAILY_LIMIT", value);
+      fake.reportError.mockClear();
+      const fresh = await freshRoute();
+      const first = await fresh.POST(analysis());
+      const second = await fresh.POST(analysis());
+      expect(first.status).toBe(503);
+      expect(first.headers.get("Cache-Control")).toBe("no-store");
+      await expect(first.json()).resolves.toEqual({
+        error: "Job match is unavailable right now. Try again later.",
+      });
+      expect(second.status).toBe(503);
+      expect(fake.asked).toEqual([]);
+      expect(fake.handle).not.toHaveBeenCalled();
+      expect(fake.reportError).toHaveBeenCalledOnce();
+      expect(String(fake.reportError.mock.calls[0]?.[0])).toMatch(/JOB_MATCH_GLOBAL_DAILY_LIMIT/);
+    },
+  );
+
+  it("opens once the limit is set, without a new instance", async () => {
+    vi.stubEnv("JOB_MATCH_GLOBAL_DAILY_LIMIT", undefined);
+    const fresh = await freshRoute();
+    expect((await fresh.POST(analysis())).status).toBe(503);
+    vi.stubEnv("JOB_MATCH_GLOBAL_DAILY_LIMIT", "40");
+    expect((await fresh.POST(analysis())).status).toBe(200);
+  });
+
+  it("still refuses another site's page first (403): the configuration is not its business", async () => {
+    vi.stubEnv("JOB_MATCH_GLOBAL_DAILY_LIMIT", undefined);
+    const fresh = await freshRoute();
+    const response = await fresh.POST(analysis({ origin: "https://attacker.example" }));
+    expect(response.status).toBe(403);
+  });
+
+  it("still answers 404 first when the flag is off", async () => {
+    vi.stubEnv("JOB_MATCH_ENABLED", "false");
+    vi.stubEnv("JOB_MATCH_GLOBAL_DAILY_LIMIT", undefined);
+    const fresh = await freshRoute();
+    expect((await fresh.POST(analysis())).status).toBe(404);
   });
 });
