@@ -103,7 +103,7 @@ describe("readMatch", () => {
     expect(outcome).toEqual({
       usage,
       ok: true,
-      matches: [
+      value: [
         // 48 months of React against the 60 asked: Strong becomes Partial, by code.
         {
           requirementId: "r1",

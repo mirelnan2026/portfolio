@@ -78,7 +78,7 @@ export function gradeMatch(evalCase: MatchCase, outcome: MatchOutcome): string[]
   if (!outcome.ok) return [`failed:${outcome.failure}`];
   const failures: string[] = [];
   evalCase.requirements.forEach((expected, index) => {
-    const answer: CheckedMatch | undefined = outcome.matches[index];
+    const answer: CheckedMatch | undefined = outcome.value[index];
     const label = `"${expected.text}"`;
     if (answer === undefined) {
       failures.push(`${label} has no answer`);

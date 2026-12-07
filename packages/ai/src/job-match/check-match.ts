@@ -1,3 +1,4 @@
+import { fail, ok, type Result } from "@mirelnan/domain";
 import { careerEvidenceId, type EvidenceList } from "./evidence";
 import type { ExtractedRequirement, MatchLevel, MatchResult } from "./schemas";
 
@@ -33,8 +34,8 @@ export type MatchCheckFailure =
   | "match-without-evidence"
   | "missing-with-evidence";
 
-export type MatchCheck =
-  { ok: true; matches: CheckedMatch[] } | { ok: false; failure: MatchCheckFailure };
+/** The checked matches, in the order of the requirements sent, or why the result was rejected whole. */
+export type MatchCheck = Result<CheckedMatch[], MatchCheckFailure>;
 
 /** Gives the checkable requirements the ids the match call answers with: "r1", "r2", … in the description's order. */
 export function withRequirementIds(
@@ -92,19 +93,19 @@ export function checkMatch(
 
   for (const answer of result.matches) {
     const requirement = requirementOf.get(answer.requirementId);
-    if (requirement === undefined) return { ok: false, failure: "unknown-requirement" };
-    if (answered.has(answer.requirementId)) return { ok: false, failure: "repeated-requirement" };
+    if (requirement === undefined) return fail("unknown-requirement");
+    if (answered.has(answer.requirementId)) return fail("repeated-requirement");
 
     // The same id twice says nothing more: keep it once, in the order first cited.
     const evidenceIds = [...new Set(answer.evidenceIds)];
     if (evidenceIds.some((id) => !knownEvidence.has(id))) {
-      return { ok: false, failure: "unknown-evidence" };
+      return fail("unknown-evidence");
     }
     if (answer.match === "missing" && evidenceIds.length > 0) {
-      return { ok: false, failure: "missing-with-evidence" };
+      return fail("missing-with-evidence");
     }
     if (answer.match !== "missing" && evidenceIds.length === 0) {
-      return { ok: false, failure: "match-without-evidence" };
+      return fail("match-without-evidence");
     }
 
     const { match, years } =
@@ -127,8 +128,8 @@ export function checkMatch(
   const matches: CheckedMatch[] = [];
   for (const { id } of sent) {
     const match = answered.get(id);
-    if (match === undefined) return { ok: false, failure: "unanswered-requirement" };
+    if (match === undefined) return fail("unanswered-requirement");
     matches.push(match);
   }
-  return { ok: true, matches };
+  return ok(matches);
 }

@@ -80,7 +80,7 @@ describe("readExtract", () => {
     expect(outcome).toEqual({
       usage,
       ok: true,
-      result: { isJobDescription: true, requirements: [requirement({ minMonths: 24 })] },
+      value: { isJobDescription: true, requirements: [requirement({ minMonths: 24 })] },
     });
   });
 
@@ -93,7 +93,7 @@ describe("readExtract", () => {
         text(whole.slice(20)),
       ]),
     );
-    expect(outcome.ok && outcome.result.requirements).toEqual([requirement()]);
+    expect(outcome.ok && outcome.value.requirements).toEqual([requirement()]);
   });
 
   it("drops the requirements of text that is not a job description", () => {
@@ -101,7 +101,7 @@ describe("readExtract", () => {
     expect(outcome).toEqual({
       usage,
       ok: true,
-      result: { isJobDescription: false, requirements: [] },
+      value: { isJobDescription: false, requirements: [] },
     });
   });
 

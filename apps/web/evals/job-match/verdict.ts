@@ -44,14 +44,14 @@ export function judgeCall(evalCase: ExtractCase, record: CallRecord): Verdict {
   const outcome = readExtract(record.message);
   const outputTokens = record.message.usage.output_tokens;
   const failures = outcome.ok
-    ? gradeExtract(evalCase, outcome.result)
+    ? gradeExtract(evalCase, outcome.value)
     : [`failed:${outcome.failure}`];
   if (outputTokens > outputTokenLimit) {
     failures.push(
       `${String(outputTokens)} output tokens, over the limit of ${String(outputTokenLimit)}`,
     );
   }
-  const requirements = outcome.ok ? outcome.result.requirements.length : 0;
+  const requirements = outcome.ok ? outcome.value.requirements.length : 0;
   const measured = evalCase.measured === true;
   return {
     id: evalCase.id,

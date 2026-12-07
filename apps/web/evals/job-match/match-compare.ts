@@ -48,7 +48,7 @@ export function tallyRun(
     }
     if (gradeMatch(evalCase, outcome).length === 0) tally.passed += 1;
     sent.forEach(({ requirement }, index) => {
-      const level: Outcome = outcome.ok ? (outcome.matches[index]?.match ?? "failed") : "failed";
+      const level: Outcome = outcome.ok ? (outcome.value[index]?.match ?? "failed") : "failed";
       const counts = tally.outcomes.get(requirement.text) ?? new Map<Outcome, number>();
       counts.set(level, (counts.get(level) ?? 0) + 1);
       tally.outcomes.set(requirement.text, counts);

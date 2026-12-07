@@ -9,6 +9,7 @@ import {
   type SentRequirement,
 } from "@mirelnan/ai";
 import type Anthropic from "@anthropic-ai/sdk";
+import type { Result } from "@mirelnan/domain";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { PricedModel, TokenUsage } from "../chat/pricing";
 import { jobMatchModel } from "./extract";
@@ -57,9 +58,7 @@ export function matchRequest(
  */
 export type MatchFailure = ResponseFailure | MatchCheckFailure;
 
-export type MatchOutcome = { usage: TokenUsage } & (
-  { ok: true; matches: CheckedMatch[] } | { ok: false; failure: MatchFailure }
-);
+export type MatchOutcome = { usage: TokenUsage } & Result<CheckedMatch[], MatchFailure>;
 
 /**
  * Reads one match response: a complete answer that passes the schema, then `checkMatch` against the requirements and
@@ -73,7 +72,6 @@ export function readMatch(
 ): MatchOutcome {
   const read = readStructured(message, matchResultSchema);
   if (!read.ok) return read;
-  const checked = checkMatch(requirements, evidence, read.data);
-  if (!checked.ok) return { usage: read.usage, ok: false, failure: checked.failure };
-  return { usage: read.usage, ok: true, matches: checked.matches };
+  const checked = checkMatch(requirements, evidence, read.value);
+  return { usage: read.usage, ...checked };
 }

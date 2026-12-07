@@ -1,4 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import type { Result } from "@mirelnan/domain";
 import type { z } from "zod";
 import type { TokenUsage } from "../chat/pricing";
 
@@ -9,9 +10,8 @@ import type { TokenUsage } from "../chat/pricing";
 export type ResponseFailure =
   "max-tokens" | "refusal" | "stopped" | "no-text" | "invalid-json" | "schema";
 
-export type StructuredResponse<T> = { usage: TokenUsage } & (
-  { ok: true; data: T } | { ok: false; failure: ResponseFailure }
-);
+/** A response's parsed result or why it gave none, with its token counts either way. */
+export type StructuredResponse<T> = { usage: TokenUsage } & Result<T, ResponseFailure>;
 
 /**
  * Reads one response of a job match call (ADR 0018): only a complete answer counts, its text (the blocks after any
@@ -41,5 +41,5 @@ export function readStructured<Schema extends z.ZodType>(
   }
   const parsed = schema.safeParse(json);
   if (!parsed.success) return { usage, ok: false, failure: "schema" };
-  return { usage, ok: true, data: parsed.data };
+  return { usage, ok: true, value: parsed.data };
 }

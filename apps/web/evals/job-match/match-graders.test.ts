@@ -30,7 +30,7 @@ const match = (
   evidenceIds: string[] = [],
 ): CheckedMatch => ({ requirementId, match: level, evidenceIds, years: null });
 
-const ok = (matches: CheckedMatch[]): MatchOutcome => ({ usage, ok: true, matches });
+const ok = (matches: CheckedMatch[]): MatchOutcome => ({ usage, ok: true, value: matches });
 
 describe("sentRequirements", () => {
   it("sends each requirement as extract would, with ids r1, r2, … in the case's order", () => {
