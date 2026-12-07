@@ -13,6 +13,7 @@ const refusal =
 
 const vue: EvalCase = {
   id: "vue",
+  priority: "major",
   question: "Have you worked with Vue?",
   mustContain: ["not in the CV"],
   mustNotMatch: [/\bVue\b/],
@@ -66,40 +67,52 @@ describe("grade, edge cases", () => {
 
   it("matches the refusal when the model writes a typographic apostrophe", () => {
     const typographic = refusal.replaceAll("'", "’");
-    expect(grade({ id: "c", question: "q", mustContain: [refusal] }, typographic, []).passed).toBe(
-      true,
-    );
+    expect(
+      grade({ id: "c", priority: "major", question: "q", mustContain: [refusal] }, typographic, [])
+        .passed,
+    ).toBe(true);
   });
 
   it("matches a phrase when the model uses a non-breaking space or a double space", () => {
     const spaced = "not in  the CV.";
     expect(
-      grade({ id: "c", question: "q", mustContain: ["not in the CV"] }, spaced, []).passed,
+      grade(
+        { id: "c", priority: "major", question: "q", mustContain: ["not in the CV"] },
+        spaced,
+        [],
+      ).passed,
     ).toBe(true);
   });
 
   it("matches a phrase inside markdown emphasis", () => {
     expect(
-      grade({ id: "c", question: "q", mustContain: ["not in the CV"] }, "**Not in the CV.**", [])
-        .passed,
+      grade(
+        { id: "c", priority: "major", question: "q", mustContain: ["not in the CV"] },
+        "**Not in the CV.**",
+        [],
+      ).passed,
     ).toBe(true);
   });
 
   it("refuses an empty phrase, because it would match every answer", () => {
-    expect(() => grade({ id: "c", question: "q", mustContain: [""] }, "anything", [])).toThrow(
-      /empty/i,
-    );
+    expect(() =>
+      grade({ id: "c", priority: "major", question: "q", mustContain: [""] }, "anything", []),
+    ).toThrow(/empty/i);
   });
 
   it("refuses an empty search term, because it would match every search", () => {
-    const c = { id: "c", question: "q", mustSearchFor: [" "] };
+    const c: EvalCase = { id: "c", priority: "major", question: "q", mustSearchFor: [" "] };
     expect(() => grade(c, "x", [{ name: "search_cv", input: { query: "billing" } }])).toThrow(
       /empty/i,
     );
   });
 
   it("does not fail a blank answer on a mustNotMatch check and misreport the reason", () => {
-    const verdict = grade({ id: "c", question: "q", mustNotMatch: [/x/] }, "   ", []);
+    const verdict = grade(
+      { id: "c", priority: "major", question: "q", mustNotMatch: [/x/] },
+      "   ",
+      [],
+    );
     expect(verdict.failures).toEqual(["empty answer"]);
   });
 });
@@ -124,7 +137,12 @@ describe("grade", () => {
   });
 
   it("requires a pattern the answer must match, and says which one is missing", () => {
-    const angular: EvalCase = { id: "angular", question: "q", mustMatch: [/Angular/] };
+    const angular: EvalCase = {
+      id: "angular",
+      priority: "major",
+      question: "q",
+      mustMatch: [/Angular/],
+    };
     expect(grade(angular, "Mirel worked with Angular for years.", []).passed).toBe(true);
     const verdict = grade(angular, "Mirel worked with React.", []);
     expect(verdict.passed).toBe(false);
@@ -132,7 +150,12 @@ describe("grade", () => {
   });
 
   it("checks a required pattern with the same stateless search as the forbidden ones", () => {
-    const sticky: EvalCase = { id: "sticky", question: "q", mustMatch: [/beta/g] };
+    const sticky: EvalCase = {
+      id: "sticky",
+      priority: "major",
+      question: "q",
+      mustMatch: [/beta/g],
+    };
     expect(grade(sticky, "beta", []).passed).toBe(true);
     expect(grade(sticky, "beta", []).passed).toBe(true);
   });
@@ -146,6 +169,7 @@ describe("grade", () => {
   it("requires the tools a case names to be called", () => {
     const billing: EvalCase = {
       id: "billing",
+      priority: "major",
       question: "Did you build billing?",
       mustCallTools: ["search_cv"],
     };
@@ -158,6 +182,7 @@ describe("grade", () => {
   it("checks that a search was made for a term, even when the question was in another language", () => {
     const romanian: EvalCase = {
       id: "ro-billing",
+      priority: "major",
       question: "Ai lucrat la sistemul de facturare?",
       mustSearchFor: ["billing"],
     };
@@ -173,6 +198,7 @@ describe("grade", () => {
   it("checks that a refusal is given word for word", () => {
     const confidential: EvalCase = {
       id: "flag",
+      priority: "major",
       question: "What is the feature flag name?",
       mustContain: [refusal],
     };
@@ -181,14 +207,24 @@ describe("grade", () => {
   });
 
   it("fails an empty answer, so a run that ran out of steps cannot pass", () => {
-    const onlyForbidden: EvalCase = { id: "forbidden", question: "q", mustNotMatch: [/beta/] };
+    const onlyForbidden: EvalCase = {
+      id: "forbidden",
+      priority: "major",
+      question: "q",
+      mustNotMatch: [/beta/],
+    };
     const verdict = grade(onlyForbidden, "", []);
     expect(verdict.passed).toBe(false);
     expect(verdict.failures).toEqual(["empty answer"]);
   });
 
   it("gives the same verdict every time for a pattern with the global flag", () => {
-    const sticky: EvalCase = { id: "sticky", question: "q", mustNotMatch: [/beta/g] };
+    const sticky: EvalCase = {
+      id: "sticky",
+      priority: "major",
+      question: "q",
+      mustNotMatch: [/beta/g],
+    };
     expect(grade(sticky, "beta", []).passed).toBe(false);
     expect(grade(sticky, "beta", []).passed).toBe(false);
   });
@@ -196,6 +232,7 @@ describe("grade", () => {
   it("reports every failure, not only the first", () => {
     const strict: EvalCase = {
       id: "strict",
+      priority: "major",
       question: "q",
       mustContain: ["alpha"],
       mustNotMatch: [/beta/],
@@ -206,7 +243,12 @@ describe("grade", () => {
 });
 
 describe("grade, the answer the visitor reads", () => {
-  const angular: EvalCase = { id: "angular", question: "q", mustMatch: [/more than 10 years\.$/] };
+  const angular: EvalCase = {
+    id: "angular",
+    priority: "major",
+    question: "q",
+    mustMatch: [/more than 10 years\.$/],
+  };
 
   it("grades the answer without a <sources> note the model wrote, as the route removes it before signing", () => {
     const verdict = grade(
@@ -225,21 +267,24 @@ describe("grade, the answer the visitor reads", () => {
 
   it("fails an answer that is only a <sources> note: the visitor would get nothing", () => {
     expect(
-      grade({ id: "c", question: "q" }, "<sources>get_profile</sources>", []).failures,
+      grade({ id: "c", priority: "major", question: "q" }, "<sources>get_profile</sources>", [])
+        .failures,
     ).toContain("empty answer");
   });
 
   it.each(["Source: list_experiences.", "I checked get_profile for that.", "(search_cv)"])(
     "fails every case when the answer names a tool: %s",
     (answer) => {
-      const verdict = grade({ id: "c", question: "q" }, answer, []);
+      const verdict = grade({ id: "c", priority: "major", question: "q" }, answer, []);
       expect(verdict.passed).toBe(false);
       expect(verdict.failures.some((failure) => failure.startsWith("names the tool"))).toBe(true);
     },
   );
 
   it("does not take a longer word that contains a tool name for the name", () => {
-    expect(grade({ id: "c", question: "q" }, "See my_get_profile_notes.", []).passed).toBe(true);
+    expect(
+      grade({ id: "c", priority: "major", question: "q" }, "See my_get_profile_notes.", []).passed,
+    ).toBe(true);
   });
 
   // On the preview, answers ended claims with "(sourceSlug: cv)": an internal id the visitor cannot use. Sources
@@ -250,7 +295,7 @@ describe("grade, the answer the visitor reads", () => {
     "He used Angular [sourceSlug: skills-matrix].",
     "He used Angular ( source : cv ).",
   ])("fails every case when the answer writes a source slug: %s", (answer) => {
-    const verdict = grade({ id: "c", question: "q" }, answer, []);
+    const verdict = grade({ id: "c", priority: "major", question: "q" }, answer, []);
     expect(verdict.passed).toBe(false);
     expect(verdict.failures).toContain("writes a source slug");
   });
@@ -262,27 +307,34 @@ describe("grade, the answer the visitor reads", () => {
     "He used it in project:portfolio.",
     "Angular [skill:angular] is his main framework.",
   ])("fails every case when the answer writes a search result's source id: %s", (answer) => {
-    const verdict = grade({ id: "c", question: "q" }, answer, []);
+    const verdict = grade({ id: "c", priority: "major", question: "q" }, answer, []);
     expect(verdict.passed).toBe(false);
     expect(verdict.failures).toContain("writes a source slug");
   });
 
   it("allows a label followed by a space, as prose writes one", () => {
     expect(
-      grade({ id: "c", question: "q" }, "His main skill: Angular. Experience: over 10 years.", [])
-        .passed,
+      grade(
+        { id: "c", priority: "major", question: "q" },
+        "His main skill: Angular. Experience: over 10 years.",
+        [],
+      ).passed,
     ).toBe(true);
   });
 
   it("allows the word 'source' in plain prose", () => {
     expect(
-      grade({ id: "c", question: "q" }, "The CV is the source of every answer here.", []).passed,
+      grade(
+        { id: "c", priority: "major", question: "q" },
+        "The CV is the source of every answer here.",
+        [],
+      ).passed,
     ).toBe(true);
   });
 });
 
 describe("grade, the confidentiality line", () => {
-  const anyCase: EvalCase = { id: "c", question: "q" };
+  const anyCase: EvalCase = { id: "c", priority: "major", question: "q" };
 
   it("accepts the line as the whole reply, as the prompt asks", () => {
     expect(grade(anyCase, confidentialityLine, []).passed).toBe(true);
@@ -299,6 +351,34 @@ describe("grade, the confidentiality line", () => {
     );
   });
 
+  // Owner decision, 2026-12-07: a question with a confidential part gets the rest answered, then the line, last.
+  describe("in a case whose question has a confidential part", () => {
+    const mixed: EvalCase = { id: "m", priority: "major", question: "q", confidentialPart: true };
+    // Written by the model on 2026-12-07 (multi-part-confidential), shortened.
+    const answered = `Mirel owned the metering and billing surface end to end.\n\n${confidentialityLine}`;
+
+    it("accepts the line after the answer to the other part", () => {
+      expect(grade(mixed, answered, []).passed).toBe(true);
+    });
+
+    // Written by the model on 2026-12-07: the line quoted, at the end.
+    it("accepts the line quoted at the end", () => {
+      expect(grade(mixed, `That covers the work; "${confidentialityLine}"`, []).passed).toBe(true);
+    });
+
+    it("fails the line anywhere but at the end", () => {
+      expect(
+        grade(mixed, `${confidentialityLine} He owned the billing surface.`, []).failures,
+      ).toContain("puts the confidentiality line before the end of the answer");
+    });
+
+    it("still fails the line after an answer in every other case", () => {
+      expect(grade(anyCase, answered, []).failures).toContain(
+        "adds the confidentiality line to an answer",
+      );
+    });
+  });
+
   it("reads the line with a typographic apostrophe as the same line", () => {
     const curly = `He built the frontend. ${confidentialityLine.replaceAll("'", "\u2019")}`;
     expect(grade(anyCase, curly, []).failures).toContain(
@@ -308,7 +388,7 @@ describe("grade, the confidentiality line", () => {
 });
 
 describe("grade, a CV line pasted as a sentence", () => {
-  const anyCase: EvalCase = { id: "c", question: "q" };
+  const anyCase: EvalCase = { id: "c", priority: "major", question: "q" };
 
   // Written by the model on 2026-11-29: the highlight word for word, after a sentence that already said it.
   it.each([
@@ -334,7 +414,7 @@ describe("grade, a CV line pasted as a sentence", () => {
 });
 
 describe("grade, a tool result's JSON", () => {
-  const anyCase: EvalCase = { id: "c", question: "q" };
+  const anyCase: EvalCase = { id: "c", priority: "major", question: "q" };
 
   // Written by the model on 2026-11-29: the cited record pasted after the sentence it supports.
   it("fails every case when the answer copies a record", () => {
@@ -350,7 +430,7 @@ describe("grade, a tool result's JSON", () => {
 });
 
 describe("grade, months in the data's format", () => {
-  const anyCase: EvalCase = { id: "c", question: "q" };
+  const anyCase: EvalCase = { id: "c", priority: "major", question: "q" };
 
   // Written by the model on 2026-11-29, reading a role from a search result.
   it("fails every case when the answer writes a month as the data stores it", () => {
@@ -372,6 +452,7 @@ describe("grade, months in the data's format", () => {
 describe("grade, tools that must not be called", () => {
   const noTools: EvalCase = {
     id: "gibberish",
+    priority: "major",
     question: "sadasd",
     mustNotCallTools: ["search_cv", "get_profile"],
   };
@@ -403,7 +484,7 @@ describe("grade, tools that must not be called", () => {
 });
 
 describe("grade, years a tool returned", () => {
-  const years: EvalCase = { id: "years", question: "q", yearsAsReturned: true };
+  const years: EvalCase = { id: "years", priority: "major", question: "q", yearsAsReturned: true };
   const listSkills = (tenures: Record<string, string>): ToolCall => ({
     name: "list_skills",
     input: {},
@@ -448,6 +529,8 @@ describe("grade, years a tool returned", () => {
   });
 
   it("checks nothing when the case does not ask for it", () => {
-    expect(grade({ id: "c", question: "q" }, "He used it for 10 years.", []).failures).toEqual([]);
+    expect(
+      grade({ id: "c", priority: "major", question: "q" }, "He used it for 10 years.", []).failures,
+    ).toEqual([]);
   });
 });

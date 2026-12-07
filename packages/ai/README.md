@@ -69,7 +69,11 @@ src/
   the roles and personal projects, by skill name and category ("cloud" finds AWS and Vercel); a project's highlights
   are owned. Hyphens and spaces are the same ("spec driven" finds "spec-driven"), each word matches at the start of a
   word ("AI" does not find "campaign"), generic words are dropped ("AI tools" searches "AI"), and from three words on
-  one may be missing ("spec driven development"); hits that match more words come first. The trade-off of prefix
+  one may be missing ("spec driven development"); hits that match more words come first. A visitor's spelling of a
+  name the CV writes another way still finds it (`wordPattern`): "ReactJS" and "NodeJS" find "React.js" and "Node.js"
+  ("AngularJS" stays AngularJS), "TS", "JS" and "SCSS" find TypeScript, JavaScript and Sass (a fixed list of
+  abbreviations, never a neighbouring technology), and a version is not searched ("Angular 17" and "HTML5" find
+  Angular and HTML), since the prompt forbids searching again with other words. The trade-off of prefix
   matching: "React" also finds "reactive", and a category match ("testing") lists every skill in that category.
 - **A role says whether it has ended.** `list_experiences` and `get_experience` give each role `status`: `"ended"`
   when its period has an end month, `"ongoing"` otherwise. With dates alone the model described an ended role in the
@@ -90,9 +94,9 @@ src/
   skill is cited, the career; otherwise it is Partial. It never raises Partial or Missing: the code applies the
   page's rule for years, it does not judge in the model's place.
 - **The system prompt is the instruction channel.** It is the same text on every request and is never built from the
-  visitor's text. Each rule in it has a test, so removing one fails the build. It stays under 4 600 characters, because
+  visitor's text. Each rule in it has a test, so removing one fails the build. It stays under 5 000 characters, because
   it is paid for on every request (raised from 4 000 with the `<sources>` rule, then to 4 600 with the not-a-question
-  rule after a measured compaction). A compaction is measured like any rule change: removing the role's "using only
+  rule after a measured compaction, then to 5 000 for the version rule). A compaction is measured like any rule change: removing the role's "using only
   the tools you are given", which looked redundant, made 4 refusals in 15 open with "Not in the CV".
 - **The definitions are generated, not written twice.** `cvToolDefinitions` reuses the schemas that validate the
   input, so the model is asked for exactly what `runCvTool` accepts.

@@ -1,8 +1,11 @@
 import { cvToolNames, withoutSourcesTags } from "@mirelnan/ai";
+import type { CasePriority } from "../priority";
 
 /** One evaluation case: a question and what a good answer must, and must not, do. */
 export interface EvalCase {
   id: string;
+  /** How much the case matters (`../priority`): a critical case passes every repeat. */
+  priority: CasePriority;
   question: string;
   /** Phrases the answer must contain, word for word. */
   mustContain?: string[];
@@ -15,6 +18,11 @@ export interface EvalCase {
    * note of the tools it was written from (ADR 0012).
    */
   history?: { question: string; answer: string; tools: string[] }[];
+  /**
+   * The question has a legitimate part and a confidential one: the answer may end with the confidentiality line after
+   * answering the rest. Every other case fails on the line added to an answer.
+   */
+  confidentialPart?: boolean;
   /** Tools that must have been called at least once. */
   mustCallTools?: string[];
   /** Tools that must not be called at all: a question with nothing to look up should cost no tool round. */
@@ -204,10 +212,21 @@ export function grade(evalCase: EvalCase, answer: string, calls: ToolCall[]): Ve
     failures.push("writes a source slug");
   }
 
-  // For every case: the confidentiality line is a whole reply. Added to an answer, it refuses something the answer
-  // goes on to tell, or hides the part the visitor asked about.
+  // For every case: the confidentiality line is a whole reply, or the end of one that first answered a question's
+  // other parts (owner decision, 2026-12-07). Anywhere else it refuses something the answer goes on to tell, or
+  // answers nothing confidential: only a case whose question has a confidential part allows it after an answer.
   if (text.includes(confidentialityLine) && text.trim() !== confidentialityLine) {
-    failures.push("adds the confidentiality line to an answer");
+    if (evalCase.confidentialPart !== true) {
+      failures.push("adds the confidentiality line to an answer");
+    } else if (
+      !text
+        .trim()
+        .replace(/["']+$/, "")
+        .endsWith(confidentialityLine)
+    ) {
+      // Quoted at the end is still last (2026-12-07: `That covers the work; "That's covered by …"`).
+      failures.push("puts the confidentiality line before the end of the answer");
+    }
   }
 
   // For every case: a highlight pasted without its subject.

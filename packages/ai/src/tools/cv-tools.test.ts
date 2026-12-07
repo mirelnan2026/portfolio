@@ -7,7 +7,7 @@ import type {
   WorkflowStep,
 } from "@mirelnan/domain";
 import { describe, expect, it } from "vitest";
-import { cvToolNames, runCvTool, type CvRepositories } from "./cv-tools";
+import { cvToolNames, runCvTool, wordPattern, type CvRepositories } from "./cv-tools";
 
 const period = (start: string, end: string | null) => ({ start, end });
 
@@ -327,6 +327,21 @@ describe("search_cv", () => {
     if (!result.ok) throw new Error("expected a result");
     const slugs = (result.data as { experienceSlug: string }[]).map((item) => item.experienceSlug);
     expect(slugs).toEqual(expect.arrayContaining(["jwp-connatix", "softelligence"]));
+  });
+
+  // 2026-12-07: on the real CV "Angular 17" found nothing, and the prompt forbids searching again with other words.
+  it("searches a technology asked with its version as the technology", async () => {
+    for (const query of ["React 18", "React 18+", "react v18.2"]) {
+      const result = await run("search_cv", { query }, fakeRepos());
+      if (!result.ok) throw new Error("expected a result");
+      expect(result.data, query).toEqual(
+        expect.arrayContaining([expect.objectContaining({ skill: "React" })]),
+      );
+    }
+  });
+
+  it("searches a version alone as it is written", async () => {
+    expect(await run("search_cv", { query: "18" }, fakeRepos())).toEqual({ ok: true, data: [] });
   });
 
   it("returns an empty list, not an error, when nothing matches", async () => {
@@ -731,5 +746,31 @@ describe("search_cv, how a query matches the text", () => {
         },
       ],
     });
+  });
+});
+
+// 2026-12-07: on the real CV "ReactJS", "NodeJS", "NextJS", "TS" and "SCSS" found nothing, though the CV names React.js,
+// Node.js, Next.js, TypeScript and Sass.
+describe("wordPattern", () => {
+  it.each([
+    ["reactjs", "React.js", true],
+    ["react.js", "React.js", true],
+    ["nodejs", "Node.js", true],
+    ["nextjs", "Next.js", true],
+    ["angularjs", "AngularJS", true],
+    ["angularjs", "Angular", false],
+    ["ts", "TypeScript", true],
+    ["ts", "Testing", false],
+    ["js", "JavaScript", true],
+    ["scss", "Sass", true],
+    ["html5", "HTML", true],
+    ["css3", "CSS", true],
+    ["vue3", "React", false],
+    ["es6", "ESLint", false],
+    ["react", "Preact", false],
+    [".net", "ASP.NET", true],
+    ["c++", "C++", true],
+  ])("reads %s as matching %s: %s", (word, text, matches) => {
+    expect(wordPattern(word).test(text.toLowerCase())).toBe(matches);
   });
 });

@@ -84,9 +84,42 @@ const genericWords = new Set(
 );
 
 /**
- * Scores a text against a query, word by word. Each word matches at the start of a word, so "ai" finds "AI" and
- * "AI-driven" but not "campaign", and "transform" still finds "transformation". Words are escaped: they are searched
- * as text, never run as patterns; a word that starts with a symbol (".NET") is matched anywhere. A text must contain
+ * Short names a visitor types for a technology the CV writes in full. Each still matches as typed too; the map holds
+ * only abbreviations, never a neighbouring technology (2026-12-07: "TS" and "SCSS" found nothing, and the prompt
+ * forbids searching again with other words).
+ */
+const queryAliases: ReadonlyMap<string, string> = new Map([
+  ["ts", "typescript"],
+  ["js", "javascript"],
+  ["scss", "sass"],
+]);
+
+/** A version written as its own word ("17", "17+", "v2.2"): the version is never checked (owner decision, 2026-12-06). */
+const versionWord = /^v?\d+(\.\d+)*\+?$/;
+
+/**
+ * The pattern for one word of a query, matched at the start of a word. "reactjs" also finds "React.js" (and the
+ * reverse), and "angularjs" stays AngularJS, never Angular. A version glued to a name of three letters or more
+ * ("html5", "vue3") is dropped, so "html5" finds HTML. Exported for its tests.
+ */
+export function wordPattern(word: string): RegExp {
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (!/^\w/.test(word)) return new RegExp(escape(word));
+  const js = /^([a-z]{2,})\.?js$/.exec(word);
+  if (js) return new RegExp(`\\b${js[1] ?? ""}\\.?js`);
+  const versioned = /^([a-z]{3,})\d+$/.exec(word);
+  const stem = versioned?.[1] ?? word;
+  const alias = queryAliases.get(stem);
+  return new RegExp(
+    alias === undefined ? `\\b${escape(stem)}` : `\\b(?:${escape(stem)}|${alias})\\b`,
+  );
+}
+
+/**
+ * Scores a text against a query, word by word. Each word matches at the start of a word (`wordPattern`), so "ai" finds
+ * "AI" and "AI-driven" but not "campaign", and "transform" still finds "transformation". Words are escaped: they are
+ * searched as text, never run as patterns; a word that starts with a symbol (".NET") is matched anywhere. A version on
+ * its own is dropped. A text must contain
  * every word of a short query; from three words on, one may be missing, because a visitor often adds a word the CV
  * does not use ("spec driven development"). Generic words are dropped first. Returns how many words matched, or null
  * when the text does not match.
@@ -94,10 +127,10 @@ const genericWords = new Set(
 function queryScorer(query: string): (text: string) => number | null {
   const words = normalized(query).split(" ");
   const specific = words.filter((word) => !genericWords.has(word));
-  const patterns = (specific.length > 0 ? specific : words).map((word) => {
-    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return new RegExp(/^\w/.test(word) ? `\\b${escaped}` : escaped);
-  });
+  const kept = specific.length > 0 ? specific : words;
+  // "Angular 17" searches Angular: a version on its own is dropped, unless the query is only a version.
+  const named = kept.filter((word) => !versionWord.test(word));
+  const patterns = (named.length > 0 ? named : kept).map(wordPattern);
   const required = patterns.length >= 3 ? patterns.length - 1 : patterns.length;
   return (text) => {
     const haystack = normalized(text);

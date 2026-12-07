@@ -4,6 +4,7 @@ import { reportLine, type ReportFields } from "./report";
 const passing: ReportFields = {
   model: "claude-haiku-5-5",
   id: "not-in-cv",
+  priority: "critical",
   run: 2,
   passed: true,
   seconds: 1.84,
@@ -23,7 +24,7 @@ describe("reportLine", () => {
     expect(line).toContain("PASS");
     expect(line).toContain("claude-haiku-5-5");
     expect(line).toContain("not-in-cv");
-    expect(line).toContain("#2");
+    expect(line).toContain("#2 critical");
     expect(line).toContain("1.8s");
     expect(line).toContain("$0.0003");
     expect(line).toContain("search_cv, list_skills");

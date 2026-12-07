@@ -8,7 +8,7 @@ import { BudgetGuard, costOf } from "../budget";
 import { errorLine, errorMessage, planText, progressLabel, selectById } from "../cli";
 import { connectAsReader } from "../reader-database";
 import { parseRunArgs } from "./args";
-import { selectByPriority } from "./graders";
+import { selectByPriority } from "../priority";
 import { matchCases } from "./match-cases";
 import { factsHold, type MatchCase, sentRequirements } from "./match-graders";
 import { judgeMatchCall, type MatchCallRecord, saveEvidence } from "./match-verdict";

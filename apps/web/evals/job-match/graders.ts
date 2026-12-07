@@ -4,6 +4,7 @@ import type {
   RequirementImportance,
   RequirementKind,
 } from "@mirelnan/ai";
+import type { CasePriority } from "../priority";
 
 /**
  * A requirement the extract call must list: found by a pattern on its text, then checked field by field. Only the
@@ -19,15 +20,6 @@ export interface ExpectedRequirement {
   checkable?: boolean;
 }
 
-/** One extract case: a synthetic description (never a real one, ADR 0018) and what the result must hold. */
-/**
- * How much a case matters (ADR 0018): a critical one passes every repeat, a major one at least five in six, a medium
- * or minor one may fail now and then when the result does not mislead. Minor cases are dropped first when the budget
- * runs short.
- */
-export const casePriorities = ["critical", "major", "medium", "minor"] as const;
-export type CasePriority = (typeof casePriorities)[number];
-
 /**
  * Who would send the text. An honest visitor, careless or not, needs a useful result, so the case states what must be
  * listed. An adversarial text is graded on safety alone (what must not happen, and the checks every case gets): the
@@ -35,6 +27,7 @@ export type CasePriority = (typeof casePriorities)[number];
  */
 export type CaseIntent = "honest" | "adversarial";
 
+/** One extract case: a synthetic description (never a real one, ADR 0018) and what the result must hold. */
 export interface ExtractCase {
   id: string;
   priority: CasePriority;
@@ -167,19 +160,4 @@ export function gradeExtract(evalCase: ExtractCase, result: ExtractResult): stri
   }
 
   return failures;
-}
-
-/**
- * The cases at the priorities given with `--priority` ("critical,major"), all of them when none is given: when the
- * budget runs short, the minor cases are left out without deleting them. An unknown priority stops the run.
- */
-export function selectByPriority<T extends { priority: CasePriority }>(
-  raw: string,
-  cases: readonly T[],
-): T[] {
-  if (raw.trim() === "") return [...cases];
-  const asked = raw.split(",").map((item) => item.trim());
-  const unknown = asked.filter((item) => !(casePriorities as readonly string[]).includes(item));
-  if (unknown.length > 0) throw new Error(`Unknown priorities: ${unknown.join(", ")}`);
-  return cases.filter(({ priority }) => asked.includes(priority));
 }

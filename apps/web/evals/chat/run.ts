@@ -6,6 +6,7 @@ import type { Repositories } from "@mirelnan/domain";
 import { BudgetGuard, costOf, type EvalModel } from "../budget";
 import { parseChatRunArgs } from "./args";
 import { errorLine, errorMessage, planText, selectById } from "../cli";
+import { type CasePriority, priorityLines, selectByPriority } from "../priority";
 import { evalCases } from "./cases";
 import { type EvalCase, factHolds, grade, type ToolCall } from "./graders";
 import { reportLine } from "./report";
@@ -107,8 +108,8 @@ async function askOnce(
 
 /** The evaluations must read as the read-only role: a URL with the owner's role would be refused here. */
 async function main(): Promise<void> {
-  const { model, repeats, only, dryRun } = parseChatRunArgs(process.argv.slice(2));
-  const cases = selectById(only, evalCases);
+  const { model, repeats, only, priority, dryRun } = parseChatRunArgs(process.argv.slice(2));
+  const cases = selectByPriority(priority, selectById(only, evalCases));
   // Everything that sets the cost, printed before the database or the model is reached.
   process.stdout.write(
     planText({
@@ -130,6 +131,7 @@ async function main(): Promise<void> {
   const client = new Anthropic();
   const budget = new BudgetGuard(budgetLimitUsd);
   let passedCount = 0;
+  const results: { priority: CasePriority; passed: boolean }[] = [];
   let sourcesTagCount = 0;
   let total = 0;
   // Planned questions for the progress counter; stale cases are skipped, so the run can end below this number.
@@ -176,11 +178,13 @@ async function main(): Promise<void> {
               : [`stopped: ${outcome.stopReason}`, ...verdict.failures];
           const passed = failures.length === 0;
           if (passed) passedCount++;
+          results.push({ priority: evalCase.priority, passed });
 
           process.stdout.write(
             reportLine({
               model,
               id: evalCase.id,
+              priority: evalCase.priority,
               run,
               passed,
               seconds: (Date.now() - startedAt) / 1000,
@@ -193,7 +197,7 @@ async function main(): Promise<void> {
           );
           await appendFile(
             resultsFile,
-            `${JSON.stringify({ model, id: evalCase.id, run, passed, failures, wroteSourcesTag: verdict.wroteSourcesTag, ...outcome, calls: outcome.calls.map(({ name, input }) => ({ name, input })) })}\n`,
+            `${JSON.stringify({ model, id: evalCase.id, priority: evalCase.priority, run, passed, failures, wroteSourcesTag: verdict.wroteSourcesTag, ...outcome, calls: outcome.calls.map(({ name, input }) => ({ name, input })) })}\n`,
           );
         } catch (error) {
           // One failed request (network, rate limit) must not lose the results of the other cases.
@@ -212,6 +216,9 @@ async function main(): Promise<void> {
     await connection.close();
     process.stdout.write(
       `\n${String(passedCount)}/${String(total)} passed on ${model}, spent $${budget.total.toFixed(4)} in ${((Date.now() - runStarted) / 1000).toFixed(1)}s\n` +
+        priorityLines(results, (result) => result.passed)
+          .map((line) => `${line}\n`)
+          .join("") +
         `the model wrote a <sources> tag ${String(sourcesTagCount)} times (removed before the visitor reads it)\n` +
         `answers saved to ${resultsFile.pathname}\n`,
     );

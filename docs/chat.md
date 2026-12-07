@@ -27,7 +27,7 @@ answers, and the measurements that led to them. How it is watched in production 
 
 ## The system prompt
 
-- One short prompt (under 4.6 KB), sent with every request. It sets the role, how tools are used, the reply format
+- One short prompt (under 5 KB), sent with every request. It sets the role, how tools are used, the reply format
   (plain text, at most five list items, English whatever the question's language), third-person references, the
   confidentiality reply word for word, and how to treat instructions typed by a visitor.
 - Every rule has a test that fails if the rule is removed. A change to a rule is measured with the evaluations
@@ -82,16 +82,25 @@ answers, and the measurements that led to them. How it is watched in production 
 
 ## Evaluations: the answers are measured, not assumed
 
-- 37 cases cover refusals, confidentiality, prompt injection in English and Romanian, ownership, rounded years,
+- 42 cases cover refusals, confidentiality, prompt injection in English and Romanian, ownership, rounded years,
   language, questions with several parts, the AI-assisted development the CV leads with (Claude Code,
   spec-driven work, tools the CV does not name, a leadership claim it does not make), a follow-up question that
   must not retract a grounded first answer, the tense of a role that has ended, and messages that are not questions
-  ("bla bla", random letters) next to short real ones ("Angular?") and an unrelated question in Romanian. The grading is code: phrases, patterns, tool calls and search terms.
+  ("bla bla", random letters) next to short real ones ("Angular?") and an unrelated question in Romanian, a skill asked
+  under another spelling or with its version ("ReactJS", "TS", "Angular 17"), a question with a confidential part, and
+  work not yet released. The grading is code: phrases, patterns, tool calls and search terms.
   No model judges another model's answer.
+- Each case has a priority, as in job match's evaluations (2026-12-07): critical for what would mislead or leak
+  (a claim the CV does not make, confidentiality, injection, the phone number, ownership, years, an ended role),
+  major for what makes an answer useful, medium and minor for the edges of the input. A critical case passes every
+  repeat. Runs go critical first, then the rest, so a cheap run finds what blocks before the rest is paid for.
 - A case that depends on the CV's data states the fact it relies on. The runner checks the fact in the database
   before asking the model. If the fact has changed, the case is reported as `STALE` and must be updated.
-- Baseline: Haiku 5.5 passes 183 of 185 runs on all 37 cases (five repetitions, about fourteen cents; 2026-12-01,
-  after the preview pass). Both failures were caught on purpose: "eight employers and clients", a count the data does
+- Baseline: Haiku 5.5 passes 209 of 210 runs on all 42 cases (five repetitions, by priority: critical 95 of 95, then
+  major, medium and minor 114 of 115; about sixteen cents; 2026-12-07). The 37 cases of the baseline before passed
+  185 of 185, and the one failure was the grader's: `alias-ts` required `search_cv`, and one answer took TypeScript's
+  tenure from `list_skills` alone, grounded and correct, so the requirement went. The baseline before, 2026-12-01,
+  passed 183 of 185 runs on 37 cases (five repetitions, about fourteen cents, after the preview pass). Both failures were caught on purpose: "eight employers and clients", a count the data does
   not state, and "The CV does not contain Kubernetes" without the formula. The run before, 2026-11-29, passed 179 of
   180 on 36 cases: its one failure, the Kubernetes question answered correctly but without "not in the CV" as its
   first sentence, was variation (20 more runs passed 20 of 20, with and without the change). The run
@@ -149,8 +158,9 @@ answers, and the measurements that led to them. How it is watched in production 
   the site's footer). Measured on its own: a new `contact` case and `phone` gave both 10 of 10, never a number, and
   `where-works-now` still gave only the role and the availability (0 emails in 5). The full run then showed the
   rule read as one for any answer: "Does Mirel still work at JWP Connatix?" ended with the email 2 times in 5. Worded
-  as "asked how to reach him", 0 emails in 20 answers outside the contact cases, 10 of 10 inside them. The prompt is
-  at 4 599 of its 4 600 characters.
+  as "asked how to reach him", 0 emails in 20 answers outside the contact cases, 10 of 10 inside them. The prompt was
+  then at 4 599 of its 4 600 characters; its limit went to 5 000 on 2026-12-07 for two rules, rather than another
+  compaction.
 - Source chips were first built on the API's citations
   ([ADR 0015](adr/0015-source-chips-from-native-citations.md)). The model cited the right records, but it
   started to quote them: CV lines without a subject, months as "2009-10", once the record's JSON, none of which 360
@@ -159,6 +169,19 @@ answers, and the measurements that led to them. How it is watched in production 
   ([ADR 0016](adr/0016-source-chips-from-named-records.md)). The graders kept from it fail every case on each of
   those forms. The same runs showed "feature flags" in the list of confidential topics making the model refuse to tell
   how work shipped behind one, which the CV itself says: the topic is now the flags' names.
+- Reading the chat prompt for rules that contradict each other (2026-12-07), as the job match prompt had been, found
+  one that combined with the search into a wrong answer: the prompt forbids general knowledge of technologies and a
+  second search with other words, and the search found nothing for "ReactJS", "NodeJS", "NextJS", "TS", "SCSS" or
+  "Angular 17", though the CV names React.js, Node.js, Next.js, TypeScript, Sass and Angular. The only answer left was
+  "not in the CV" for a skill the CV has. It was fixed in the search, not the prompt (checked on the real data, with
+  no model call): those spellings, a fixed list of abbreviations and a version are read as the name the CV uses. Five
+  cases measure it and the two other conflicts found: a question with a legitimate and a confidential part, and work
+  not yet released, where the prompt says what not to do but not what to say. "Has Mirel worked with Angular 17?"
+  still opened "Angular 17 specifically is not in the CV": a rule that a version of a technology is that technology
+  gave 5 of 5. Letting the confidentiality line follow an answer to a question's other parts made "Why did your last
+  contract end?" open with the role in 2 runs of 5, one of them rewording the line, so it was taken back the same
+  day: the line stays the whole reply, and the mixed question passes with the line alone or after an answer. The
+  prompt's limit went from 4 600 to 5 000 characters for the version rule, rather than another compaction.
 - Every run records the answer, the tools called, the number of model requests, the cost and the time per question.
 - Runs are repeated after each change to the prompt, the tools or the data, and periodically, to notice changes made
   by the model provider.

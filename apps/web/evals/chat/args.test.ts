@@ -14,10 +14,20 @@ describe("parseChatRunArgs", () => {
     expect(() => parseChatRunArgs(haiku)).toThrow("Pass the cases");
   });
 
-  it("refuses --all together with --only", () => {
+  it("refuses --all together with --only or --priority", () => {
     expect(() => parseChatRunArgs([...haiku, "--all", "--only", "contact"])).toThrow(
       "Pass the cases",
     );
+    expect(() => parseChatRunArgs([...haiku, "--all", "--priority", "critical"])).toThrow(
+      "Pass the cases",
+    );
+  });
+
+  it("takes the cases by priority, alone or with --only", () => {
+    expect(parseChatRunArgs([...haiku, "--priority", "critical"]).priority).toBe("critical");
+    const both = parseChatRunArgs([...haiku, "--priority", "major", "--only", "contact"]);
+    expect([both.priority, both.only]).toEqual(["major", "contact"]);
+    expect(parseChatRunArgs([...haiku, "--all"]).priority).toBe("");
   });
 
   it("repeats once unless --repeats says more", () => {

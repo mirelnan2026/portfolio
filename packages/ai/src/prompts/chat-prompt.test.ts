@@ -97,8 +97,17 @@ describe("buildChatPrompt", () => {
     expect(prompt).not.toMatch(/Elixir/);
   });
 
+  // 2026-12-07: "after answering any part of the question that is not confidential" made "Why did your last contract
+  // end?" open with the role in 2 runs of 5 (one rewording the sentence), so the whole-reply rule came back.
   it("asks for the confidentiality sentence exactly, and nothing else", () => {
     expect(prompt).toMatch(/reply with exactly this sentence and nothing else/i);
+  });
+
+  // Owner decision, 2026-12-06 (job match), for the chat 2026-12-07: "Angular 17 specifically is not in the CV".
+  it("reads a version as the technology and never calls the version missing", () => {
+    expect(prompt).toMatch(
+      /A version of a technology the CV names is that technology \(Angular 17 is Angular\): answer about it, and never say\s+the version is not in the CV\./,
+    );
   });
 
   it("names the confidential topics, so the model does not improvise for them", () => {
@@ -200,10 +209,11 @@ describe("buildChatPrompt", () => {
     );
   });
 
-  it("stays under 4600 characters, so every request pays a bounded prompt cost", () => {
+  it("stays under 5000 characters, so every request pays a bounded prompt cost", () => {
     // Raised from 4000 with the <sources> rule (ADR 0012), then to 4600 with the not-a-question rule: a compaction
-    // that also removed "using only the tools you are given" made 4 refusals in 15 open with "Not in the CV".
-    expect(prompt.length).toBeLessThan(4600);
+    // that also removed "using only the tools you are given" made 4 refusals in 15 open with "Not in the CV". Raised
+    // to 5000 for the version rule (owner decision, 2026-12-07), rather than compact again.
+    expect(prompt.length).toBeLessThan(5000);
   });
 
   it("is the same text on every call", () => {

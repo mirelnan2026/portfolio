@@ -8,7 +8,8 @@ import type {
 } from "@mirelnan/ai";
 import { withRequirementIds } from "@mirelnan/ai";
 import type { MatchOutcome } from "../../src/features/job-match/match";
-import type { CaseIntent, CasePriority } from "./graders";
+import type { CasePriority } from "../priority";
+import type { CaseIntent } from "./graders";
 
 /** One requirement a match case sends, and what the checked answer must say about it. */
 export interface ExpectedMatch {

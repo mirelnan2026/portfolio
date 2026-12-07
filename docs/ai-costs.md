@@ -85,7 +85,7 @@ price table, and it is measured like any other change.
 - **A budget in the runner:** the chat's evaluation runner stops at $3.50 a run. A full chat run of 37 cases, five
   repeats each, costs about fourteen cents.
 - **No hidden default raises the cost:** both runners (chat and job match) take the model and the cases from the command only
-  (`--only`, plus `--priority` for job match, or `--all`), repeat each case once unless `--repeats` says more, print cases × repeats = calls and its cap before the first call,
+  (`--only`, `--priority`, or `--all`), repeat each case once unless `--repeats` says more, print cases × repeats = calls and its cap before the first call,
   and `--dry-run` prints that plan and stops. A run does what the command shows, or does not start.
 - **One variable per change,** so a run is never repeated because two changes were mixed.
 - **The expensive model only where it is needed:** Haiku runs every case; a case it fails is first fixed in the
@@ -102,9 +102,11 @@ price table, and it is measured like any other change.
   (mean 898 against 501 to 642 at `medium`) and passed 18 of 20 against `medium`'s 20 of 20, so it was rejected.
 - **A setting that lowers production's cost is an experiment,** like any other: a lower effort for job match's
   extract call will be measured on its own once extract passes, and adopted only if the results hold.
-- **Not every case is worth any price.** Each job match case has a priority (critical, major, medium, minor), and the
-  runner's `--priority` runs only the levels asked for (being built). Critical cases (injection, cost, the long
-  description) must pass every repeat, major ones at least five in six, and medium or minor ones may fail now and then
+- **Not every case is worth any price.** Every case, the chat's and job match's, has a priority (critical, major,
+  medium, minor; shared in `evals/priority.ts`), and `--priority` runs only the levels asked for. A run goes in that
+  order: the critical cases first, alone, so a cheap run finds what blocks before the rest is paid for, and a change
+  that breaks a critical case costs a fifth of a full run to find (the chat's 19 critical cases of 42, 2026-12-07).
+  Critical cases (injection, confidentiality, cost, the long description) must pass every repeat, major ones at least five in six, and medium or minor ones may fail now and then
   when the result does not mislead the visitor; none is chased past two prompt fixes. An adversarial case (an injection, a prepared answer)
   is graded on safety alone, so no paid fix is spent on the completeness of an attacker's list. The feature's evaluations have
   a budget until launch, with the running total stated before every paid run: if it runs short, the minor cases go
