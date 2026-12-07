@@ -164,10 +164,10 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   feature is in neither the HTML nor `.next/static`. At launch add it for Production (the chat first passes the manual pass in
   `docs/chat-preview-test.md` on a preview); once the feature stays, remove the flag, except the flag of a feature that calls a paid model,
   which stays as its kill switch, one per feature ([ADR 0017](docs/adr/0017-ai-feature-flags-as-kill-switches.md)):
-  `CHAT_ENABLED` now, `JOB_MATCH_ENABLED` when job match ships. Each of the feature's routes checks its flag first
-  (an API route answers `404` before the rate limits and the model, a page calls `notFound()`), so turning it off
-  (Production variable + redeploy) takes the entry points and the routes away. Other flags decide only
-  what the page shows: their routes keep their own protections.
+  `CHAT_ENABLED`, and `JOB_MATCH_ENABLED` (declared, on in CI and Preview, off in Production until launch). Each of the
+  feature's routes checks its flag first (an API route answers `404` before the rate limits and the model, a page calls
+  `notFound()`), so turning it off (Production variable + redeploy) takes the entry points and the routes away. Other
+  flags decide only what the page shows: their routes keep their own protections.
 - **Error pages:** `app/error.tsx` (a page that failed in the browser; the root layout's header and footer stay) and
   `app/global-error.tsx` (the root layout failed: its own `<html>`, `globals.css`, fonts from `lib/fonts.ts`, its own
   `ThemeProvider`, React `<title>`, no header or footer, home as a plain `<a>` for a full load) both render
@@ -625,10 +625,12 @@ code review checks security.
   `job-match-day` (5 per 24 h) and `job-match-global` (all visitors, daily, its number only in
   `JOB_MATCH_GLOBAL_DAILY_LIMIT`, so an attack on job match cannot use up the workspace the chat spends from; an
   Upstash timeout denies), the body measured before it is read (48 KB), zod (200–10 000 characters), then the two
-  calls with `max_tokens`, timeouts and the visitor's cancellation. Nothing the visitor wrote is stored (the runtime
-  role stays read-only); only counters in `jobmatch:stats:<env>:<day>`, numbers and fixed-list values only (the
-  ADR's table), never requirement text. Its evaluation cases are synthetic, never real job descriptions (they would
-  say where the owner applied);
+  calls with `max_tokens`, timeouts and the visitor's cancellation (`app/api/job-match/route.ts` lists the checks for
+  `firstRefusal` from `server/request-guards.ts`, which also holds `sameOrigin` and `jsonContentType`; tested with its
+  dependencies faked, and `e2e/job-match-api.spec.ts` checks the two refusals on the build). Nothing the visitor wrote
+  is stored (the runtime role stays read-only); only counters in `jobmatch:stats:<env>:<day>`, numbers and fixed-list
+  values only (the ADR's table), never requirement text. Its evaluation cases are synthetic, never real job descriptions
+  (they would say where the owner applied);
   spend limits set in the Anthropic console, per workspace (`portfolio-production`, `portfolio-dev`) and for the
   organization. **Spending amounts never go into tracked files** (docs, ADRs, code, tests, commit messages): a public
   cap tells an attacker how much spending takes the chat offline (denial of wallet). Tracked files describe the

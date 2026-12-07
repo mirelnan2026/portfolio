@@ -11,7 +11,8 @@ the repository interfaces of `@mirelnan/domain`, wired once in `src/server/conta
 src/
 ├─ app/                    routing only: layout, page, 404, the error pages (error.tsx inside the site,
 │                          global-error.tsx when the root layout fails), /accessibility, robots, sitemap,
-│                          the share image, /llms.txt, /api/health
+│                          the share image, /llms.txt, /api/health; /api/job-match is a composition root
+│                          (flag, guards in order, the evidence's six ports, the model, the counters)
 ├─ features/portfolio/     the portfolio feature
 │  ├─ queries.ts           every read, cached ("use cache" + cacheLife("max")), server-only
 │  ├─ *.ts                 pure, tested helpers: highlights, timeline, skills, case studies, metadata,
@@ -58,11 +59,14 @@ src/
 │                          signature (server-only; the signature functions are pure, see ADR 0010); error
 │                          reporting to Sentry and its pure event scrubber (ADR 0014); the daily counters'
 │                          store, shared by the AI features; the size-limited body reader every API route uses;
+│                          request-guards.ts (firstRefusal over a route's checks in order, sameOrigin 403,
+│                          jsonContentType 415);
 │                          withinTime, for reads that have no timeout of their own
 └─ instrumentation.ts      starts Sentry once per server instance (Node.js runtime) and reports errors that
                            escape a route or a render
 e2e/                       Playwright specs: axe on every page and theme and on the chat's states, smoke,
-                           headers, SEO, the chat panel against a faked /api/chat, the two error pages
+                           headers, SEO, the chat panel against a faked /api/chat, the two error pages,
+                           /api/job-match's checks before its limits (no Upstash or API key in CI)
 ```
 
 ## How data reaches the page

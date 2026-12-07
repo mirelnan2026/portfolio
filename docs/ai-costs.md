@@ -41,11 +41,13 @@ an effort experiment included, about $0.63.
 
 ## 3. Bounds per visitor and in total
 
-- **Rate limits per visitor:** the chat allows 5 questions a minute and 30 a day; job match will allow 2 analyses a
+- **Rate limits per visitor:** the chat allows 5 questions a minute and 30 a day; job match allows 2 analyses a
   minute and 5 a day. If the rate limiter does not answer in time, a route that costs money refuses instead of
   running unchecked.
-- **Job match also gets a daily limit for all visitors together**, its number in an environment variable, so an
-  attack on it cannot use up what the chat spends from.
+- **Job match also has a daily limit for all visitors together** (`JOB_MATCH_GLOBAL_DAILY_LIMIT`, read on the first
+  request; missing or invalid refuses every analysis), counted per environment so a preview never uses production's,
+  so an attack on it cannot use up what the chat spends from. Every request is checked first for this site's own
+  `Origin` and a JSON body, so another site cannot spend the allowance through its visitors' browsers.
 - **The total is capped outside the code:** the production key lives in its own Anthropic workspace, with a monthly
   limit and an alert before it, under a limit for the whole organization; development and evaluations use another
   workspace, so they cannot use up the live site's budget. When a limit is reached the feature says it is unavailable; it never spends beyond it.
@@ -74,7 +76,8 @@ price table, and it is measured like any other change.
 ## 6. Counting what it really costs
 
 - Each chat question logs its tokens and its cost, and the daily counters in Redis add them up per environment, so
-  the average cost per question is one division. Job match will count the same way.
+  the average cost per question is one division. Job match counts the same way (`jobmatch:stats:<env>:<day>`), the
+  cost of both calls of an analysis together, failed and abandoned ones included.
 - The counters are an estimate from the price table; the Anthropic Console's usage page is the bill, compared
   weekly ([`monitoring.md`](monitoring.md)).
 
