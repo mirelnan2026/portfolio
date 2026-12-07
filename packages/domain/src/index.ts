@@ -2,6 +2,8 @@
 export { featuredSchema } from "./values/featured";
 export type { Featured } from "./values/featured";
 export { periodSchema } from "./values/period";
+export { fail, ok } from "./values/result";
+export type { Result } from "./values/result";
 export type { Period } from "./values/period";
 export { slugSchema } from "./values/slug";
 export type { Slug } from "./values/slug";

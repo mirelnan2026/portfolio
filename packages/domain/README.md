@@ -8,7 +8,7 @@ depends only on zod.
 ```
 src/
 ├─ values/        small value objects: slug, text, https URL, YearMonth, Period { start, end },
-│                 Featured { title, rank } (a Highlights card and its place)
+│                 Featured { title, rank } (a Highlights card and its place), Result (below)
 ├─ entities/      one schema per entity or aggregate: profile, experience (phases, highlights, skill and
 │                 product links), project, case study, skill, product, industry, education, language,
 │                 workflow step, source, and cv-data (the whole snapshot the seed loads)
@@ -37,6 +37,10 @@ src/
   inside its period, highlights and skills point to its own phases, the profile's intro is the opening of its
   summary. Rules across aggregates (a case study's experience exists) are checked by the `cv-data` tests and by
   foreign keys in the database.
+- **One result shape** (`Result<T, F>`, `ok(value)`, `fail(name)`; ADR 0019): every step that can fail in an
+  expected way, in any package, returns `{ ok: true, value }` or `{ ok: false, failure }`, the failure a name from a
+  closed union, never a sentence. It lives here because every layer may use it and the domain depends on nothing.
+  Configuration and programming errors still throw.
 - **Ports are read-only** and list only the methods a known consumer needs. A missing item is `null`.
   Consumers ask only for the ports they use (`Pick<Repositories, …>`).
 - **No clock:** a rule that needs "today" takes it as a parameter, so it stays pure and testable.

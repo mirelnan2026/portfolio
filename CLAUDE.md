@@ -126,8 +126,17 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   the Anthropic client; one adapter builds the request from the shared settings and reads the response, and the
   evaluations use the same builders and readers. The handler is a pipeline of `{ ok, value } | { ok: false, failure }`
   steps that stops at the first failure, named for the counters, never thrown or repaired. A panel that waits for a
-  request is driven by a pure, tested reducer over one discriminated union of states. Job match is built this way;
-  the chat moves after it in two refactors (model port, then the panel's reducer), each with no change of behaviour.
+  request is driven by a pure, tested reducer over one discriminated union of states. **Same pattern, same shape**
+  (owner decision, 2026-12-07): every such step returns `Result<T, F>` from `@mirelnan/domain` (`ok(value)`,
+  `fail(name)`), the failure a name from a closed union, never a sentence (the visitor's line and the HTTP status come
+  from the feature's `messages.ts`); counted as `failed:<step>:<reason>`. Every AI feature has the same files:
+  `features/<feature>/request.ts` (body and schema), `model.ts` (port and adapter), `handler.ts` (the pipeline),
+  `messages.ts`, `client.ts` (browser fetch → `Result`), `reducer.ts` (the panel), `server/<feature>-stats.ts` (its
+  fields, over `server/stats-store.ts`), and a route that only lists its guards and wires the dependencies. Not a
+  `Result`, on purpose: `runCvTool`'s answer (a wire format the model and the MCP server read) and configuration or
+  programming errors (they throw). Job match is built this way; the chat follows in three refactors, each with no
+  change of behaviour: request, signature check, route guards and messages; the model port with named failures and
+  `failed:<reason>` counters; the client and the panel's reducer.
 - **Feature flags** ([ADR 0013](docs/adr/0013-build-time-feature-flags.md)): a feature that is not launched is hidden
   by a build-time flag `<FEATURE>_ENABLED`, on only for exactly `"true"`. The value is inlined by `env` in
   `apps/web/next.config.ts` (`process.env.<FEATURE>_ENABLED ?? ""`), and the comparison
