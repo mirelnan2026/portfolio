@@ -634,10 +634,13 @@ code review checks security.
   `outcome:not-in-cv`, `source:skill:react`, `question:2`, `steps`, `durationMs`, `inputTokens`, `outputTokens`, `costMicroUsd`, `limited:minute`, in one pipeline
   that also sets a 90-day expiry; the write runs in `waitUntil`, and a failure is reported (`feature: "chat-stats"`),
   never thrown. The route counts a 429 by its limit (not a 503). No question text, answer text or IP is ever counted.
-  The Upstash client is shared (`server/upstash.ts`). Changing the signed fields drops the open conversations
+  The Upstash client is shared (`server/upstash.ts`), and so is the counting itself: `server/stats-store.ts`
+  (`createStatsCounter({ feature, … })`, `statsKey`, `redisStatsStore`) writes any feature's
+  `<feature>:stats:<env>:<day>` hash; `chat-stats.ts` only says which fields a question adds. Changing the signed fields drops the open conversations
   once, as a key rotation does.
 - **Chat request and loop (`apps/web/src/features/chat`):** the body is measured before it is parsed: above 128 KB the
-  answer is `413`, and the body is never read beyond the limit. `parseChatRequest` verifies every answer of the
+  answer is `413`, and the body is never read beyond the limit (`server/read-limited-body.ts`, shared by every route
+  that reads a body). `parseChatRequest` verifies every answer of the
   assistant (position, conversation, expiry), drops those that fail, and returns `400` when a dropped answer breaks the
   alternation. `runChatTurn` makes at most 6 model requests per question, with a 20 s timeout on every request; each
   request uses `chatRequestSettings` (2 000 output tokens, effort `medium`, set explicitly), which the evaluation runner

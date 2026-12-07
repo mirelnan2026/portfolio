@@ -41,7 +41,8 @@ src/
 ├─ lib/                    the fonts (shared with global-error), security headers, deployment flags, the canonical origin, the 429 and 503 responses
 ├─ server/                 env validation, the composition root, the rate limiter and the chat turn
 │                          signature (server-only; the signature functions are pure, see ADR 0010); error
-│                          reporting to Sentry and its pure event scrubber (ADR 0014)
+│                          reporting to Sentry and its pure event scrubber (ADR 0014); the daily counters'
+│                          store, shared by the AI features; the size-limited body reader every API route uses
 └─ instrumentation.ts      starts Sentry once per server instance (Node.js runtime) and reports errors that
                            escape a route or a render
 e2e/                       Playwright specs: axe on every page and theme and on the chat's states, smoke,
