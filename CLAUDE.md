@@ -91,7 +91,7 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
 - Packages expose only what is listed in `exports` in their `package.json` (no deep imports).
 - Modules touching the DB or secrets import `server-only`.
 - **Page sections** (page redesign, 2026-12-04): `app/page.tsx` wraps every section of the home page, the hero
-  included, in `PageSection` (`features/portfolio/components/page-section.tsx`): the full-width background
+  included, in `PageSection` (`components/layout/page-section.tsx`, shared with /job-match): the full-width background
   (`tone`, `plain` or `band`, alternating from the hero down: plain, band, plain…), the vertical space (56px, 96px
   from `md`) and the 1040px container. The sections know nothing of their tone; each keeps its own `<section>`,
   `id` and heading inside the container, so anchors land on the heading and a focused section's outline stays on
@@ -118,8 +118,9 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   which matches any open ancestor (a closed disclosure inside an open one read "Show less"). "Earlier experience" stays
   a plain `<details>`: one label in 16px, a different structure.
 - `apps/web/src`: `app/` is routing only; feature code lives in `features/<feature>/`; shadcn components in
-  `components/ui/`; layout pieces in `components/layout/` (layout components never import from `features/`; they get
-  plain props). **Feature slices, one-way dependencies** ([ADR 0020](docs/adr/0020-feature-slices-and-one-way-dependencies.md)):
+  `components/ui/`; layout pieces in `components/layout/`: everything that places content on the page, the site's
+  frame (header, navigation, footer, skip link) and the wrappers a page puts around its sections (`PageSection`; owner
+  decision, 2026-12-07). Layout components never import from `features/`; they get plain props. **Feature slices, one-way dependencies** ([ADR 0020](docs/adr/0020-feature-slices-and-one-way-dependencies.md)):
   `app` → `features/<x>` → `components` / `server` / `lib` → packages. A feature owns all its code, its server code
   included (contract, handler, counters); a feature never imports another (what two need moves down: the price table
   is `server/model-pricing.ts`; what a page combines, `app/` passes through a slot); `components/` and `lib/` never

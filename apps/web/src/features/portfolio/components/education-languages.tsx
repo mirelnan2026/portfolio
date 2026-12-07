@@ -1,5 +1,5 @@
 import type { Education, Language } from "@mirelnan/domain";
-import { SectionHeading } from "./section-heading";
+import { SectionHeading } from "@/components/section-heading";
 
 /** Education and spoken languages, side by side on wide screens: two short sections, as in the CV. */
 export function EducationAndLanguages({

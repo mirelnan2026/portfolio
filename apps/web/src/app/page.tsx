@@ -8,7 +8,7 @@ import { ChatButton } from "@/features/chat/components/chat-button";
 import { Hero } from "@/features/portfolio/components/hero";
 import { Highlights } from "@/features/portfolio/components/highlights";
 import { HowIWork } from "@/features/portfolio/components/how-i-work";
-import { PageSection } from "@/features/portfolio/components/page-section";
+import { PageSection } from "@/components/layout/page-section";
 import { Skills } from "@/features/portfolio/components/skills";
 import { highlightCards } from "@/features/portfolio/highlights";
 import { portfolioMetadata } from "@/features/portfolio/metadata";

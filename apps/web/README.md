@@ -17,8 +17,7 @@ src/
 │  ├─ queries.ts           every read, cached ("use cache" + cacheLife("max")), server-only
 │  ├─ *.ts                 pure, tested helpers: highlights, timeline, skills, case studies, metadata,
 │  │                       structured data, llms.txt, format (years, durations, tenure)
-│  └─ components/          the sections; Server Components unless they need the browser. page-section.tsx is
-│                          the full-width wrapper app/page.tsx puts around each one (plain or band, alternating)
+│  └─ components/          the sections; Server Components unless they need the browser
 ├─ features/chat/          the chat: request.ts parses and verifies the request before the model,
 │                          turn.ts runs the tool-use loop (timeout, step limit, cancellation, generic errors),
 │                          handler.ts turns one request into a signed answer and its source links
@@ -26,8 +25,7 @@ src/
 │                          messages.ts holds the error lines both sides know, client.ts the browser's pure logic
 │                          (request body, reading a reply, limits, the elapsed time), suggestions.ts the
 │                          "Try asking" questions (each an evaluation case), components/chat-panel.tsx the panel,
-│                          components/source-chips.tsx the links under an answer
-│                          and components/elapsed-time.tsx the seconds shown while it thinks
+│                          and components/source-chips.tsx the links under an answer
 ├─ features/job-match/     job match (ADR 0018): extract.ts and match.ts build each call's request (the same
 │                          object production and the evaluations send) and read its response through
 │                          structured-response.ts: only a complete answer that passes the schema counts, a
@@ -50,11 +48,14 @@ src/
 │                          stats.ts (the fields an analysis adds to jobmatch:stats) never import each other
 ├─ components/             shared pieces: card.tsx (the one card surface), disclosure.tsx (every "Show all /
 │                          Show fewer" toggle), external-link.tsx (every link to a new tab), error-notice.tsx
-│                          (what both error pages show),
+│                          (what both error pages show), section-heading.tsx (every
+│                          section title), elapsed-time.tsx (the seconds shown while the chat or job match waits),
 │                          e2e-error-trigger.tsx (the error pages' test hook, built only with E2E_ERROR_PAGES)
-├─ components/layout/      header, section navigation, theme toggle, skip link, footer
+├─ components/layout/      what places content on the page: header, section navigation, theme toggle, skip
+│                          link, footer, and page-section.tsx (the full-width wrapper a page puts around each
+│                          section, plain or band; the home page alternates them)
 ├─ components/ui/          shadcn/ui components on Base UI, with our accessibility fixes
-├─ lib/                    the fonts (shared with global-error), security headers, deployment flags, the canonical origin, the 429 and 503 responses
+├─ lib/                    the fonts (shared with global-error), security headers, deployment flags, the canonical origin, the 429 and 503 responses, formatElapsed
 ├─ server/                 env validation, the composition root, the rate limiter and the chat turn
 │                          signature (server-only; the signature functions are pure, see ADR 0010); error
 │                          reporting to Sentry and its pure event scrubber (ADR 0014); the daily counters'
