@@ -575,8 +575,8 @@ code review checks security.
 - **Input:** every API input validated with zod (types + max lengths) at the boundary; body size limits; rate limiting
   (Upstash) on every `/api/*` route; generic error messages, no stack traces to the client.
 - **Rate limiting:** `server/rate-limit.ts` (`server-only`) →
-  `createRateLimit({ name, requests, window, timeout?, onTimeout? })`, created at module scope in the route (so the
-  limiter's in-memory cache of blocked clients lives as long as the instance);
+  `createRateLimit({ name, requests, window, timeout?, onTimeout?, message?, by? })`, created at module scope in the
+  route (so the limiter's in-memory cache of blocked clients lives as long as the instance);
   `const limited = await rateLimit(request); if (limited) return limited;` at the top of the handler. Upstash
   `slidingWindow` per client IP (`ipAddress()` from `@vercel/functions`: the header Vercel's edge sets, `"unknown"`
   locally), key prefix `ratelimit:<name>`, one prefix per policy; `waitUntil(pending)`. The 429 comes from the pure,
@@ -592,12 +592,17 @@ code review checks security.
   (the `Retry-After`) is the end of the current one, not when a request frees up. Tested in `server/rate-limit.test.ts` with Upstash mocked.
   `/api/health` (`{ "status": "ok" }`, no DB, no version info) is the cheap route that proves the limiter
   (10 per 10s). One Upstash database (Frankfurt, Free plan, created in the Upstash console, not through the Vercel
-  integration; no payment method on the account), shared by production, previews and local runs.
+  integration; no payment method on the account), shared by production, previews and local runs. A policy with
+  `by: "everyone"` counts every visitor together, keyed by the environment (`ratelimit:<name>:<VERCEL_ENV>`,
+  `development` without it), so a preview never uses production's allowance; its `requests` may be a function, called
+  once on the first request (job match's global limit reads `JOB_MATCH_GLOBAL_DAILY_LIMIT` through `readJobMatchEnv`:
+  digits only, 1 to 999 999 999; missing or invalid fails the request, closed, 500).
 - **Secrets:** validated with zod in `server/env.ts`, one schema per moment they are read: `readServerEnv`
   (`DATABASE_URL`) when the composition root loads, because the build needs it; `readRateLimitEnv` (Upstash),
-  `readAnthropicEnv` and `readChatSigningEnv` lazily on the first API request, so the build and CI never need those
-  secrets. `CHAT_SIGNING_KEY` is base64url without padding, decoded to a `Buffer` of at least `signatureKeyMinBytes`
-  (32); Production and Preview get different keys, and rotating it invalidates every open conversation. Never
+  `readAnthropicEnv`, `readChatSigningEnv` and `readJobMatchEnv` lazily on the first API request, so the build and CI
+  never need those secrets. `CHAT_SIGNING_KEY` is base64url without padding, decoded to a `Buffer` of at least
+  `signatureKeyMinBytes` (32); Production and Preview get different keys, and rotating it invalidates every open
+  conversation. Never
   `NEXT_PUBLIC_`; modules using them import `server-only`; gitleaks in lefthook + GitHub secret scanning with push protection.
 - **AI:** the user's text and job descriptions are untrusted (prompt injection). Tools are **read-only** and only
   return public CV data; no secrets or private data in prompts; `max_tokens` and conversation length capped; model
