@@ -58,7 +58,7 @@ describe("checkMatch", () => {
     ]);
     expect(result).toEqual({
       ok: true,
-      matches: [
+      value: [
         {
           requirementId: "r1",
           match: "strong",
@@ -71,7 +71,7 @@ describe("checkMatch", () => {
   });
 
   it("accepts no answers when nothing was sent", () => {
-    expect(check([], [])).toEqual({ ok: true, matches: [] });
+    expect(check([], [])).toEqual({ ok: true, value: [] });
   });
 
   it.each([
@@ -125,7 +125,7 @@ describe("checkMatch", () => {
       answer({ evidenceIds: ["skill:react", "highlight:jwp-connatix:2", "skill:react"] }),
       answer({ requirementId: "r2" }),
     ]);
-    expect(result.ok && result.matches[0]?.evidenceIds).toEqual([
+    expect(result.ok && result.value[0]?.evidenceIds).toEqual([
       "skill:react",
       "highlight:jwp-connatix:2",
     ]);
@@ -138,7 +138,7 @@ describe("checkMatch, the years check", () => {
   const yearsOf = (minMonths: number, cited: Partial<RequirementMatch>) => {
     const result = check([answer(cited)], withMonths(minMonths));
     if (!result.ok) throw new Error(result.failure);
-    const [match] = result.matches;
+    const [match] = result.value;
     return { match: match?.match, years: match?.years };
   };
 
@@ -164,7 +164,7 @@ describe("checkMatch, the years check", () => {
     ]);
     const result = check([answer({ evidenceIds })], sent);
     if (!result.ok) throw new Error(result.failure);
-    return { match: result.matches[0]?.match, years: result.matches[0]?.years };
+    return { match: result.value[0]?.match, years: result.value[0]?.years };
   };
 
   it("uses the career only when no skill is cited", () => {
@@ -220,6 +220,6 @@ describe("checkMatch, the years check", () => {
   it("gives no years check to a requirement without a duration", () => {
     expect(yearsOf(12, {}).years).not.toBeNull();
     const result = check([answer(), answer({ requirementId: "r2" })]);
-    expect(result.ok && result.matches.map(({ years }) => years)).toEqual([null, null]);
+    expect(result.ok && result.value.map(({ years }) => years)).toEqual([null, null]);
   });
 });

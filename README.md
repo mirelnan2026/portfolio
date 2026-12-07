@@ -45,7 +45,9 @@ for every claim, and accessibility, security and SEO rules enforced by tooling a
 - **One shape for every AI feature.** The model sits behind a port in the feature's own terms (tests use a fake),
   the handler is a pipeline of named results that stops at the first failure, and a panel that waits for a request
   is driven by a tested reducer, so impossible states cannot be written
-  ([ADR 0019](docs/adr/0019-application-patterns-for-the-ai-features.md)).
+  ([ADR 0019](docs/adr/0019-application-patterns-for-the-ai-features.md)). Every step returns the same `Result`
+  (a value, or the name of why there is none), and every AI feature has the same files, so reading one teaches the
+  other.
 - **Unreleased features ship nothing.** A feature that is not launched is behind a build-time flag
   (`CHAT_ENABLED`), inlined at compile time, so a production build without it contains none of the feature's HTML or
   JavaScript; previews and CI build it and test it end to end

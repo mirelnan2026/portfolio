@@ -64,7 +64,7 @@ export function judgeMatchCall(evalCase: MatchCase, record: MatchCallRecord): Ve
     status: failures.length === 0 ? "pass" : "fail",
     failures,
     note: "",
-    requirements: outcome.ok ? outcome.matches.length : 0,
+    requirements: outcome.ok ? outcome.value.length : 0,
     outputTokens: record.message.usage.output_tokens,
     costUsd: costOf(record.model, record.message.usage),
   };

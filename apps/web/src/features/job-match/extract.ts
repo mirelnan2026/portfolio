@@ -6,6 +6,7 @@ import {
   mergeRequirements,
 } from "@mirelnan/ai";
 import type Anthropic from "@anthropic-ai/sdk";
+import type { Result } from "@mirelnan/domain";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { PricedModel, TokenUsage } from "../chat/pricing";
 import { readStructured, type ResponseFailure } from "./structured-response";
@@ -47,9 +48,7 @@ export function extractRequest(
 /** Why an extract response gave no usable result: the reader's reasons (`structured-response.ts`). */
 export type ExtractFailure = ResponseFailure;
 
-export type ExtractOutcome = { usage: TokenUsage } & (
-  { ok: true; result: ExtractResult } | { ok: false; failure: ExtractFailure }
-);
+export type ExtractOutcome = { usage: TokenUsage } & Result<ExtractResult, ExtractFailure>;
 
 /**
  * Reads one extract response: a complete answer that passes the schema (`readStructured`), with repeated
@@ -61,10 +60,10 @@ export function readExtract(message: Anthropic.Message): ExtractOutcome {
   return {
     usage: read.usage,
     ok: true,
-    result: {
-      isJobDescription: read.data.isJobDescription,
+    value: {
+      isJobDescription: read.value.isJobDescription,
       // Text that is not a job description has no requirements, whatever the model listed with it.
-      requirements: read.data.isJobDescription ? mergeRequirements(read.data.requirements) : [],
+      requirements: read.value.isJobDescription ? mergeRequirements(read.value.requirements) : [],
     },
   };
 }

@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { createChatStats, redisStatsStore, statsKey, statsTtlSeconds, turnFields } =
-  await import("./chat-stats");
+const { createChatStats, turnFields } = await import("./chat-stats");
+const { statsTtlSeconds } = await import("./stats-store");
 
 const turn = {
   outcome: "answered",
@@ -15,20 +15,6 @@ const turn = {
   outputTokens: 410,
   costMicroUsd: 845,
 } as const;
-
-describe("statsKey", () => {
-  it("keys a day by its environment and UTC date", () => {
-    expect(statsKey("production", new Date("2026-12-01T10:00:00.000Z"))).toBe(
-      "chat:stats:production:2026-12-01",
-    );
-  });
-
-  it("uses the UTC day, not the server's: 00:30 in Bucharest is still the day before", () => {
-    expect(statsKey("preview", new Date("2026-12-01T22:30:00.000Z"))).toBe(
-      "chat:stats:preview:2026-12-01",
-    );
-  });
-});
 
 describe("turnFields", () => {
   it("counts the question, its outcome, its number, each chip, and sums its requests and time", () => {
@@ -100,7 +86,7 @@ function stats(store: ReturnType<typeof fakeStore>["store"]) {
 }
 
 describe("createChatStats", () => {
-  it("writes a question's fields to its day, with the 90-day expiry, in the background", async () => {
+  it("writes a question's fields to the chat's hash for its day, with the 90-day expiry, in the background", async () => {
     const { store, writes } = fakeStore();
     const { counters, pending } = stats(store);
     counters.recordTurn(turn);
@@ -109,7 +95,6 @@ describe("createChatStats", () => {
     expect(writes).toEqual([
       { key: "chat:stats:production:2026-12-01", fields: turnFields(turn), ttl: statsTtlSeconds },
     ]);
-    expect(statsTtlSeconds).toBe(7_776_000);
   });
 
   it("counts a rate limit reached, by which limit", async () => {
@@ -133,25 +118,5 @@ describe("createChatStats", () => {
     }).not.toThrow();
     await expect(Promise.all(pending)).resolves.toBeDefined();
     expect(reportError).toHaveBeenCalledExactlyOnceWith(failure);
-  });
-});
-
-describe("redisStatsStore", () => {
-  it("sends every increment and then the expiry in one pipeline", async () => {
-    const calls: unknown[][] = [];
-    const exec = vi.fn(() => Promise.resolve([]));
-    const pipeline = {
-      hincrby: (...args: unknown[]) => calls.push(["hincrby", ...args]),
-      expire: (...args: unknown[]) => calls.push(["expire", ...args]),
-      exec,
-    };
-    const store = redisStatsStore({ pipeline: () => pipeline });
-    await store.increment("chat:stats:preview:2026-12-01", { turns: 1, durationMs: 900 }, 60);
-    expect(calls).toEqual([
-      ["hincrby", "chat:stats:preview:2026-12-01", "turns", 1],
-      ["hincrby", "chat:stats:preview:2026-12-01", "durationMs", 900],
-      ["expire", "chat:stats:preview:2026-12-01", 60],
-    ]);
-    expect(exec).toHaveBeenCalledOnce();
   });
 });

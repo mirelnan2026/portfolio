@@ -126,8 +126,17 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   the Anthropic client; one adapter builds the request from the shared settings and reads the response, and the
   evaluations use the same builders and readers. The handler is a pipeline of `{ ok, value } | { ok: false, failure }`
   steps that stops at the first failure, named for the counters, never thrown or repaired. A panel that waits for a
-  request is driven by a pure, tested reducer over one discriminated union of states. Job match is built this way;
-  the chat moves after it in two refactors (model port, then the panel's reducer), each with no change of behaviour.
+  request is driven by a pure, tested reducer over one discriminated union of states. **Same pattern, same shape**
+  (owner decision, 2026-12-07): every such step returns `Result<T, F>` from `@mirelnan/domain` (`ok(value)`,
+  `fail(name)`), the failure a name from a closed union, never a sentence (the visitor's line and the HTTP status come
+  from the feature's `messages.ts`); counted as `failed:<step>:<reason>`. Every AI feature has the same files:
+  `features/<feature>/request.ts` (body and schema), `model.ts` (port and adapter), `handler.ts` (the pipeline),
+  `messages.ts`, `client.ts` (browser fetch → `Result`), `reducer.ts` (the panel), `server/<feature>-stats.ts` (its
+  fields, over `server/stats-store.ts`), and a route that only lists its guards and wires the dependencies. Not a
+  `Result`, on purpose: `runCvTool`'s answer (a wire format the model and the MCP server read) and configuration or
+  programming errors (they throw). Job match is built this way; the chat follows in three refactors, each with no
+  change of behaviour: request, signature check, route guards and messages; the model port with named failures and
+  `failed:<reason>` counters; the client and the panel's reducer.
 - **Feature flags** ([ADR 0013](docs/adr/0013-build-time-feature-flags.md)): a feature that is not launched is hidden
   by a build-time flag `<FEATURE>_ENABLED`, on only for exactly `"true"`. The value is inlined by `env` in
   `apps/web/next.config.ts` (`process.env.<FEATURE>_ENABLED ?? ""`), and the comparison
@@ -634,10 +643,13 @@ code review checks security.
   `outcome:not-in-cv`, `source:skill:react`, `question:2`, `steps`, `durationMs`, `inputTokens`, `outputTokens`, `costMicroUsd`, `limited:minute`, in one pipeline
   that also sets a 90-day expiry; the write runs in `waitUntil`, and a failure is reported (`feature: "chat-stats"`),
   never thrown. The route counts a 429 by its limit (not a 503). No question text, answer text or IP is ever counted.
-  The Upstash client is shared (`server/upstash.ts`). Changing the signed fields drops the open conversations
+  The Upstash client is shared (`server/upstash.ts`), and so is the counting itself: `server/stats-store.ts`
+  (`createStatsCounter({ feature, … })`, `statsKey`, `redisStatsStore`) writes any feature's
+  `<feature>:stats:<env>:<day>` hash; `chat-stats.ts` only says which fields a question adds. Changing the signed fields drops the open conversations
   once, as a key rotation does.
 - **Chat request and loop (`apps/web/src/features/chat`):** the body is measured before it is parsed: above 128 KB the
-  answer is `413`, and the body is never read beyond the limit. `parseChatRequest` verifies every answer of the
+  answer is `413`, and the body is never read beyond the limit (`server/read-limited-body.ts`, shared by every route
+  that reads a body). `parseChatRequest` verifies every answer of the
   assistant (position, conversation, expiry), drops those that fail, and returns `400` when a dropped answer breaks the
   alternation. `runChatTurn` makes at most 6 model requests per question, with a 20 s timeout on every request; each
   request uses `chatRequestSettings` (2 000 output tokens, effort `medium`, set explicitly), which the evaluation runner
