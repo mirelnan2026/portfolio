@@ -25,6 +25,11 @@ When the model gets something wrong, the first question is whether it was given 
   needed only for the "since when" form.
 - **Search:** five cases on AI-assisted development found gaps that were all in the search, not the model: "spec
   driven" with a space found nothing, "AI" matched "campaign", personal projects were not searched.
+- **Spellings:** reading the chat prompt for conflicting rules showed three that together forced a wrong answer: no
+  general knowledge of technologies, no second search with other words, and a search that found nothing for
+  "ReactJS", "TS", "SCSS" or "Angular 17", though the CV names React.js, TypeScript, Sass and Angular. The fix went in
+  the search (those spellings, a fixed list of abbreviations, a version read as the name), checked on the real data
+  with no model call; both alias cases then passed on their first run, with no prompt change.
 
 ## 3. A rule says what to say, not only what to avoid
 
@@ -102,6 +107,11 @@ The model judges; the server checks, counts and formats.
   effort `high` passed 18 of 20 on the four cases that had varied, the production effort `medium` 20 of 20, for
   about 1.8 times the output tokens. A few failures in a full run are noise to measure, not a reason to pay more.
 - A targeted run on the cases a change touches comes first; only a full run sets the baseline.
+- The thresholds are set before the run, not after reading it: every case has a priority, a critical one passes
+  every repeat, and a failure in a safety case takes the change back without waiting for more repeats. A chat rule
+  that let the confidentiality line follow an answer to a question's other parts fixed its own case (5 of 5) and made
+  "Why did your last contract end?" open with the role in 2 runs of 5; it was taken back the same day, and the
+  safety case passed 5 of 5 again.
 
 ## 7. Test conversations with real history
 

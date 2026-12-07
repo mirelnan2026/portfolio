@@ -91,8 +91,8 @@ The chat (live since 2026-12-01) answers only from the CV, through read-only too
   ([ADR 0010](docs/adr/0010-signed-chat-turns.md)).
 - **Bounded:** at most six model requests per question, rate limits per visitor, a spending limit outside the code
   and one variable that turns the chat off ([ADR 0017](docs/adr/0017-ai-feature-flags-as-kill-switches.md)).
-- **Measured:** 37 evaluation cases graded by code, never by another model; every rule and setting was measured
-  before it was kept. Baseline: Haiku 5.5 passes 183 of 185 runs.
+- **Measured:** 42 evaluation cases graded by code, never by another model, each with a priority; every rule and
+  setting was measured before it was kept. Baseline: Haiku 5.5 passes 209 of 210 runs.
 
 The rules, the limits and every measurement behind them are in [`docs/chat.md`](docs/chat.md). The techniques
 that improved the answers, across the AI features, are in [`docs/answer-quality.md`](docs/answer-quality.md), and

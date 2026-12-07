@@ -659,20 +659,21 @@ code review checks security.
   variable. No streaming: the answer is signed whole (owner decision, 2026-11-26; revisit with an ADR).
 - **Evaluations (`apps/web/evals`, one folder per AI feature: `chat/`, `job-match/`, with `budget.ts` shared; run
   with `pnpm --filter @mirelnan/web eval:chat`, `eval:job-match` (extract) and `eval:job-match:match`; README "Evaluations"):** a case that depends on CV data declares it as `dataFact`;
-  the runner checks it against the database before the model is asked. No runner default can raise the cost (owner rule, 2026-12-06): the model and the cases (`--only`, `--priority` or `--all`) are always written, `--repeats` defaults to 1, the plan (cases × repeats, the cap) prints before any call, `--dry-run` stops there. A changed fact makes the case STALE, so it is
+  the runner checks it against the database before the model is asked. No runner default can raise the cost (owner rule, 2026-12-06): the model and the cases (`--only`, `--priority` or `--all`) are always written (both features' cases carry a priority, critical to minor, from the shared `evals/priority.ts`; runs go critical first), `--repeats` defaults to 1, the plan (cases × repeats, the cap) prints before any call, `--dry-run` stops there. A changed fact makes the case STALE, so it is
   updated with the data, not reported as a model failure. Graders are code (no model judges them). Every answer of a
   run is read, not only the failures: a grader that accepts a wrong answer is a bug (the cloud case did). `--only
 <ids>` measures a fix on the cases it targets; the baseline in the README comes only from a full run (5 repeats).
   The graders read the answer the visitor reads (after `withoutSourcesTags`); every case fails on a tool name in it
   and on a source id written into the text (`(sourceSlug: cv)`, or a search result's `experience:jwp-connatix`: sources are the interface's chips, never the model's
-  text), and a `<sources>` tag the model wrote is counted per run (`wroteSourcesTag`), not failed. Every case also fails on the confidentiality line added to an answer (it is a whole reply), a CV line pasted as a sentence without its subject, a month as the data stores it (`2009-10`) and a record's JSON: with citable search results (ADR 0015, rejected) the model copied all of them, and none of them must come back unnoticed. One variable per measured change: a setting that changes the model's behaviour (model, effort, thinking) is its own
+  text), and a `<sources>` tag the model wrote is counted per run (`wroteSourcesTag`), not failed. Every case also fails on the confidentiality line added to an answer (it is a whole reply; a case whose question also has a confidential part, `confidentialPart`, accepts it last, after an answer), a CV line pasted as a sentence without its subject, a month as the data stores it (`2009-10`) and a record's JSON: with citable search results (ADR 0015, rejected) the model copied all of them, and none of them must come back unnoticed. One variable per measured change: a setting that changes the model's behaviour (model, effort, thinking) is its own
   experiment, never bundled with a fix (effort `low`, bundled with a token-limit fix, broke the English rule).
   A case's `history` uses a real answer of another case, word for word, not a hand-written one: a hand-written first
   answer without its end month made the model "correct" it. When a rule changes what that case answers, the history
   is replaced with a real answer of the new rule (an old first answer saying "The CV lists no current role" was copied
   by the follow-ups). A prompt rule says what to say, not only what not to say: "Never say he has no current role"
   made 3 answers in 5 open with that phrase; "his availability is all you say about where he is now" fixed it, and a
-  rule's condition ("when every role has ended") can be echoed back to the visitor. The prompt's limit is 4 600 characters (a test): a
+  rule's condition ("when every role has ended") can be echoed back to the visitor. The prompt's limit is 5 000 characters (a test; raised from 4 600 by the owner on 2026-12-07 for the version rule,
+  rather than compact again): a
   compaction is a measured change like a rule (dropping the role's "using only the tools you are given" made refusals
   open with "Not in the CV" 4 times in 15). A message that is not a question gets one fixed reply, word for word. A missing fact gets "not in the CV" inside a
   sentence that names it ("Vue is not in the CV."; `notInCv` also takes "Neither X nor Y is in the CV."), never as a
@@ -684,8 +685,10 @@ code review checks security.
 - **Contact questions:** a question about reaching Mirel, or for his phone number, gets the profile's email and
   LinkedIn (both public, in the footer) and never a phone number (prompt rule worded "asked how to reach him": "to contact Mirel, give …" put the email in 2 of 5 answers to
   "Does Mirel still work at JWP Connatix?"; cases `contact`, `phone`; `where-works-now` and `ended-role-tense` fail on an
-  email). The prompt is at 4 599 of its 4 600 characters: the next rule needs a measured compaction or
-  a decision to raise the limit.
+  email). A version of a technology the CV names is that technology in the chat too ("Angular 17" is Angular, never
+  "not in the CV"), and `search_cv` reads a visitor's spelling as the CV's name (`wordPattern`: "ReactJS", "TS",
+  "SCSS", a version), because the prompt forbids a second search with other words (cases `alias-reactjs`,
+  `alias-ts`, `version-angular`, 2026-12-07).
 - **Database:** the runtime uses a read-only Postgres role; migrations/seed use a separate role; TLS required; queries
   only through Drizzle (parameterized), no string-built SQL.
 - **Supply chain:** frozen lockfile in CI, `pnpm audit`, Dependabot, install scripts allowed only via `allowBuilds`;
@@ -836,7 +839,8 @@ The brief adds only work the CV does not mention; its details on work the CV alr
 - No architecture detail precise enough to reproduce: describe the shape of the problem, not the internals.
 - Code from client work is **never** a content source (the local paths are in `CLAUDE.local.md`).
 - The chat declines such requests with: "That's covered by a confidentiality agreement, so I can describe the shape of
-  the problem instead."
+  the problem instead." That line is the whole reply: letting it follow an answer to a question's other parts made
+  "Why did your last contract end?" open with the role in 2 runs of 5 (2026-12-07), so it was taken back.
 
 ### Always
 
