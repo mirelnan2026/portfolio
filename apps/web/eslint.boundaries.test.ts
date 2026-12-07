@@ -56,6 +56,8 @@ describe("the dependency rule (ADR 0020), a feature", () => {
     ["by relative path", "../chat/messages"],
     ["a feature's folder itself", "@/features/portfolio"],
     ["from deeper down", "../../chat/messages"],
+    ["through the features folder", "../../features/chat/messages"],
+    ["through the source folder", "../../../src/features/chat/messages"],
   ])("never imports another feature %s", async (_how, from) => {
     expect(await refused(inJobMatch, from)).toBe(true);
   });
