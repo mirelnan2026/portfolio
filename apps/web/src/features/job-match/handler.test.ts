@@ -1,0 +1,496 @@
+import type {
+  BuiltEvidence,
+  CheckedMatch,
+  ExtractedRequirement,
+  SentRequirement,
+} from "@mirelnan/ai";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { costMicroUsd } from "../chat/pricing";
+import { jobMatchModel, type ExtractedDescription } from "./extract";
+import {
+  type AnalysisStats,
+  evidenceTimeoutMs,
+  handleJobMatchRequest,
+  type JobMatchHandlerDeps,
+  type JobMatchResponse,
+} from "./handler";
+import { jobMatchMessages } from "./messages";
+import type { JobMatchModel, ModelOutcome } from "./model";
+
+const url = "https://mirelnan.dev/api/job-match";
+
+/** A description long enough to pass the request's limits, with an invisible character the request removes. */
+const description = `We are hiring a senior frontend engineer to build our video platform. ${"You will work with React and TypeScript. ".repeat(5)}`;
+
+const post = (body: unknown = { description: `\u200B${description}` }, signal?: AbortSignal) =>
+  new Request(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+
+const requirement = (overrides: Partial<ExtractedRequirement> = {}): ExtractedRequirement => ({
+  text: "React",
+  kind: "technology",
+  importance: "required",
+  minMonths: null,
+  checkable: true,
+  ...overrides,
+});
+
+const react = requirement();
+const graphql = requirement({ text: "GraphQL", importance: "nice-to-have" });
+const authorisation = requirement({
+  text: "Work authorisation in the EU",
+  kind: "logistics",
+  checkable: false,
+});
+
+const extractUsage = { inputTokens: 1_500, outputTokens: 700 };
+const matchUsage = { inputTokens: 9_000, outputTokens: 400 };
+
+const extracted = (
+  requirements: ExtractedRequirement[],
+  overrides: Partial<ExtractedDescription> = {},
+): ModelOutcome<ExtractedDescription, never> => ({
+  usage: extractUsage,
+  ok: true,
+  value: { isJobDescription: true, requirements, atLimit: false, ...overrides },
+});
+
+const matched = (matches: CheckedMatch[]): ModelOutcome<CheckedMatch[], never> => ({
+  usage: matchUsage,
+  ok: true,
+  value: matches,
+});
+
+const evidence: BuiltEvidence = {
+  items: [
+    { id: "skill:react", text: "React (Frontend): used 4 years, in roles at JWP Connatix." },
+    { id: "highlight:jwp-connatix:0", text: "JWP Connatix, owned: Built metering and billing." },
+  ],
+  skillMonths: new Map([["react", 48]]),
+  careerMonths: 130,
+  views: new Map([
+    ["skill:react", { label: "React", context: "4 years", ownership: null }],
+    [
+      "highlight:jwp-connatix:0",
+      {
+        label: "Built metering and billing.",
+        context: "JWP Connatix · 2023–2026",
+        ownership: "owned",
+      },
+    ],
+  ]),
+};
+
+/** A model that answers each call with what it is given, and records what it was sent. */
+function fakeModel(
+  extract: Awaited<ReturnType<JobMatchModel["extract"]>>,
+  match: Awaited<ReturnType<JobMatchModel["match"]>> = matched([]),
+) {
+  return {
+    extract: vi.fn((_description: string, _signal: AbortSignal) => Promise.resolve(extract)),
+    match: vi.fn(
+      (_sent: readonly SentRequirement[], _evidence: BuiltEvidence, _signal: AbortSignal) =>
+        Promise.resolve(match),
+    ),
+  };
+}
+
+function deps(model: ReturnType<typeof fakeModel>, overrides: Partial<JobMatchHandlerDeps> = {}) {
+  const recorded: AnalysisStats[] = [];
+  let reads = 0;
+  const all = {
+    model,
+    loadEvidence: vi.fn((_month: string) => Promise.resolve(evidence)),
+    // The first reading is the start; every later one is 1.2 s after it, so the analysis takes exactly that.
+    now: () => new Date(Date.UTC(2026, 11, 7, 10, 0, 0) + (reads++ === 0 ? 0 : 1_200)),
+    reportError: vi.fn(),
+    record: (stats: AnalysisStats) => {
+      recorded.push(stats);
+    },
+    ...overrides,
+  };
+  return { deps: all, recorded };
+}
+
+let logged: string[] = [];
+beforeEach(() => {
+  logged = [];
+  vi.spyOn(console, "info").mockImplementation((line: string) => {
+    logged.push(line);
+  });
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+const bothCost = {
+  inputTokens: extractUsage.inputTokens + matchUsage.inputTokens,
+  outputTokens: extractUsage.outputTokens + matchUsage.outputTokens,
+};
+
+describe("handleJobMatchRequest, an analysis", () => {
+  const model = () =>
+    fakeModel(
+      extracted([react, authorisation, graphql]),
+      matched([
+        {
+          requirementId: "r1",
+          match: "strong",
+          evidenceIds: ["highlight:jwp-connatix:0", "skill:react"],
+          years: null,
+        },
+        { requirementId: "r2", match: "missing", evidenceIds: [], years: null },
+      ]),
+    );
+
+  it("answers with the rows in the description's order, their evidence as the page shows it, and what is left for the interview", async () => {
+    const { deps: all } = deps(model());
+    const response = await handleJobMatchRequest(post(), all);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toEqual({
+      outcome: "matched",
+      atLimit: false,
+      rows: [
+        {
+          text: "React",
+          kind: "technology",
+          importance: "required",
+          minMonths: null,
+          match: "strong",
+          years: null,
+          evidence: [
+            {
+              id: "highlight:jwp-connatix:0",
+              label: "Built metering and billing.",
+              context: "JWP Connatix · 2023–2026",
+              ownership: "owned",
+              href: "/#experience-jwp-connatix",
+            },
+            {
+              id: "skill:react",
+              label: "React",
+              context: "4 years",
+              ownership: null,
+              href: "/?skill=react#skills",
+            },
+          ],
+        },
+        {
+          text: "GraphQL",
+          kind: "technology",
+          importance: "nice-to-have",
+          minMonths: null,
+          match: "missing",
+          years: null,
+          evidence: [],
+        },
+      ],
+      forInterview: [
+        { text: "Work authorisation in the EU", kind: "logistics", importance: "required" },
+      ],
+    } satisfies JobMatchResponse);
+  });
+
+  it("gives extract the cleaned description and the visitor's signal", async () => {
+    const fake = model();
+    const controller = new AbortController();
+    await handleJobMatchRequest(post(undefined, controller.signal), deps(fake).deps);
+    expect(fake.extract).toHaveBeenCalledOnce();
+    const [sentDescription, signal] = fake.extract.mock.calls[0] ?? [];
+    expect(sentDescription).toBe(description.trim());
+    expect(signal?.aborted).toBe(false);
+  });
+
+  it("sends match only the checkable requirements, with ids, and the evidence for the current month", async () => {
+    const fake = model();
+    const { deps: all } = deps(fake);
+    await handleJobMatchRequest(post(), all);
+    expect(all.loadEvidence).toHaveBeenCalledExactlyOnceWith("2026-12");
+    const [sent, sentEvidence] = fake.match.mock.calls[0] ?? [];
+    expect(sent).toEqual([
+      { id: "r1", requirement: react },
+      { id: "r2", requirement: graphql },
+    ]);
+    expect(sentEvidence).toBe(evidence);
+  });
+
+  it("counts the analysis: its requirements by kind, label and match, its evidence, both calls' cost and its time", async () => {
+    const { deps: all, recorded } = deps(model());
+    await handleJobMatchRequest(post(), all);
+    expect(recorded).toEqual([
+      {
+        outcome: "matched",
+        inputChars: description.trim().length,
+        durationMs: 1_200,
+        atLimit: false,
+        requirements: [
+          {
+            kind: "technology",
+            importance: "required",
+            checkable: true,
+            match: "strong",
+            evidenceIds: ["highlight:jwp-connatix:0", "skill:react"],
+          },
+          {
+            kind: "technology",
+            importance: "nice-to-have",
+            checkable: true,
+            match: "missing",
+            evidenceIds: [],
+          },
+          {
+            kind: "logistics",
+            importance: "required",
+            checkable: false,
+            match: null,
+            evidenceIds: [],
+          },
+        ],
+        ...bothCost,
+        costMicroUsd: costMicroUsd(jobMatchModel, bothCost),
+      },
+    ]);
+  });
+
+  it("logs one line with counts, time and cost, and none of the description's words", async () => {
+    await handleJobMatchRequest(post(), deps(model()).deps);
+    expect(logged).toHaveLength(1);
+    expect(JSON.parse(logged[0] ?? "")).toEqual({
+      event: "job_match",
+      outcome: "matched",
+      failure: null,
+      requirements: 3,
+      atLimit: false,
+      durationMs: 1_200,
+      ...bothCost,
+      costMicroUsd: costMicroUsd(jobMatchModel, bothCost),
+    });
+    expect(logged[0]).not.toMatch(/React|frontend|authorisation/i);
+  });
+
+  it("passes on that the list was at the limit", async () => {
+    const fake = fakeModel(
+      extracted([react], { atLimit: true }),
+      matched([{ requirementId: "r1", match: "missing", evidenceIds: [], years: null }]),
+    );
+    const { deps: all, recorded } = deps(fake);
+    const body = (await (await handleJobMatchRequest(post(), all)).json()) as JobMatchResponse;
+    expect(body).toMatchObject({ outcome: "matched", atLimit: true });
+    expect(recorded[0]).toMatchObject({ outcome: "matched", atLimit: true });
+  });
+});
+
+describe("handleJobMatchRequest, no second call", () => {
+  it("answers text that is not a job description without reading the evidence or calling match", async () => {
+    const fake = fakeModel(extracted([], { isJobDescription: false }));
+    const { deps: all, recorded } = deps(fake);
+    const response = await handleJobMatchRequest(post(), all);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ outcome: "not-a-job-description" });
+    expect(all.loadEvidence).not.toHaveBeenCalled();
+    expect(fake.match).not.toHaveBeenCalled();
+    expect(recorded[0]).toEqual({
+      outcome: "not-a-job-description",
+      inputChars: description.trim().length,
+      durationMs: 1_200,
+      ...extractUsage,
+      costMicroUsd: costMicroUsd(jobMatchModel, extractUsage),
+    });
+  });
+
+  it("leaves every requirement for the interview when none is checkable, with no evidence read and no match", async () => {
+    const fake = fakeModel(extracted([authorisation]));
+    const { deps: all } = deps(fake);
+    expect(await (await handleJobMatchRequest(post(), all)).json()).toEqual({
+      outcome: "matched",
+      atLimit: false,
+      rows: [],
+      forInterview: [
+        { text: "Work authorisation in the EU", kind: "logistics", importance: "required" },
+      ],
+    });
+    expect(all.loadEvidence).not.toHaveBeenCalled();
+    expect(fake.match).not.toHaveBeenCalled();
+  });
+
+  it("answers a job description with no requirements with an empty result", async () => {
+    const fake = fakeModel(extracted([]));
+    expect(await (await handleJobMatchRequest(post(), deps(fake).deps)).json()).toEqual({
+      outcome: "matched",
+      atLimit: false,
+      rows: [],
+      forInterview: [],
+    });
+  });
+});
+
+describe("handleJobMatchRequest, a refused request", () => {
+  it.each([
+    ["too short", { description: "React" }, 400, "request:too-short"],
+    ["not a description", { text: description }, 400, "request:invalid"],
+    ["too long", { description: "a".repeat(10_001) }, 400, "request:too-long"],
+  ] as const)(
+    "refuses a request %s before any call, and counts it",
+    async (_name, body, status, failure) => {
+      const fake = fakeModel(extracted([react]));
+      const { deps: all, recorded } = deps(fake);
+      const response = await handleJobMatchRequest(post(body), all);
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({ error: jobMatchMessages.invalid });
+      expect(fake.extract).not.toHaveBeenCalled();
+      expect(recorded[0]).toMatchObject({
+        outcome: "failed",
+        failure,
+        inputTokens: 0,
+        costMicroUsd: 0,
+      });
+    },
+  );
+
+  it("refuses a body over 48 KB with 413", async () => {
+    const response = await handleJobMatchRequest(
+      post({ description: "a".repeat(50 * 1024) }),
+      deps(fakeModel(extracted([react]))).deps,
+    );
+    expect(response.status).toBe(413);
+  });
+});
+
+describe("handleJobMatchRequest, a failed step", () => {
+  it("names an extract failure, answers with one generic line, and still counts its cost", async () => {
+    const fake = fakeModel({ usage: extractUsage, ok: false, failure: "max-tokens" });
+    const { deps: all, recorded } = deps(fake);
+    const response = await handleJobMatchRequest(post(), all);
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: jobMatchMessages.unavailable });
+    expect(fake.match).not.toHaveBeenCalled();
+    expect(recorded[0]).toMatchObject({
+      outcome: "failed",
+      failure: "extract:max-tokens",
+      ...extractUsage,
+      costMicroUsd: costMicroUsd(jobMatchModel, extractUsage),
+    });
+    expect(JSON.parse(logged[0] ?? "")).toMatchObject({
+      outcome: "failed",
+      failure: "extract:max-tokens",
+    });
+  });
+
+  it("names a match failure, and counts both calls' cost", async () => {
+    const fake = fakeModel(extracted([react]), {
+      usage: matchUsage,
+      ok: false,
+      failure: "unknown-evidence",
+    });
+    const { deps: all, recorded } = deps(fake);
+    const response = await handleJobMatchRequest(post(), all);
+    expect(response.status).toBe(502);
+    expect(recorded[0]).toMatchObject({
+      outcome: "failed",
+      failure: "match:unknown-evidence",
+      ...bothCost,
+    });
+  });
+
+  it("names evidence that cannot be read, reports it, and never calls match", async () => {
+    const failure = new Error("connection refused");
+    const fake = fakeModel(extracted([react]));
+    const { deps: all, recorded } = deps(fake, { loadEvidence: () => Promise.reject(failure) });
+    const response = await handleJobMatchRequest(post(), all);
+    expect(response.status).toBe(502);
+    expect(all.reportError).toHaveBeenCalledExactlyOnceWith(failure);
+    expect(fake.match).not.toHaveBeenCalled();
+    expect(recorded[0]).toMatchObject({ outcome: "failed", failure: "evidence:unavailable" });
+  });
+
+  it("gives up on evidence slower than its limit", async () => {
+    vi.useFakeTimers();
+    const fake = fakeModel(extracted([react]));
+    const { deps: all, recorded } = deps(fake, {
+      loadEvidence: () => new Promise<never>(() => undefined),
+    });
+    const pending = handleJobMatchRequest(post(), all);
+    await vi.advanceTimersByTimeAsync(evidenceTimeoutMs);
+    expect((await pending).status).toBe(502);
+    expect(recorded[0]).toMatchObject({ outcome: "failed", failure: "evidence:unavailable" });
+    expect(fake.match).not.toHaveBeenCalled();
+  });
+});
+
+describe("handleJobMatchRequest, a visitor who leaves", () => {
+  it("counts a call cancelled in flight as abandoned, with what was spent, not as failed", async () => {
+    const controller = new AbortController();
+    const fake = fakeModel(extracted([react]));
+    fake.match.mockImplementation(() => {
+      controller.abort();
+      return Promise.resolve({
+        usage: { inputTokens: 0, outputTokens: 0 },
+        ok: false,
+        failure: "aborted",
+      });
+    });
+    const { deps: all, recorded } = deps(fake);
+    await handleJobMatchRequest(post(undefined, controller.signal), all);
+    expect(recorded).toEqual([
+      {
+        outcome: "abandoned",
+        ...extractUsage,
+        costMicroUsd: costMicroUsd(jobMatchModel, extractUsage),
+      },
+    ]);
+    expect(all.reportError).not.toHaveBeenCalled();
+  });
+
+  it("never counts a call's own aborted as a failure, even before the request's signal says so", async () => {
+    const fake = fakeModel({ usage: extractUsage, ok: false, failure: "aborted" });
+    const { deps: all, recorded } = deps(fake);
+    await handleJobMatchRequest(post(), all);
+    expect(recorded[0]?.outcome).toBe("abandoned");
+  });
+
+  it("starts no second call when the visitor left during the first", async () => {
+    const controller = new AbortController();
+    const fake = fakeModel(extracted([react]));
+    fake.extract.mockImplementation(() => {
+      controller.abort();
+      return Promise.resolve(extracted([react]));
+    });
+    const { deps: all, recorded } = deps(fake);
+    await handleJobMatchRequest(post(undefined, controller.signal), all);
+    expect(all.loadEvidence).not.toHaveBeenCalled();
+    expect(fake.match).not.toHaveBeenCalled();
+    expect(recorded[0]?.outcome).toBe("abandoned");
+  });
+
+  it("starts no match when the visitor left while the evidence loaded", async () => {
+    const controller = new AbortController();
+    const fake = fakeModel(extracted([react]));
+    const { deps: all, recorded } = deps(fake, {
+      loadEvidence: () => {
+        controller.abort();
+        return Promise.resolve(evidence);
+      },
+    });
+    await handleJobMatchRequest(post(undefined, controller.signal), all);
+    expect(fake.match).not.toHaveBeenCalled();
+    expect(recorded[0]?.outcome).toBe("abandoned");
+  });
+
+  it("counts a result nobody waited for as abandoned", async () => {
+    const controller = new AbortController();
+    const fake = fakeModel(extracted([], { isJobDescription: false }));
+    fake.extract.mockImplementation(() => {
+      controller.abort();
+      return Promise.resolve(extracted([], { isJobDescription: false }));
+    });
+    const { deps: all, recorded } = deps(fake);
+    await handleJobMatchRequest(post(undefined, controller.signal), all);
+    expect(recorded[0]?.outcome).toBe("abandoned");
+  });
+});
