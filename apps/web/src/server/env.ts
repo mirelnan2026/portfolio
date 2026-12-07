@@ -90,12 +90,12 @@ export function readChatSigningEnv(env: Record<string, string | undefined>): Cha
   return readEnv(chatSigningEnvSchema, env);
 }
 
-/** Sentry's address: read when the server starts. Optional, and not a secret: it can only send events. */
 /** Job match's daily limit for every visitor together: read on the first request, never at build. */
 export function readJobMatchEnv(env: Record<string, string | undefined>): JobMatchEnv {
   return readEnv(jobMatchEnvSchema, env);
 }
 
+/** Sentry's address: read when the server starts. Optional, and not a secret: it can only send events. */
 export function readErrorReportingEnv(env: Record<string, string | undefined>): ErrorReportingEnv {
   return readEnv(errorReportingEnvSchema, env);
 }

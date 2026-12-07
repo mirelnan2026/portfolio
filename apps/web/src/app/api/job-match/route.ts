@@ -29,8 +29,40 @@ const jobMatchStats = createJobMatchStats({
   },
 });
 
+/**
+ * Everyone's daily allowance, from the environment (ADR 0018), read on the first request and kept once it is valid.
+ * Missing or invalid, job match is closed: `null`, reported once per instance (every request would report it again).
+ */
+let everyonesLimit: number | undefined;
+let reportedMissingLimit = false;
+function dailyLimitForEveryone(): number | null {
+  if (everyonesLimit !== undefined) return everyonesLimit;
+  try {
+    everyonesLimit = readJobMatchEnv(process.env).JOB_MATCH_GLOBAL_DAILY_LIMIT;
+    return everyonesLimit;
+  } catch (error) {
+    if (!reportedMissingLimit) {
+      reportedMissingLimit = true;
+      reportError(error, { feature: "job-match" });
+    }
+    return null;
+  }
+}
+
 // Job match costs money, so every limit refuses when the limiter cannot answer in time (ADR 0018).
 const policy = { timeout: 2_000, onTimeout: "deny" } as const;
+
+/**
+ * Without everyone's limit, job match is closed: checked before any limit, so a visitor's own allowance is not used
+ * up by requests that could never run. A generic line; the cause went to error monitoring.
+ */
+const configured: Guard = () =>
+  dailyLimitForEveryone() === null
+    ? Response.json(
+        { error: jobMatchMessages.unavailable },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      )
+    : null;
 
 /** A rate limit as a guard: a 429 is counted by which limit it was; a 503 (no answer in time) is not a limit. */
 function counted(
@@ -45,12 +77,14 @@ function counted(
 }
 
 /**
- * Checked in this order (ADR 0018): the visitor's own limits first, so a blocked burst uses neither the visitor's
- * daily allowance nor everyone's; then everyone's, whose number lives only in the environment.
+ * Checked in this order (ADR 0018): this site's own page and a JSON body (no Upstash call), then whether job match is
+ * configured, then the visitor's own limits, so a blocked burst uses neither the visitor's daily allowance nor
+ * everyone's; then everyone's, whose number lives only in the environment.
  */
 const guards: readonly Guard[] = [
   sameOrigin,
   jsonContentType,
+  configured,
   counted(
     createRateLimit({
       name: "job-match-minute",
@@ -74,7 +108,8 @@ const guards: readonly Guard[] = [
   counted(
     createRateLimit({
       name: "job-match-global",
-      requests: () => readJobMatchEnv(process.env).JOB_MATCH_GLOBAL_DAILY_LIMIT,
+      // Read before any limit (POST checks it first); 0, which refuses every request, only if that ever changed.
+      requests: () => dailyLimitForEveryone() ?? 0,
       window: "24 h",
       ...policy,
       message: jobMatchMessages.globalLimit,
