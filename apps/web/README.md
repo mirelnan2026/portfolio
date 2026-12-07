@@ -51,6 +51,9 @@ src/
 │                          groups.ts groups the rows by match once, when the result arrives (required first,
 │                          then the description's order); asked-duration.ts says the years or months asked as
 │                          written;
+│                          summary.ts writes the summary under the table from the rows, the importance set,
+│                          the years check and what is left for the interview (ADR 0018's sentences, at most
+│                          3 names each, then "and N more"; no sentence from the model);
 │                          contract.ts is everything that leaves the pipeline (the response, the error body,
 │                          the failures by name, the analysis as counted), so the handler, the page and
 │                          stats.ts (the fields an analysis adds to jobmatch:stats) never import each other
