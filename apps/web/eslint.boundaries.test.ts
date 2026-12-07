@@ -1,0 +1,117 @@
+import { ESLint } from "eslint";
+import { describe, expect, it } from "vitest";
+import { boundaryConfigs, featureNames } from "./eslint.boundaries.js";
+
+const rule = "@typescript-eslint/no-restricted-imports";
+
+/**
+ * The web app's real ESLint config, run on probe files that exist only in memory: the type-aware parser accepts them
+ * through `allowDefaultProject`. Each probe imports one path; the test reads whether the boundary rule fired.
+ */
+const eslint = new ESLint({
+  cwd: import.meta.dirname,
+  overrideConfig: {
+    languageOptions: {
+      parserOptions: {
+        projectService: {
+          allowDefaultProject: [
+            "src/features/*/boundary-probe.ts",
+            "src/features/*/components/boundary-probe.tsx",
+            "src/*/boundary-probe.ts",
+            "src/components/layout/boundary-probe.tsx",
+          ],
+        },
+      },
+    },
+  },
+});
+
+/** Whether importing `from` in the file at `path` breaks the dependency rule. */
+async function refused(path: string, from: string): Promise<boolean> {
+  const code = `import * as probe from "${from}";\nexport const used = probe;\n`;
+  const [result] = await eslint.lintText(code, { filePath: path });
+  const messages = result?.messages ?? [];
+  // A parsing error would hide the rule: fail loudly instead of reading it as allowed.
+  expect(messages.filter((message) => message.fatal === true)).toEqual([]);
+  return messages.some((message) => message.ruleId === rule);
+}
+
+const inJobMatch = "src/features/job-match/boundary-probe.ts";
+
+describe("the dependency rule (ADR 0020), a feature", () => {
+  it.each([
+    ["by alias", "@/features/chat/messages"],
+    ["by relative path", "../chat/messages"],
+    ["a feature's folder itself", "@/features/portfolio"],
+    ["from deeper down", "../../chat/messages"],
+  ])("never imports another feature %s", async (_how, from) => {
+    expect(await refused(inJobMatch, from)).toBe(true);
+  });
+
+  it("never imports another feature from its components either", async () => {
+    expect(
+      await refused("src/features/chat/components/boundary-probe.tsx", "../../portfolio/format"),
+    ).toBe(true);
+  });
+
+  it("never imports another feature, whichever feature it is", async () => {
+    expect(
+      await refused("src/features/chat/boundary-probe.ts", "@/features/job-match/contract"),
+    ).toBe(true);
+    expect(await refused("src/features/portfolio/boundary-probe.ts", "../chat/messages")).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    ["its own files", "./messages"],
+    ["its own files by alias", "@/features/job-match/messages"],
+    ["the shared server folder", "../../server/model-pricing"],
+    ["the shared lib folder", "@/lib/site"],
+    ["shared components", "@/components/card"],
+    ["a package", "@mirelnan/domain"],
+  ])("may import %s", async (_what, from) => {
+    expect(await refused(inJobMatch, from)).toBe(false);
+  });
+});
+
+describe("the dependency rule (ADR 0020), a shared folder", () => {
+  it.each([
+    ["src/components/layout/boundary-probe.tsx", "@/features/chat/chat-open"],
+    ["src/components/boundary-probe.ts", "../features/portfolio/format"],
+    ["src/lib/boundary-probe.ts", "@/features/job-match/messages"],
+  ])("%s never imports a feature (%s)", async (path, from) => {
+    expect(await refused(path, from)).toBe(true);
+  });
+
+  it("may import another shared folder", async () => {
+    expect(await refused("src/components/boundary-probe.ts", "@/lib/site")).toBe(false);
+  });
+});
+
+describe("boundaryConfigs", () => {
+  it("covers every feature folder, so a new feature gets the rule the day it is created", () => {
+    const features = featureNames(new URL("./src/features", import.meta.url));
+    expect(features).toEqual(["chat", "job-match", "portfolio"]);
+    const covered = boundaryConfigs(features).flatMap((config) => config.files);
+    for (const feature of features) expect(covered).toContain(`src/features/${feature}/**`);
+  });
+
+  it("does not flag a feature whose name only starts like another's", () => {
+    const [chatBlock] = boundaryConfigs(["chat", "chat-history"]);
+    const entry = chatBlock?.rules[rule];
+    const options = (Array.isArray(entry) ? entry[1] : undefined) as {
+      patterns: { regex: string }[];
+    };
+    const matches = (path: string) =>
+      options.patterns.some(({ regex }) => new RegExp(regex).test(path));
+    expect(matches("@/features/chat-history/x")).toBe(true);
+    expect(matches("@/features/chat-historyx/x")).toBe(false);
+  });
+
+  it("gives a lone feature no block of its own: there is no other feature to keep out", () => {
+    expect(boundaryConfigs(["chat"]).map((config) => config.files)).toEqual([
+      ["src/components/**", "src/lib/**"],
+    ]);
+  });
+});
