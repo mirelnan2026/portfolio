@@ -27,7 +27,7 @@ export const profileSchema = z
   })
   .refine((profile) => profile.summary.startsWith(profile.intro), {
     // The intro is a shorter cut of the CV's own words, never a rewrite.
-    message: "The intro must be the opening of the summary",
+    error: "The intro must be the opening of the summary",
     path: ["intro"],
     when: (payload) => payload.issues.length === 0,
   });

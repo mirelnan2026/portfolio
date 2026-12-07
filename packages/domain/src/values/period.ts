@@ -13,7 +13,7 @@ export const periodSchema = z
   .refine(
     (period) => period.end === null || toMonthIndex(period.end) >= toMonthIndex(period.start),
     {
-      message: "end must not be before start",
+      error: "end must not be before start",
       path: ["end"],
       // Compare only well-formed months: zod still runs this rule after a field has failed.
       when: (payload) => payload.issues.length === 0,
