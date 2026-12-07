@@ -1,7 +1,8 @@
 # 0018. Job match is a chain of two model calls, with nothing stored but counters
 
 - Status: Accepted, amended 2026-12-06 (see [Amendment](#amendment-2026-12-06-31-descriptions-read) and
-  [the second](#amendment-2026-12-06-50-descriptions-read))
+  [the second](#amendment-2026-12-06-50-descriptions-read)) and 2026-12-07
+  ([the route](#amendment-2026-12-07-the-route))
 - Date: 2026-12-05
 
 ## Context
@@ -672,3 +673,23 @@ version never checked; a fluent level is met by C1; and a test requirement that 
 was split in two. The 40-requirement case answered all 40 in every run. Output tokens averaged 492 (2 635 at most),
 about $0.0012 a call; the run cost $0.120, and the whole match measurement, from the first targeted run to this
 baseline, about $0.63, rejected prompts and the effort experiment included.
+
+## Amendment (2026-12-07): the route
+
+Built with the patterns of [ADR 0019](0019-application-patterns-for-the-ai-features.md). Three details differ from
+what is written above:
+
+- **A failure is counted with its step:** `failed:<step>:<reason>`, not `failed:<reason>`
+  (`failed:match:unknown-evidence`, `failed:extract:timeout`, `failed:evidence:unavailable`,
+  `failed:request:too-long`). The same reason can come from either call (a timeout, an API error, a cut-off answer),
+  and only the step says which one to look at. A visitor who left is `outcome:abandoned` with its cost, never a
+  failure.
+- **Two checks come before the limits:** the request must come from this site's own page (`Origin` equal to the
+  request's origin, else `403`) and declare a JSON body (else `415`). Neither costs a call to Upstash, and both keep
+  another site from spending the allowance through its visitors' browsers.
+- **Everyone's daily limit is counted per environment** (`ratelimit:job-match-global:<VERCEL_ENV>`), since
+  production, previews and local runs share one Upstash database: a preview never uses production's allowance. Its
+  number is read on the first request; missing or invalid, every analysis is refused (`500`), closed.
+
+Each call has a 30 s timeout and one retry (the evaluations measured a p95 of 4.5 s and at most 11 s over 753 calls),
+so the route's `maxDuration` is 150 s.
