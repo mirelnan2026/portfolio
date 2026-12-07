@@ -7,6 +7,7 @@ import {
 import { z } from "zod";
 import { chatErrors } from "./messages";
 import { type SignedAssistantTurn, verifyAssistantTurn } from "../../server/chat-turn-signature";
+import { readLimitedBody } from "../../server/read-limited-body";
 
 /** The most a chat request may weigh: a longest conversation is about 85 KB, plus the JSON around it. */
 export const maxChatBodyBytes = 128 * 1024;
@@ -29,31 +30,6 @@ const questionSchema = z.strictObject({
   role: z.literal("user"),
   content: z.string().trim().min(1).max(chatLimits.maxUserMessageLength),
 });
-
-/** Reads the body, but never more than the limit: a request without Content-Length is cut off while reading. */
-async function readBody(request: Request): Promise<string | null> {
-  const declared = request.headers.get("content-length");
-  if (declared !== null && Number(declared) > maxChatBodyBytes) {
-    return null;
-  }
-  if (request.body === null) {
-    return "";
-  }
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  let next = await reader.read();
-  while (!next.done) {
-    size += next.value.byteLength;
-    if (size > maxChatBodyBytes) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(next.value);
-    next = await reader.read();
-  }
-  return new TextDecoder().decode(Buffer.concat(chunks));
-}
 
 /** The text, tools and conversation of an answer the server signed, or null when it does not check out. */
 function verifiedAnswer(
@@ -86,7 +62,7 @@ export async function parseChatRequest(
   request: Request,
   options: ChatRequestOptions,
 ): Promise<ChatRequestResult> {
-  const text = await readBody(request);
+  const text = await readLimitedBody(request, maxChatBodyBytes);
   if (text === null) {
     return { ok: false, status: 413, error: "The chat request is too large." };
   }
