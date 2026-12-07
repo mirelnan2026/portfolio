@@ -115,6 +115,16 @@ export const portfolio = {
       contextNote: "A protected preview on every pull request; production on merge",
       sourceSlug: "portfolio-brief",
     },
+    {
+      skillSlug: "sentry",
+      contextNote: "Server-side error monitoring, with no visitor data in any event",
+      sourceSlug: "portfolio-brief",
+    },
+    {
+      skillSlug: "software-observability",
+      contextNote: "Server errors grouped into issues in Sentry, with email alerts",
+      sourceSlug: "portfolio-brief",
+    },
   ],
   sourceSlug: "portfolio-brief",
 } satisfies Project;

@@ -37,7 +37,7 @@ export const incorom = {
       "jquery",
       "ajax",
     ]),
-    ...usedSkills("skills-matrix", ["css", "responsive-web-design", "postgresql", "oop", "html"]),
+    ...usedSkills("skills-matrix", ["html", "responsive-web-design", "postgresql", "css", "oop"]),
   ],
   products: [],
   sourceSlug: "cv",

@@ -307,13 +307,15 @@ export const matchCases: MatchCase[] = [
         kind: "practice",
         match: "strong",
         cites:
-          /^(skill:(ai-driven-development|claude-code|spec-driven-development)|highlight:jwp-connatix:6)$/,
+          /^(skill:(ai-driven-development|claude-code|spec-driven-development|ai-agents|agentic-ai-development)|highlight:jwp-connatix:6)$/,
       },
+      // AI Agents and Agentic AI Development joined the CV on 2026-12-07: citing them is right.
       {
         text: "Using AI coding agents in production work",
         kind: "practice",
         match: "strong",
-        cites: /^(skill:(claude-code|ai-driven-development)|highlight:jwp-connatix:6)$/,
+        cites:
+          /^(skill:(claude-code|ai-driven-development|ai-agents|agentic-ai-development)|highlight:jwp-connatix:6)$/,
       },
       {
         text: "Reviewing and verifying code written by an AI agent",
