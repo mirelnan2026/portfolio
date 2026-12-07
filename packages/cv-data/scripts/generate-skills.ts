@@ -81,7 +81,10 @@ const cv = execFileSync("pdftotext", ["-layout", args.cv, "-"], { encoding: "utf
 // Categories: the groups of the CV's "Technical skills" section.
 const section = (cv.split("TECHNICAL SKILLS")[1] ?? fail("No TECHNICAL SKILLS section in the CV"))
   .split(/E\s*D\s*U\s*C/)[0]
-  ?.replace(/\s+/g, " ");
+  // A name broken after its hyphen at the end of a line ("AI-" / "Driven Development") is one word again: joined with
+  // a space it read "AI- Driven Development" (2026-12-07, once the list grew).
+  ?.replace(/(\w)-[ \t]*\r?\n\s*(?=\w)/g, "$1-")
+  .replace(/\s+/g, " ");
 const labels = Object.keys(categoryLabels).join("|");
 const categories = new Map<string, SkillCategory>();
 for (const [, label, list] of section?.matchAll(
