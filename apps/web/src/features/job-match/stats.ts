@@ -1,6 +1,6 @@
 import "server-only";
-import type { AnalysisStats } from "@/features/job-match/handler";
-import { createStatsCounter, type StatsCounterDeps } from "./stats-store";
+import { createStatsCounter, type StatsCounterDeps } from "../../server/stats-store";
+import type { AnalysisStats } from "./contract";
 
 /** Adds `by` to a field, creating it at 0 first. */
 function bump(fields: Record<string, number>, field: string, by = 1): void {
