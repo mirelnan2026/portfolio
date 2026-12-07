@@ -1,6 +1,6 @@
 import { ESLint } from "eslint";
 import { beforeAll, describe, expect, it } from "vitest";
-import { boundaryConfigs, featureNames } from "./eslint.boundaries.js";
+import { folderNames, sliceBoundaries } from "@mirelnan/eslint-config/slice-boundaries";
 
 const rule = "@typescript-eslint/no-restricted-imports";
 
@@ -132,29 +132,62 @@ describe("the dependency rule (ADR 0020), a shared folder", () => {
   });
 });
 
-describe("boundaryConfigs", () => {
+describe("sliceBoundaries", () => {
+  const messages = { slice: "slice", shared: "shared" };
+  const web = (slices: readonly string[]) =>
+    sliceBoundaries({
+      slicesDir: "src/features",
+      slices,
+      alias: "@/features",
+      sharedDirs: ["src/components", "src/lib"],
+      messages,
+    });
+
+  /** Whether the block for `files` refuses `path`, statically or as a dynamic import. */
+  function blocks(configs: ReturnType<typeof web>, files: string, path: string) {
+    const block = configs.find((config) => config.files.includes(files));
+    const entry = block?.rules[rule];
+    const options = (Array.isArray(entry) ? entry[1] : undefined) as
+      { patterns: { regex: string }[] } | undefined;
+    return (options?.patterns ?? []).some(({ regex }) => new RegExp(regex).test(path));
+  }
+
   it("covers every feature folder, so a new feature gets the rule the day it is created", () => {
-    const features = featureNames(new URL("./src/features", import.meta.url));
+    const features = folderNames(new URL("./src/features", import.meta.url));
     expect(features).toEqual(["chat", "job-match", "portfolio"]);
-    const covered = boundaryConfigs(features).flatMap((config) => config.files);
+    const covered = web(features).flatMap((config) => config.files);
     for (const feature of features) expect(covered).toContain(`src/features/${feature}/**`);
   });
 
+  it("leaves out the folders named in except", () => {
+    expect(folderNames(new URL("./src", import.meta.url), { except: ["features"] })).not.toContain(
+      "features",
+    );
+  });
+
   it("does not flag a feature whose name only starts like another's", () => {
-    const [chatBlock] = boundaryConfigs(["chat", "chat-history"]);
-    const entry = chatBlock?.rules[rule];
-    const options = (Array.isArray(entry) ? entry[1] : undefined) as {
-      patterns: { regex: string }[];
-    };
-    const matches = (path: string) =>
-      options.patterns.some(({ regex }) => new RegExp(regex).test(path));
-    expect(matches("@/features/chat-history/x")).toBe(true);
-    expect(matches("@/features/chat-historyx/x")).toBe(false);
+    const configs = web(["chat", "chat-history"]);
+    expect(blocks(configs, "src/features/chat/**", "@/features/chat-history/x")).toBe(true);
+    expect(blocks(configs, "src/features/chat/**", "@/features/chat-historyx/x")).toBe(false);
   });
 
   it("gives a lone feature no block of its own: there is no other feature to keep out", () => {
-    expect(boundaryConfigs(["chat"]).map((config) => config.files)).toEqual([
+    expect(web(["chat"]).map((config) => config.files)).toEqual([
       ["src/components/**", "src/lib/**"],
     ]);
+  });
+
+  it("keeps a shared folder next to the slices (packages/ai) from reaching any of them", () => {
+    const configs = sliceBoundaries({
+      slicesDir: "src",
+      slices: ["chat", "job-match"],
+      sharedDirs: ["src/shared"],
+      messages,
+    });
+    expect(blocks(configs, "src/shared/**", "../job-match/schemas")).toBe(true);
+    expect(blocks(configs, "src/shared/**", "./tenure-phrase")).toBe(false);
+    // No alias: a capability is reached only by relative path.
+    expect(blocks(configs, "src/chat/**", "../job-match/schemas")).toBe(true);
+    expect(blocks(configs, "src/chat/**", "../shared/tenure-phrase")).toBe(false);
   });
 });

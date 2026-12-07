@@ -110,10 +110,10 @@ Copy `.env.example` to `.env.local`; the reader URL comes from `pnpm --filter @m
 ([ADR 0020](../../docs/adr/0020-feature-slices-and-one-way-dependencies.md)). A feature owns all of its code, its
 server code included; it never imports another feature: what two features need moves down into a shared folder, and
 what a page combines from two, `app/` passes through a slot. `components/` and `lib/` never import a feature.
-`eslint.boundaries.js` checks it (one block per folder in `src/features`, so a new feature is covered at once; static
-and type imports, re-exports and dynamic `import()`), and
-`eslint.boundaries.test.ts` runs the real config on allowed and forbidden imports. Do not name a feature's subfolder
-like another feature: relative imports are matched by their text.
+`sliceBoundaries` from `@mirelnan/eslint-config/slice-boundaries` checks it, wired in `eslint.config.js` (one block
+per folder in `src/features`, so a new feature is covered at once; static and type imports, re-exports and dynamic
+`import()`), and `eslint.boundaries.test.ts` runs the real config on allowed and forbidden imports. Do not name a
+feature's subfolder like another feature: relative imports are matched by their text.
 
 ## Design rules
 
