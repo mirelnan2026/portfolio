@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import type { AnalysisStats, CountedRequirement } from "@/features/job-match/handler";
+import type { AnalysisStats, CountedRequirement } from "./contract";
 
 vi.mock("server-only", () => ({}));
 
-const { analysisFields, createJobMatchStats } = await import("./job-match-stats");
-const { statsTtlSeconds } = await import("./stats-store");
+const { analysisFields, createJobMatchStats } = await import("./stats");
+const { statsTtlSeconds } = await import("../../server/stats-store");
 
 const cost = { inputTokens: 10_500, outputTokens: 1_100, costMicroUsd: 3_200 };
 

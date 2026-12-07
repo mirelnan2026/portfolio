@@ -1,11 +1,5 @@
 import type { EvidenceView } from "@mirelnan/ai";
-
-/** A piece of evidence as the page shows it: the data's own words and labels, and where it is on the home page. */
-export interface ShownEvidence extends EvidenceView {
-  id: string;
-  /** A place on the home page (`/#…` or `/?skill=…#…`), or null when the page has none (a personal project). */
-  href: string | null;
-}
+import type { ShownEvidence } from "./contract";
 
 /** Where a piece of evidence is on the home page, from its id alone: the page's anchors, as the chat's chips use them. */
 export function evidenceHref(id: string): string | null {

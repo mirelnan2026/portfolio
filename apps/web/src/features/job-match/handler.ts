@@ -2,103 +2,31 @@ import {
   type BuiltEvidence,
   type CheckedMatch,
   type ExtractedRequirement,
-  type MatchLevel,
-  type RequirementImportance,
-  type RequirementKind,
   withRequirementIds,
-  type YearsCheck,
 } from "@mirelnan/ai";
 import { fail, ok, type Result, toYearMonth, type YearMonth } from "@mirelnan/domain";
-import { withinTime } from "../../server/within-time";
 import { costMicroUsd, type TokenUsage } from "../../server/model-pricing";
-import { jobMatchModel, type ExtractFailure } from "./extract";
-import { type ShownEvidence, shownEvidence } from "./evidence-links";
-import type { MatchFailure } from "./match";
+import { withinTime } from "../../server/within-time";
+import type {
+  Abandonment,
+  AnalysisCost,
+  AnalysisFailure,
+  AnalysisStats,
+  CountedRequirement,
+  JobMatchError,
+  JobMatchResponse,
+  ShownEvidence,
+} from "./contract";
+import { shownEvidence } from "./evidence-links";
+import { jobMatchModel } from "./extract";
 import { jobMatchMessages } from "./messages";
-import type { CallFailure, JobMatchModel } from "./model";
-import { parseJobMatchRequest, type RequestFailure } from "./request";
+import type { JobMatchModel } from "./model";
+import { parseJobMatchRequest } from "./request";
 
-/**
- * Why an analysis gave no result, as `<step>:<reason>` (owner decision, 2026-12-07): the step says which call needs
- * attention (a cut-off answer in extract and in match are fixed in different places), the reason why. Counted as
- * `failed:<step>:<reason>`. `aborted` is a visitor who left between two steps: counted as abandoned, never failed.
- */
-export type AnalysisFailure =
-  | `request:${RequestFailure}`
-  | `extract:${ExtractFailure | CallFailure}`
-  | "evidence:unavailable"
-  | `match:${MatchFailure | CallFailure}`
-  | "aborted";
-
-/** A visitor who left: between two steps, or while a call was in flight. */
-type Abandonment = Extract<AnalysisFailure, "aborted" | `${string}:aborted`>;
-
-/** The failures the counters record: every one but a visitor who left. */
-export type CountedFailure = Exclude<AnalysisFailure, Abandonment>;
-
+/** A visitor who left, whatever step noticed it: counted as abandoned, never as failed. */
 function isAbandonment(failure: AnalysisFailure): failure is Abandonment {
   return failure === "aborted" || failure.endsWith(":aborted");
 }
-
-/** A checkable requirement as the page shows it: what extract found, the checked match and its evidence. */
-export interface ResultRow {
-  text: string;
-  kind: RequirementKind;
-  importance: RequirementImportance;
-  minMonths: number | null;
-  match: MatchLevel;
-  years: YearsCheck | null;
-  evidence: ShownEvidence[];
-}
-
-/** A requirement a CV cannot show: never judged, left for the interview. */
-export interface InterviewItem {
-  text: string;
-  kind: RequirementKind;
-  importance: RequirementImportance;
-}
-
-/**
- * The response to an analysis that ran (200). Rows are in the description's order; the page groups them. Only
- * labels and links built from the data: no text the model wrote about the owner.
- */
-export type JobMatchResponse =
-  | { outcome: "not-a-job-description" }
-  | { outcome: "matched"; atLimit: boolean; rows: ResultRow[]; forInterview: InterviewItem[] };
-
-/** What one analysis used and cost: every response that came back, failed ones included. */
-export interface AnalysisCost extends TokenUsage {
-  /** Millionths of a dollar, a whole number (`costMicroUsd`). */
-  costMicroUsd: number;
-}
-
-/** One requirement as the counters see it: values from fixed lists and evidence ids, never its text. */
-export interface CountedRequirement {
-  kind: RequirementKind;
-  importance: RequirementImportance;
-  checkable: boolean;
-  /** Null for a requirement that is not checkable: it was never judged. */
-  match: MatchLevel | null;
-  evidenceIds: readonly string[];
-}
-
-/**
- * One analysis for the counters (ADR 0018). A visitor who left is counted only as abandoned, with its cost. No
- * description, no requirement text, no IP.
- */
-export type AnalysisStats = AnalysisCost &
-  (
-    | { outcome: "abandoned" }
-    | { outcome: "failed"; failure: CountedFailure; inputChars: number; durationMs: number }
-    | { outcome: "not-a-job-description"; inputChars: number; durationMs: number }
-    | {
-        outcome: "matched";
-        inputChars: number;
-        durationMs: number;
-        atLimit: boolean;
-        requirements: CountedRequirement[];
-      }
-  );
 
 export interface JobMatchHandlerDeps {
   model: JobMatchModel;
@@ -248,7 +176,7 @@ function countedOf(analysis: Analysis & { outcome: "matched" }): CountedRequirem
 function failureResponse(failure: AnalysisFailure): Response {
   const status = failure === "request:too-large" ? 413 : failure.startsWith("request:") ? 400 : 502;
   const error = status === 502 ? jobMatchMessages.unavailable : jobMatchMessages.invalid;
-  return Response.json({ error }, { status, headers: noStore });
+  return Response.json({ error } satisfies JobMatchError, { status, headers: noStore });
 }
 
 /**

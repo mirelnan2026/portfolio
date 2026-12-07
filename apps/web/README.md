@@ -43,7 +43,10 @@ src/
 │                          pipeline (request → extract → stop for text that is not a job description or
 │                          nothing checkable → evidence, 5 s at most → match), each failure named
 │                          <step>:<reason>, a visitor who left counted as abandoned with its cost, one
-│                          job_match log line without text; messages.ts holds the lines the page shows
+│                          job_match log line without text; messages.ts holds the lines the page shows;
+│                          contract.ts is everything that leaves the pipeline (the response, the error body,
+│                          the failures by name, the analysis as counted), so the handler, the page and
+│                          stats.ts (the fields an analysis adds to jobmatch:stats) never import each other
 ├─ components/             shared pieces: card.tsx (the one card surface), disclosure.tsx (every "Show all /
 │                          Show fewer" toggle), external-link.tsx (every link to a new tab), error-notice.tsx
 │                          (what both error pages show),
