@@ -12,7 +12,7 @@ export const mobileAppSchema = z
     playStore: httpsUrlSchema.nullable(),
   })
   .refine((app) => app.appStore !== null || app.playStore !== null, {
-    message: "A mobile app needs at least one store link",
+    error: "A mobile app needs at least one store link",
     path: ["appStore"],
   });
 

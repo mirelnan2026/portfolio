@@ -16,7 +16,7 @@ export const educationSchema = z
     sourceSlug: slugSchema,
   })
   .refine((education) => education.endYear >= education.startYear, {
-    message: "endYear must not be before startYear",
+    error: "endYear must not be before startYear",
     path: ["endYear"],
   });
 

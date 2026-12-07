@@ -35,7 +35,7 @@ export const chatConversationSchema = z
       messages.length % 2 === 1 &&
       messages.every((message, index) => message.role === (index % 2 === 0 ? "user" : "assistant")),
     {
-      message: "Messages must alternate, starting and ending with the visitor's question",
+      error: "Messages must alternate, starting and ending with the visitor's question",
       when: (payload) => payload.issues.length === 0,
     },
   );
