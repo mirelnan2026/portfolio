@@ -6,5 +6,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: `${siteUrl}/`, changeFrequency: "monthly", priority: 1 },
     { url: `${siteUrl}/accessibility`, changeFrequency: "yearly", priority: 0.3 },
+    // Job match's kill switch, compared inline (ADR 0017): turned off, the page is gone and so is its entry.
+    ...(process.env.JOB_MATCH_ENABLED === "true"
+      ? [{ url: `${siteUrl}/job-match`, changeFrequency: "monthly" as const, priority: 0.5 }]
+      : []),
   ];
 }

@@ -12,7 +12,8 @@ src/
 ├─ app/                    routing only: layout, page, 404, the error pages (error.tsx inside the site,
 │                          global-error.tsx when the root layout fails), /accessibility, robots, sitemap,
 │                          the share image, /llms.txt, /api/health; /api/job-match is a composition root
-│                          (flag, guards in order, the evidence's six ports, the model, the counters)
+│                          (flag, guards in order, the evidence's six ports, the model, the counters);
+│                          /job-match is the page, behind the same flag (a ternary: off, `notFound()`)
 ├─ features/portfolio/     the portfolio feature
 │  ├─ queries.ts           every read, cached ("use cache" + cacheLife("max")), server-only
 │  ├─ *.ts                 pure, tested helpers: highlights, timeline, skills, case studies, metadata,
@@ -58,6 +59,8 @@ src/
 │                          and the last result (kept while a new analysis runs and after one fails), why
 │                          "Analyse the match" cannot run (counted on the cleaned text, as the route counts),
 │                          the importance per row and a request id so a late reply is ignored;
+│                          components/job-match-panel.tsx is the form (guide, counter, the reason the button
+│                          cannot run, Cancel, the status line, the alerts), sending through client.ts;
 │                          contract.ts is everything that leaves the pipeline (the response, the error body,
 │                          the failures by name, the analysis as counted), so the handler, the page and
 │                          stats.ts (the fields an analysis adds to jobmatch:stats) never import each other

@@ -172,8 +172,9 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   `docs/chat-preview-test.md` on a preview); once the feature stays, remove the flag, except the flag of a feature that calls a paid model,
   which stays as its kill switch, one per feature ([ADR 0017](docs/adr/0017-ai-feature-flags-as-kill-switches.md)):
   `CHAT_ENABLED`, and `JOB_MATCH_ENABLED` (declared, on in CI and Preview, off in Production until launch). Each of the
-  feature's routes checks its flag first (an API route answers `404` before the rate limits and the model, a page calls
-  `notFound()`), so turning it off (Production variable + redeploy) takes the entry points and the routes away. Other
+  feature's routes checks its flag first (an API route answers `404` before the rate limits and the model, a page
+  returns `flag ? <Page /> : notFound()`: an early `if (…) notFound()` before the JSX left the client code in
+  `.next/static`), so turning it off (Production variable + redeploy) takes the entry points and the routes away. Other
   flags decide only what the page shows: their routes keep their own protections.
 - **Error pages:** `app/error.tsx` (a page that failed in the browser; the root layout's header and footer stay) and
   `app/global-error.tsx` (the root layout failed: its own `<html>`, `globals.css`, fonts from `lib/fonts.ts`, its own
@@ -429,8 +430,13 @@ checks accessibility.
   description gets one fixed reply, with no match call: "This doesn't look like a job description. Paste one job
   description: its requirements and responsibilities." Only "Analyse the
   match" calls the model: it is `aria-disabled` with its reason while the field is
-  empty, under 200 characters, over 10 000 or unchanged since the last analysis; a character count; "Cancel" while it
-  runs; the last result kept in memory, never `localStorage`. No score chosen by the model, no interview questions,
+  empty, under 200 characters, over 10 000 or unchanged since the last analysis (each reason one line, its
+  `aria-describedby`, from `blockerLines` in `messages.ts`; the button stays focusable); a character count, like the
+  limits, on `cleanDescription`'s text; while it runs one `role="status"` line, "Analysing the description…", the
+  seconds outside it and "Cancel" (focus back to the button); a failure or a not-a-job-description reply is a
+  `role="alert"` under the buttons, an earlier result kept under it; the panel's state is `features/job-match/reducer.ts`
+  (one union, a request id so a late reply is ignored; ADR 0018's 2026-12-07 page amendment); the last result kept in
+  memory, never `localStorage`. No score chosen by the model, no interview questions,
   no chart of the counts, no separate gaps list, no summary from the model. Until it works, job match's entry points
   are hidden: nothing on the
   page mentions it. The chat is hidden by the feature flag `CHAT_ENABLED` (see

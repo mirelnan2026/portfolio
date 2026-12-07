@@ -17,7 +17,14 @@ const wcagAA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
  * Every page, plus states that show hidden content: a selected skill opens its panel and "Earlier experience";
  * one used only in a personal project (`nextjs`) opens "Show all" and lists the project.
  */
-const pages = ["/", "/?skill=php", "/?skill=nextjs", "/accessibility", "/no-such-page"];
+const pages = [
+  "/",
+  "/?skill=php",
+  "/?skill=nextjs",
+  "/accessibility",
+  "/job-match",
+  "/no-such-page",
+];
 
 for (const path of pages) {
   for (const colorScheme of ["light", "dark"] as const) {
