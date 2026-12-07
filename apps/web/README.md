@@ -37,7 +37,9 @@ src/
 │                          model.ts is the JobMatchModel port (extract, match: a checked value or a named
 │                          failure) and its Anthropic adapter (30 s per call, one retry; a timeout, an API
 │                          error or a cancellation becomes a failure with no tokens); extract also says when
-│                          the model listed as many requirements as it may (atLimit)
+│                          the model listed as many requirements as it may (atLimit); evidence-links.ts
+│                          adds each cited record's place on the home page to its view (labels and
+│                          ownership come from the data, never from the model)
 ├─ components/             shared pieces: card.tsx (the one card surface), disclosure.tsx (every "Show all /
 │                          Show fewer" toggle), external-link.tsx (every link to a new tab), error-notice.tsx
 │                          (what both error pages show),

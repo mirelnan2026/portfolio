@@ -35,10 +35,12 @@ export { cleanDescription, descriptionLimits } from "./job-match/clean-descripti
 export { mergeRequirements } from "./job-match/merge-requirements";
 export { buildEvidence, careerEvidenceId, loadEvidence } from "./job-match/evidence";
 export type {
+  BuiltEvidence,
   EvidenceData,
   EvidenceItem,
   EvidenceList,
   EvidenceRepositories,
+  EvidenceView,
 } from "./job-match/evidence";
 export { checkMatch, withRequirementIds } from "./job-match/check-match";
 export type {
