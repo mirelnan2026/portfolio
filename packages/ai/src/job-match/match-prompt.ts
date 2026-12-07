@@ -1,5 +1,5 @@
-import type { SentRequirement } from "../job-match/check-match";
-import type { EvidenceItem } from "../job-match/evidence";
+import type { SentRequirement } from "./check-match";
+import type { EvidenceItem } from "./evidence";
 
 /**
  * Job match's second call (ADR 0018): the system prompt that judges each requirement against the CV's evidence. The
