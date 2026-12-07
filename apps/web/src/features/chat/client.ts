@@ -1,5 +1,6 @@
 import { chatLimits } from "@mirelnan/ai";
 import { z } from "zod";
+import { homePageHref } from "../../lib/home-page-href";
 import { chatErrors } from "./messages";
 
 /** The server's limit, so the browser never sends a question the route would refuse. */
@@ -21,7 +22,7 @@ export type SignedAnswer = z.infer<typeof signedAnswerSchema>;
  */
 const sourceLinkSchema = z.strictObject({
   label: z.string().min(1).max(200),
-  href: z.string().regex(/^\/(?:\?skill=[a-z0-9-]+)?#[a-z0-9-]+$/),
+  href: z.string().regex(homePageHref),
 });
 export type SourceLink = z.infer<typeof sourceLinkSchema>;
 

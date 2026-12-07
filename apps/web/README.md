@@ -42,7 +42,10 @@ src/
 │                          pipeline (request → extract → stop for text that is not a job description or
 │                          nothing checkable → evidence, 5 s at most → match), each failure named
 │                          <step>:<reason>, a visitor who left counted as abandoned with its cost, one
-│                          job_match log line without text; messages.ts holds the lines the page shows;
+│                          job_match log line without text; messages.ts holds the lines the page shows and the
+│                          page's failures by name; client.ts is the browser's request (fetch → Result: the
+│                          analysis, a failure named by the route's own line, or aborted; a link that is not a
+│                          place on the home page is dropped, the evidence kept);
 │                          contract.ts is everything that leaves the pipeline (the response, the error body,
 │                          the failures by name, the analysis as counted), so the handler, the page and
 │                          stats.ts (the fields an analysis adds to jobmatch:stats) never import each other
@@ -57,7 +60,8 @@ src/
 │                          full-width wrapper a page puts around each section, plain or band; the home page
 │                          alternates them)
 ├─ components/ui/          shadcn/ui components on Base UI, with our accessibility fixes
-├─ lib/                    the fonts (shared with global-error), security headers, deployment flags, the canonical origin, the 429 and 503 responses, formatElapsed
+├─ lib/                    the fonts (shared with global-error), security headers, deployment flags, the canonical origin, the 429 and 503 responses, formatElapsed, homePageHref (the
+│                          only link shape a server response may carry: chat chips, job match evidence)
 ├─ server/                 env validation, the composition root, the rate limiter and the chat turn
 │                          signature (server-only; the signature functions are pure, see ADR 0010); error
 │                          reporting to Sentry and its pure event scrubber (ADR 0014); the daily counters'
