@@ -10,7 +10,7 @@ import {
 } from "@mirelnan/ai";
 import { fail, ok, type Result, toYearMonth, type YearMonth } from "@mirelnan/domain";
 import { withinTime } from "../../server/within-time";
-import { costMicroUsd, type TokenUsage } from "../chat/pricing";
+import { costMicroUsd, type TokenUsage } from "../../server/model-pricing";
 import { jobMatchModel, type ExtractFailure } from "./extract";
 import { type ShownEvidence, shownEvidence } from "./evidence-links";
 import type { MatchFailure } from "./match";

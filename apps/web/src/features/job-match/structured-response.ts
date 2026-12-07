@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { Result } from "@mirelnan/domain";
 import type { z } from "zod";
-import type { TokenUsage } from "../chat/pricing";
+import type { TokenUsage } from "../../server/model-pricing";
 
 /**
  * Why a structured response gave nothing to read. Each is counted as `failed:<reason>`, never shown as it is, and

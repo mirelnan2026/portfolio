@@ -8,7 +8,7 @@ tells an attacker how much spending takes the site's AI offline ([ADR 0011](adr/
 ## Where the money goes
 
 - **Input and output tokens are priced differently.** On Haiku 5.5, output costs five times as much as input. The
-  prices are one table, `apps/web/src/features/chat/pricing.ts`, shared by the live counters and the evaluations;
+  prices are one table, `apps/web/src/server/model-pricing.ts`, shared by the live counters and the evaluations;
   a model without a price there fails the typecheck.
 - **Thinking is output.** Haiku 5.5 thinks before it answers, so a short answer can still use many output tokens.
 - **Every tool round sends everything again:** the system prompt, the tool definitions, the conversation and the tool
