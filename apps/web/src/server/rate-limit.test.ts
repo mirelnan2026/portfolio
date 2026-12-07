@@ -38,8 +38,6 @@ vi.mock("@vercel/functions", () => ({
   ipAddress: () => "203.0.113.7",
   waitUntil: () => undefined,
 }));
-// The app's `@/` alias is a TypeScript path that Vitest does not resolve: point it at the real module.
-vi.mock("@/lib/rate-limit", () => import("../lib/rate-limit"));
 
 const { createRateLimit } = await import("./rate-limit");
 

@@ -1,5 +1,5 @@
 import type { MatchLevel, SentRequirement } from "@mirelnan/ai";
-import { readMatch } from "../../src/features/job-match/match";
+import { readMatch } from "@/features/job-match/match";
 import { gradeMatch, type MatchCase, sentRequirements } from "./match-graders";
 import { restoreEvidence, type MatchCallRecord } from "./match-verdict";
 

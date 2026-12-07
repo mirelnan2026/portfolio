@@ -1,7 +1,7 @@
 import type { WorkflowStep } from "@mirelnan/domain";
 import { FilePenLine, GitPullRequest, SquareTerminal, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/card";
-import { SectionHeading } from "./section-heading";
+import { SectionHeading } from "@/components/section-heading";
 
 // One icon per step, by slug: decoration in the text colour (teal marks information only). A step added to the data
 // without an entry here shows no icon rather than a wrong one.

@@ -1,6 +1,6 @@
 import { Disclosure } from "@/components/disclosure";
 import type { CaseStudyCard } from "../case-studies";
-import { SectionHeading } from "./section-heading";
+import { SectionHeading } from "@/components/section-heading";
 
 /**
  * The stories behind the highlights: each card shows its context, and the approach, the outcome and what it

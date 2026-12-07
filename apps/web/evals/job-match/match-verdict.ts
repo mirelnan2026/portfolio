@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { EvidenceList, SentRequirement } from "@mirelnan/ai";
-import { type MatchEffort, readMatch } from "../../src/features/job-match/match";
+import { type MatchEffort, readMatch } from "@/features/job-match/match";
 import { costOf, type EvalModel } from "../budget";
 import { gradeMatch, type MatchCase, sentRequirements } from "./match-graders";
 import type { Verdict } from "./verdict";

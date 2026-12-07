@@ -2,7 +2,7 @@ import { cn } from "cn";
 import type { ReactNode } from "react";
 
 /**
- * The full-width background of a home page section, put around it by the page: the page alternates the tones,
+ * The full-width background of a page section, put around it by the page: the home page alternates the tones,
  * and the section inside keeps its own id, heading and layout. Full width without `100vw`, which counts the
  * scrollbar and scrolls sideways; the content sits in the 1040px container. A section that renders nothing
  * (no data) leaves the container empty, and then the band is hidden rather than drawn as an empty stripe.

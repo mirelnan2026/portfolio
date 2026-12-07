@@ -1,4 +1,4 @@
-import { costUsd, type PricedModel } from "../src/server/model-pricing";
+import { costUsd, type PricedModel } from "@/server/model-pricing";
 
 /** The models the evaluations compare: those with a price, from the table the chat's counters use too. */
 export type EvalModel = PricedModel;

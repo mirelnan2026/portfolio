@@ -2,7 +2,7 @@ import type { Experience as Role, Industry, Product, Skill, YearMonth } from "@m
 import { yearRange } from "../format";
 import { splitByAge } from "../timeline";
 import { ExperienceCard } from "./experience-card";
-import { SectionHeading } from "./section-heading";
+import { SectionHeading } from "@/components/section-heading";
 
 interface Props {
   experiences: Role[];

@@ -6,8 +6,8 @@ import {
 } from "@mirelnan/ai";
 import { z } from "zod";
 import { chatErrors } from "./messages";
-import { type SignedAssistantTurn, verifyAssistantTurn } from "../../server/chat-turn-signature";
-import { readLimitedBody } from "../../server/read-limited-body";
+import { type SignedAssistantTurn, verifyAssistantTurn } from "@/server/chat-turn-signature";
+import { readLimitedBody } from "@/server/read-limited-body";
 
 /** The most a chat request may weigh: a longest conversation is about 85 KB, plus the JSON around it. */
 export const maxChatBodyBytes = 128 * 1024;

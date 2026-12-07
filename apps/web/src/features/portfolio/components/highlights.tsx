@@ -1,7 +1,7 @@
 import { Card } from "@/components/card";
 import type { HighlightCard } from "../highlights";
 import { OwnedBadge } from "./owned-badge";
-import { SectionHeading } from "./section-heading";
+import { SectionHeading } from "@/components/section-heading";
 
 /** The four featured achievements, in the order their rank sets in the data. */
 export function Highlights({ cards }: { cards: HighlightCard[] }) {

@@ -1,5 +1,6 @@
 import type { EvidenceView } from "@mirelnan/ai";
 import { describe, expect, it } from "vitest";
+import { homePageHref } from "@/lib/home-page-href";
 import { evidenceHref, shownEvidence } from "./evidence-links";
 
 describe("evidenceHref", () => {
@@ -12,6 +13,18 @@ describe("evidenceHref", () => {
     ["education:bachelor-of-science", "/#education"],
   ])("links %s to %s", (id, href) => {
     expect(evidenceHref(id)).toBe(href);
+  });
+
+  it.each([
+    ["career"],
+    ["skill:react"],
+    ["skill:ci-cd"],
+    ["highlight:jwp-connatix:3"],
+    ["case-study:upgrade-sequencing"],
+    ["language:en"],
+    ["education:bachelor-of-science"],
+  ])("builds %s a link the page accepts (the client drops any other shape)", (id) => {
+    expect(evidenceHref(id)).toMatch(homePageHref);
   });
 
   it.each([["project-highlight:portfolio:0"], ["product:jwx-portal"], [""]])(

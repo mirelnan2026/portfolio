@@ -5,8 +5,8 @@ import {
   withRequirementIds,
 } from "@mirelnan/ai";
 import { fail, ok, type Result, toYearMonth, type YearMonth } from "@mirelnan/domain";
-import { costMicroUsd, type TokenUsage } from "../../server/model-pricing";
-import { withinTime } from "../../server/within-time";
+import { costMicroUsd, type TokenUsage } from "@/server/model-pricing";
+import { withinTime } from "@/server/within-time";
 import type {
   Abandonment,
   AnalysisCost,
