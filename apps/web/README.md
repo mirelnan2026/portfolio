@@ -46,6 +46,11 @@ src/
 │                          page's failures by name; client.ts is the browser's request (fetch → Result: the
 │                          analysis, a failure named by the route's own line, or aborted; a link that is not a
 │                          place on the home page is dropped, the evidence kept);
+│                          coverage.ts is the weighted coverage (importance High 4 · Medium 2 · Low 1 · Not
+│                          counted 0, points in halves so the bands compare whole numbers, the band's words);
+│                          groups.ts groups the rows by match once, when the result arrives (required first,
+│                          then the description's order); asked-duration.ts says the years or months asked as
+│                          written;
 │                          contract.ts is everything that leaves the pipeline (the response, the error body,
 │                          the failures by name, the analysis as counted), so the handler, the page and
 │                          stats.ts (the fields an analysis adds to jobmatch:stats) never import each other
