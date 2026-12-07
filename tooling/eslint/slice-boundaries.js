@@ -52,8 +52,15 @@ export function sliceBoundaries({ slicesDir, slices, alias, sharedDirs, messages
     const others = slices.filter((other) => other !== slice).map(escaped);
     if (others.length === 0) return [];
     const names = `(${others.join("|")})`;
+    // `../chat`, and the same through the slices' own folder, however far up the path goes first:
+    // `../../features/chat`, `../../../src/features/chat`, `../../src/chat`.
+    const throughParent = `^(\\.\\./)+([^/]+/)*${escaped(basename(slicesDir))}/${names}(/|$)`;
     return [
-      refused([`${slicesDir}/${slice}/**`], [...aliased(names), relative(names)], messages.slice),
+      refused(
+        [`${slicesDir}/${slice}/**`],
+        [...aliased(names), relative(names), throughParent],
+        messages.slice,
+      ),
     ];
   });
 
