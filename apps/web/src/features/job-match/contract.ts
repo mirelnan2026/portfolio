@@ -5,7 +5,7 @@ import type {
   RequirementKind,
   YearsCheck,
 } from "@mirelnan/ai";
-import type { TokenUsage } from "../../server/model-pricing";
+import type { TokenUsage } from "@/server/model-pricing";
 import type { ExtractFailure } from "./extract";
 import type { MatchFailure } from "./match";
 import type { CallFailure } from "./model";

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { SkillGroup, SkillItem } from "../skills";
-import { SectionHeading } from "./section-heading";
+import { SectionHeading } from "@/components/section-heading";
 import { SkillFilter } from "./skill-filter";
 import { SkillList } from "./skill-list";
 

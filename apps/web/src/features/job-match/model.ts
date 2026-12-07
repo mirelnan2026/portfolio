@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { CheckedMatch, EvidenceList, SentRequirement } from "@mirelnan/ai";
 import { fail, type Result } from "@mirelnan/domain";
-import type { TokenUsage } from "../../server/model-pricing";
+import type { TokenUsage } from "@/server/model-pricing";
 import {
   type ExtractedDescription,
   type ExtractFailure,

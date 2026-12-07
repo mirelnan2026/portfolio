@@ -33,7 +33,7 @@ import {
 import { useChatOpen } from "../chat-open";
 import { chatErrors } from "../messages";
 import { chatSuggestions } from "../suggestions";
-import { ElapsedTime } from "./elapsed-time";
+import { ElapsedTime } from "@/components/elapsed-time";
 import { ShortcutHint } from "./shortcut-hint";
 import { SourceChips } from "./source-chips";
 

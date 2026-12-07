@@ -1,5 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { readExtract } from "../../src/features/job-match/extract";
+import { readExtract } from "@/features/job-match/extract";
 import { costOf, type EvalModel } from "../budget";
 import { type Progress, progressLabel } from "../cli";
 import { type CasePriority, priorityLines } from "../priority";

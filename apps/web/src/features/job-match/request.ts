@@ -1,7 +1,7 @@
 import { cleanDescription, descriptionLimits } from "@mirelnan/ai";
 import { fail, ok, type Result } from "@mirelnan/domain";
 import { z } from "zod";
-import { type BodyFailure, readLimitedBody } from "../../server/read-limited-body";
+import { type BodyFailure, readLimitedBody } from "@/server/read-limited-body";
 
 /**
  * The most a job match request may weigh (ADR 0018): 10 000 characters of up to 4 bytes, plus the JSON around them. A

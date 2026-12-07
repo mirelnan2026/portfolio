@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { buildExtractPrompt, type ExtractedRequirement, jobMatchLimits } from "@mirelnan/ai";
 import { describe, expect, it } from "vitest";
-import { costUsd } from "../../server/model-pricing";
+import { costUsd } from "@/server/model-pricing";
 import { extractRequest, extractRequestSettings, jobMatchModel, readExtract } from "./extract";
 
 const requirement = (overrides: Partial<ExtractedRequirement> = {}): ExtractedRequirement => ({

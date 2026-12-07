@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { signAssistantTurn } from "../../server/chat-turn-signature";
+import { signAssistantTurn } from "@/server/chat-turn-signature";
 import { maxChatBodyBytes, parseChatRequest } from "./request";
 
 // Fictitious key and ids: the tests never see the real signing key.

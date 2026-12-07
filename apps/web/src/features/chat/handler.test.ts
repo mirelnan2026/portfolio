@@ -1,8 +1,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { CvRepositories, SourceCatalog } from "@mirelnan/ai";
 import { describe, expect, it, vi } from "vitest";
-import { signAssistantTurn, verifyAssistantTurn } from "../../server/chat-turn-signature";
-import { costUsd } from "../../server/model-pricing";
+import { signAssistantTurn, verifyAssistantTurn } from "@/server/chat-turn-signature";
+import { costUsd } from "@/server/model-pricing";
 import { type ChatHandlerDeps, chatModel, handleChatRequest } from "./handler";
 
 // Fictitious key, ids and model: the tests never see the real key, the API or the database.

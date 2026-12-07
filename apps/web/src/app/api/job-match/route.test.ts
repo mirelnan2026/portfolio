@@ -38,9 +38,9 @@ vi.mock("@/server/rate-limit", () => ({
   },
 }));
 // The real guards: their order relative to the limits is part of what the route decides.
-vi.mock("@/server/request-guards", () => import("../../../server/request-guards"));
-vi.mock("@/server/env", () => import("../../../server/env"));
-vi.mock("@/features/job-match/messages", () => import("../../../features/job-match/messages"));
+vi.mock("@/server/request-guards", () => import("@/server/request-guards"));
+vi.mock("@/server/env", () => import("@/server/env"));
+vi.mock("@/features/job-match/messages", () => import("@/features/job-match/messages"));
 vi.mock("@/features/job-match/handler", () => ({ handleJobMatchRequest: fake.handle }));
 vi.mock("@/features/job-match/model", () => ({
   createAnthropicJobMatchModel: () => ({ fake: "model" }),

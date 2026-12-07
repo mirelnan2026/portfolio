@@ -1,7 +1,7 @@
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import Anthropic from "@anthropic-ai/sdk";
 import { cleanDescription } from "@mirelnan/ai";
-import { extractRequest } from "../../src/features/job-match/extract";
+import { extractRequest } from "@/features/job-match/extract";
 import { BudgetGuard, costOf } from "../budget";
 import { parseRunArgs } from "./args";
 import { extractCases } from "./extract-cases";

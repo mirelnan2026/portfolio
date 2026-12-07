@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { type EvidenceList, loadEvidence } from "@mirelnan/ai";
 import { createDrizzleRepositories } from "@mirelnan/db";
 import { toYearMonth } from "@mirelnan/domain";
-import { matchRequest, matchRequestSettings } from "../../src/features/job-match/match";
+import { matchRequest, matchRequestSettings } from "@/features/job-match/match";
 import { BudgetGuard, costOf } from "../budget";
 import { errorLine, errorMessage, planText, progressLabel, selectById } from "../cli";
 import { connectAsReader } from "../reader-database";

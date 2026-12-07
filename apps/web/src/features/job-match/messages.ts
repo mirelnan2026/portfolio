@@ -16,3 +16,20 @@ export const jobMatchMessages = {
   /** Every visitor's analyses together, so the line does not blame this visitor (owner decision, 2026-12-07). */
   globalLimit: "Job match has reached its limit for today. Try again tomorrow.",
 } as const;
+
+/**
+ * Why the page got no analysis, by name (owner decision, 2026-12-07: a failure is a name, never a sentence): the
+ * route's own line read back, or `unavailable` for anything else (a network error, a body that is not ours). A
+ * cancelled request is not a failure the visitor reads, so it has no line.
+ */
+export type JobMatchPageFailure =
+  "too-fast" | "daily-limit" | "global-limit" | "invalid" | "unavailable";
+
+/** The line the page shows for each failure: the same lines the route sends, so both sides say the same thing. */
+export const pageFailureLines = {
+  "too-fast": jobMatchMessages.tooFast,
+  "daily-limit": jobMatchMessages.dailyLimit,
+  "global-limit": jobMatchMessages.globalLimit,
+  invalid: jobMatchMessages.invalid,
+  unavailable: jobMatchMessages.unavailable,
+} as const satisfies Record<JobMatchPageFailure, string>;

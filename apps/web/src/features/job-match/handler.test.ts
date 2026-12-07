@@ -5,7 +5,7 @@ import type {
   SentRequirement,
 } from "@mirelnan/ai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { costMicroUsd } from "../../server/model-pricing";
+import { costMicroUsd } from "@/server/model-pricing";
 import { jobMatchModel, type ExtractedDescription } from "./extract";
 import type { AnalysisStats, JobMatchResponse } from "./contract";
 import { evidenceTimeoutMs, handleJobMatchRequest, type JobMatchHandlerDeps } from "./handler";
