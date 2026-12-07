@@ -39,7 +39,11 @@ src/
 │                          error or a cancellation becomes a failure with no tokens); extract also says when
 │                          the model listed as many requirements as it may (atLimit); evidence-links.ts
 │                          adds each cited record's place on the home page to its view (labels and
-│                          ownership come from the data, never from the model)
+│                          ownership come from the data, never from the model); handler.ts is the
+│                          pipeline (request → extract → stop for text that is not a job description or
+│                          nothing checkable → evidence, 5 s at most → match), each failure named
+│                          <step>:<reason>, a visitor who left counted as abandoned with its cost, one
+│                          job_match log line without text; messages.ts holds the lines the page shows
 ├─ components/             shared pieces: card.tsx (the one card surface), disclosure.tsx (every "Show all /
 │                          Show fewer" toggle), external-link.tsx (every link to a new tab), error-notice.tsx
 │                          (what both error pages show),
@@ -50,7 +54,8 @@ src/
 ├─ server/                 env validation, the composition root, the rate limiter and the chat turn
 │                          signature (server-only; the signature functions are pure, see ADR 0010); error
 │                          reporting to Sentry and its pure event scrubber (ADR 0014); the daily counters'
-│                          store, shared by the AI features; the size-limited body reader every API route uses
+│                          store, shared by the AI features; the size-limited body reader every API route uses;
+│                          withinTime, for reads that have no timeout of their own
 └─ instrumentation.ts      starts Sentry once per server instance (Node.js runtime) and reports errors that
                            escape a route or a render
 e2e/                       Playwright specs: axe on every page and theme and on the chat's states, smoke,

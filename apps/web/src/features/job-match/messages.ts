@@ -1,0 +1,18 @@
+/**
+ * The lines job match shows a visitor, shared by the route (which sends them) and the page (which shows them). No
+ * server-only code here, so the client can import it. One generic line for every failure after the request: the
+ * reason is counted and reported, never shown (ADR 0018).
+ */
+export const jobMatchMessages = {
+  /** The fixed reply to text that is not a job description; it repeats the guide under the field (ADR 0018). */
+  notAJobDescription:
+    "This doesn't look like a job description. Paste one job description: its requirements and responsibilities.",
+  /** The page checks the length first, so only a request built by hand reads this. */
+  invalid: "This text can't be analysed. Paste one job description of 200 to 10,000 characters.",
+  unavailable: "Job match is unavailable right now. Try again later.",
+  // One line per rate limit, as in the chat: no numbers and no exact time, only whether to wait a minute or a day.
+  tooFast: "You've started several analyses in a row. Try again in a minute.",
+  dailyLimit: "You've reached today's limit of analyses. Try again tomorrow.",
+  /** Every visitor's analyses together, so the line does not blame this visitor (owner decision, 2026-12-07). */
+  globalLimit: "Job match has reached its limit for today. Try again tomorrow.",
+} as const;
