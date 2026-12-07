@@ -1,7 +1,8 @@
 /**
  * The limits on a pasted job description, counted on the cleaned text (ADR 0018): under 200 characters there is too
  * little to read requirements from; over 10 000 the visitor pasted the page around it. Characters are UTF-16 units
- * (`String.length`), as the page's counter counts them.
+ * (`String.length`) of the text `cleanDescription` returns, never of the text as pasted: the page's counter and its
+ * limits measure the same cleaned text, so the counter never accepts what the route refuses.
  */
 export const descriptionLimits = {
   minLength: 200,

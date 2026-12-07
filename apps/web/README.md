@@ -54,6 +54,10 @@ src/
 │                          summary.ts writes the summary under the table from the rows, the importance set,
 │                          the years check and what is left for the interview (ADR 0018's sentences, at most
 │                          3 names each, then "and N more"; no sentence from the model);
+│                          reducer.ts drives the panel: one union (idle, analysing, failed) holding the field
+│                          and the last result (kept while a new analysis runs and after one fails), why
+│                          "Analyse the match" cannot run (counted on the cleaned text, as the route counts),
+│                          the importance per row and a request id so a late reply is ignored;
 │                          contract.ts is everything that leaves the pipeline (the response, the error body,
 │                          the failures by name, the analysis as counted), so the handler, the page and
 │                          stats.ts (the fields an analysis adds to jobmatch:stats) never import each other
