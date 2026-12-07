@@ -1,5 +1,5 @@
 import { ESLint } from "eslint";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { boundaryConfigs, featureNames } from "./eslint.boundaries.js";
 
 const rule = "@typescript-eslint/no-restricted-imports";
@@ -37,6 +37,12 @@ async function refused(path: string, from: string): Promise<boolean> {
 }
 
 const inJobMatch = "src/features/job-match/boundary-probe.ts";
+
+// The first lint builds the TypeScript program (several seconds on a busy CI runner or under turbo, beside tsc and
+// ESLint); done once here, with room, so each test times only the rule.
+beforeAll(async () => {
+  await eslint.lintText("export {};\n", { filePath: inJobMatch });
+}, 60_000);
 
 describe("the dependency rule (ADR 0020), a feature", () => {
   it.each([
