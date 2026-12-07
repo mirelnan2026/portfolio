@@ -1,5 +1,6 @@
 import {
   monthsCovered,
+  type Ownership,
   skillTenure,
   type CaseStudy,
   type Education,
@@ -38,6 +39,22 @@ export interface EvidenceList {
   careerMonths: number;
 }
 
+/**
+ * What the page shows for a piece of evidence, built from the data, never from the model (ADR 0018): the record's own
+ * words as its label, where and when it comes from, and, for a role's highlight only, whether it was owned or
+ * contributed. The page adds the link (`/#experience-…`), which depends on its anchors.
+ */
+export interface EvidenceView {
+  label: string;
+  /** "JWP Connatix · Content management suite · 2023–2024", "4 years", "Native speaker"; null when nothing adds. */
+  context: string | null;
+  /** Only a role's highlight has one; a personal project's highlight carries none, as on the page. */
+  ownership: Ownership | null;
+}
+
+/** The evidence list, and what the page shows for each of its ids (the same ids, built in the same pass). */
+export type BuiltEvidence = EvidenceList & { views: ReadonlyMap<string, EvidenceView> };
+
 /** The id of the career record: the experience asked in general ("3+ years in software development"). */
 export const careerEvidenceId = "career";
 
@@ -59,7 +76,7 @@ function listed(names: readonly string[]): string {
  * to. Each line says what the match rubric needs: how long a skill was used and whether only in personal projects,
  * and whether a highlight was owned or contributed.
  */
-export function buildEvidence(data: EvidenceData, currentMonth: YearMonth): EvidenceList {
+export function buildEvidence(data: EvidenceData, currentMonth: YearMonth): BuiltEvidence {
   const companyOf = new Map(
     data.experiences.map((experience) => [experience.slug, experience.company]),
   );
@@ -71,6 +88,12 @@ export function buildEvidence(data: EvidenceData, currentMonth: YearMonth): Evid
   );
 
   const items: EvidenceItem[] = [];
+  const views = new Map<string, EvidenceView>();
+  /** One record: the line the model reads and what the page shows, under the same id. */
+  const add = (id: string, text: string, view: EvidenceView) => {
+    items.push({ id, text });
+    views.set(id, view);
+  };
 
   if (data.experiences.length > 0) {
     const first = data.experiences
@@ -78,10 +101,11 @@ export function buildEvidence(data: EvidenceData, currentMonth: YearMonth): Evid
       .toSorted()
       .at(0);
     const ongoing = data.experiences.some((experience) => experience.period.end === null);
-    items.push({
-      id: careerEvidenceId,
-      text: `Professional experience: ${tenurePhrase(careerMonths)} across ${String(data.experiences.length)} ${data.experiences.length === 1 ? "role" : "roles"}, since ${String(first?.slice(0, 4))}${ongoing ? ", ongoing" : ""}.`,
-    });
+    add(
+      careerEvidenceId,
+      `Professional experience: ${tenurePhrase(careerMonths)} across ${String(data.experiences.length)} ${data.experiences.length === 1 ? "role" : "roles"}, since ${String(first?.slice(0, 4))}${ongoing ? ", ongoing" : ""}.`,
+      { label: "Professional experience", context: tenurePhrase(careerMonths), ownership: null },
+    );
   }
 
   const skillMonths = new Map<string, number>();
@@ -96,10 +120,18 @@ export function buildEvidence(data: EvidenceData, currentMonth: YearMonth): Evid
       roles.length === 0
         ? `only in personal projects: ${listed(projects)}`
         : `in roles at ${listed(roles)}${projects.length > 0 ? `; in personal projects: ${listed(projects)}` : ""}`;
-    items.push({
-      id: `skill:${skill.slug}`,
-      text: `${skill.name} (${skill.category}): used ${tenurePhrase(used.months)}, ${where}.`,
-    });
+    add(
+      `skill:${skill.slug}`,
+      `${skill.name} (${skill.category}): used ${tenurePhrase(used.months)}, ${where}.`,
+      {
+        label: skill.name,
+        context:
+          roles.length === 0
+            ? `${tenurePhrase(used.months)} · personal projects only`
+            : tenurePhrase(used.months),
+        ownership: null,
+      },
+    );
   }
 
   for (const experience of data.experiences) {
@@ -109,19 +141,32 @@ export function buildEvidence(data: EvidenceData, currentMonth: YearMonth): Evid
         phase === undefined
           ? `${experience.company}, ${experience.role} (${years(experience.period)})`
           : `${experience.company}, ${experience.role}, ${phase.title} (${years(phase.period)})`;
-      items.push({
-        id: `highlight:${experience.slug}:${String(position)}`,
-        text: `${context}, ${highlight.ownership}: ${highlight.body}`,
-      });
+      add(
+        `highlight:${experience.slug}:${String(position)}`,
+        `${context}, ${highlight.ownership}: ${highlight.body}`,
+        {
+          label: highlight.body,
+          context:
+            phase === undefined
+              ? `${experience.company} · ${years(experience.period)}`
+              : `${experience.company} · ${phase.title} · ${years(phase.period)}`,
+          ownership: highlight.ownership,
+        },
+      );
     });
   }
 
   for (const project of data.projects) {
     project.highlights.forEach((highlight, position) => {
-      items.push({
-        id: `project-highlight:${project.slug}:${String(position)}`,
-        text: `${project.name}, personal project (${years(project.period)}), owned: ${highlight.body}`,
-      });
+      add(
+        `project-highlight:${project.slug}:${String(position)}`,
+        `${project.name}, personal project (${years(project.period)}), owned: ${highlight.body}`,
+        {
+          label: highlight.body,
+          context: `${project.name} · Personal project · ${years(project.period)}`,
+          ownership: null,
+        },
+      );
     });
   }
 
@@ -130,17 +175,26 @@ export function buildEvidence(data: EvidenceData, currentMonth: YearMonth): Evid
       caseStudy.about.kind === "experience"
         ? (companyOf.get(caseStudy.about.experienceSlug) ?? caseStudy.about.experienceSlug)
         : `${projectNameOf.get(caseStudy.about.projectSlug) ?? caseStudy.about.projectSlug}, personal project`;
-    items.push({
-      id: `case-study:${caseStudy.slug}`,
-      text: `Case study "${caseStudy.title}" (${about}): ${caseStudy.whatItShows}`,
-    });
+    add(
+      `case-study:${caseStudy.slug}`,
+      `Case study "${caseStudy.title}" (${about}): ${caseStudy.whatItShows}`,
+      {
+        label: caseStudy.title,
+        context:
+          caseStudy.about.kind === "experience"
+            ? `Case study · ${about}`
+            : `Case study · ${projectNameOf.get(caseStudy.about.projectSlug) ?? caseStudy.about.projectSlug} · Personal project`,
+        ownership: null,
+      },
+    );
   }
 
   for (const language of data.languages) {
     const level = language.cefrLevel === null ? "" : ` (${language.cefrLevel})`;
-    items.push({
-      id: `language:${language.code}`,
-      text: `${language.name}: ${language.proficiency}${level}.`,
+    add(`language:${language.code}`, `${language.name}: ${language.proficiency}${level}.`, {
+      label: language.name,
+      context: `${language.proficiency}${level}`,
+      ownership: null,
     });
   }
 
@@ -149,13 +203,14 @@ export function buildEvidence(data: EvidenceData, currentMonth: YearMonth): Evid
       entry.startYear === entry.endYear
         ? String(entry.endYear)
         : `${String(entry.startYear)}–${String(entry.endYear)}`;
-    items.push({
-      id: `education:${entry.slug}`,
-      text: `${entry.degree}, ${entry.institution} (${period}).`,
+    add(`education:${entry.slug}`, `${entry.degree}, ${entry.institution} (${period}).`, {
+      label: entry.degree,
+      context: `${entry.institution} · ${period}`,
+      ownership: null,
     });
   }
 
-  return { items, skillMonths, careerMonths };
+  return { items, skillMonths, careerMonths, views };
 }
 
 /** The ports job match reads its evidence from: never `products`, whose text is site context only. */
@@ -171,7 +226,7 @@ export type EvidenceRepositories = Pick<
 export async function loadEvidence(
   repositories: EvidenceRepositories,
   currentMonth: YearMonth,
-): Promise<EvidenceList> {
+): Promise<BuiltEvidence> {
   const [experiences, projects, skills, caseStudies, languages, education] = await Promise.all([
     repositories.experiences.list(),
     repositories.projects.list(),

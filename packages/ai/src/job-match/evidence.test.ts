@@ -298,6 +298,85 @@ describe("buildEvidence", () => {
       items: [],
       skillMonths: new Map(),
       careerMonths: 0,
+      views: new Map(),
+    });
+  });
+});
+
+describe("buildEvidence, what the page shows", () => {
+  const viewOf = (id: string) => evidence.views.get(id);
+
+  it("has a view for every id the model may cite, and for no other", () => {
+    expect([...evidence.views.keys()]).toEqual(evidence.items.map(({ id }) => id));
+  });
+
+  it("shows the career with its tenure, as the chat says it", () => {
+    expect(viewOf(careerEvidenceId)).toEqual({
+      label: "Professional experience",
+      context: "more than 5 years",
+      ownership: null,
+    });
+  });
+
+  it("shows a skill by its name and tenure, and says when only personal projects used it", () => {
+    expect(viewOf("skill:ngxs")).toEqual({
+      label: "NGXS",
+      context: "more than 1 year",
+      ownership: null,
+    });
+    expect(viewOf("skill:nextjs")).toEqual({
+      label: "Next.js",
+      context: "less than a year · personal projects only",
+      ownership: null,
+    });
+  });
+
+  it("shows a role's highlight in its own words, with its company, phase and years, and its ownership", () => {
+    expect(viewOf("highlight:jwp-connatix:0")).toEqual({
+      label: "Built metering and billing.",
+      context: "JWP Connatix · 2023–2026",
+      ownership: "owned",
+    });
+    expect(viewOf("highlight:jwp-connatix:1")).toEqual({
+      label: "Shipped the AI media transformation build-out.",
+      context: "JWP Connatix · Content management suite · 2023–2024",
+      ownership: "contributed",
+    });
+  });
+
+  it("shows a project's highlight as a personal project, with no ownership label", () => {
+    expect(viewOf("project-highlight:portfolio:0")).toEqual({
+      label: "Built a grounded CV chat.",
+      context: "Portfolio · Personal project · 2026–present",
+      ownership: null,
+    });
+  });
+
+  it("shows a case study by its title and subject", () => {
+    expect(viewOf("case-study:billing-correctness")).toEqual({
+      label: "Correcting billed figures",
+      context: "Case study · JWP Connatix",
+      ownership: null,
+    });
+    const aboutProject = buildEvidence(
+      {
+        ...data,
+        caseStudies: [{ ...billing, about: { kind: "project", projectSlug: "portfolio" } }],
+      },
+      now,
+    );
+    expect(aboutProject.views.get("case-study:billing-correctness")?.context).toBe(
+      "Case study · Portfolio · Personal project",
+    );
+  });
+
+  it("shows a language with its level only when the CV has one, and a degree with its school and years", () => {
+    expect(viewOf("language:en")?.context).toBe("Professional working proficiency (C1)");
+    expect(viewOf("language:ro")?.context).toBe("Native speaker");
+    expect(viewOf("education:bachelor-of-science")).toEqual({
+      label: "Bachelor of Science in Computer Science",
+      context: "A University · 2004–2008",
+      ownership: null,
     });
   });
 });

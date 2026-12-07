@@ -1,0 +1,172 @@
+import { describe, expect, it, vi } from "vitest";
+import type { AnalysisStats, CountedRequirement } from "@/features/job-match/handler";
+
+vi.mock("server-only", () => ({}));
+
+const { analysisFields, createJobMatchStats } = await import("./job-match-stats");
+const { statsTtlSeconds } = await import("./stats-store");
+
+const cost = { inputTokens: 10_500, outputTokens: 1_100, costMicroUsd: 3_200 };
+
+const counted = (overrides: Partial<CountedRequirement> = {}): CountedRequirement => ({
+  kind: "technology",
+  importance: "required",
+  checkable: true,
+  match: "strong",
+  evidenceIds: ["skill:react"],
+  ...overrides,
+});
+
+const matched = (requirements: CountedRequirement[], atLimit = false): AnalysisStats => ({
+  outcome: "matched",
+  inputChars: 4_200,
+  durationMs: 6_300,
+  atLimit,
+  requirements,
+  ...cost,
+});
+
+describe("analysisFields", () => {
+  it("counts an analysis: its requirements by label, match and kind, the records cited, its size, time and cost", () => {
+    expect(
+      analysisFields(
+        matched([
+          counted({ evidenceIds: ["skill:react", "highlight:jwp-connatix:0"] }),
+          counted({
+            match: "partial",
+            kind: "leadership",
+            evidenceIds: ["highlight:jwp-connatix:0"],
+          }),
+          counted({ match: "missing", importance: "nice-to-have", evidenceIds: [] }),
+          counted({ kind: "logistics", checkable: false, match: null, evidenceIds: [] }),
+        ]),
+      ),
+    ).toEqual({
+      ...cost,
+      "outcome:matched": 1,
+      requests: 1,
+      inputChars: 4_200,
+      durationMs: 6_300,
+      requirements: 4,
+      "importance:required": 3,
+      "importance:nice-to-have": 1,
+      notCheckable: 1,
+      "strong:required": 1,
+      "partial:required": 1,
+      "missing:nice-to-have": 1,
+      "partialKind:leadership": 1,
+      "missingKind:technology": 1,
+      "evidence:skill:react": 1,
+      "evidence:highlight:jwp-connatix:0": 1,
+    });
+  });
+
+  it("counts a record cited by several rows once: in how many analyses it was cited", () => {
+    const fields = analysisFields(
+      matched([
+        counted({ evidenceIds: ["skill:react"] }),
+        counted({ evidenceIds: ["skill:react"] }),
+      ]),
+    );
+    expect(fields["evidence:skill:react"]).toBe(1);
+    expect(fields["strong:required"]).toBe(2);
+  });
+
+  it("counts a list at the limit, and adds no field when it is not", () => {
+    expect(analysisFields(matched([counted()], true))).toHaveProperty("atLimit", 1);
+    expect(analysisFields(matched([counted()]))).not.toHaveProperty("atLimit");
+  });
+
+  it("counts a failure by its step and reason", () => {
+    expect(
+      analysisFields({
+        outcome: "failed",
+        failure: "match:unknown-evidence",
+        inputChars: 4_200,
+        durationMs: 5_000,
+        ...cost,
+      }),
+    ).toEqual({
+      ...cost,
+      "outcome:failed": 1,
+      "failed:match:unknown-evidence": 1,
+      requests: 1,
+      inputChars: 4_200,
+      durationMs: 5_000,
+    });
+  });
+
+  it("counts text that is not a job description with its size, time and cost, and no requirements", () => {
+    expect(
+      analysisFields({
+        outcome: "not-a-job-description",
+        inputChars: 900,
+        durationMs: 2_000,
+        ...cost,
+      }),
+    ).toEqual({
+      ...cost,
+      "outcome:not-a-job-description": 1,
+      requests: 1,
+      inputChars: 900,
+      durationMs: 2_000,
+    });
+  });
+
+  it("counts a visitor who left only as abandoned, with its cost, outside the requests", () => {
+    expect(analysisFields({ outcome: "abandoned", ...cost })).toEqual({
+      ...cost,
+      "outcome:abandoned": 1,
+    });
+  });
+
+  it("counts an empty job description as an analysis with no requirements", () => {
+    expect(analysisFields(matched([]))).toMatchObject({ requests: 1, requirements: 0 });
+  });
+});
+
+describe("createJobMatchStats", () => {
+  function counters() {
+    const writes: { key: string; fields: Record<string, number>; ttl: number }[] = [];
+    const pending: Promise<unknown>[] = [];
+    const stats = createJobMatchStats({
+      store: {
+        increment(key, fields, ttl) {
+          writes.push({ key, fields: { ...fields }, ttl });
+          return Promise.resolve();
+        },
+      },
+      environment: "preview",
+      now: () => new Date("2026-12-07T10:00:00.000Z"),
+      waitUntil: (promise) => pending.push(promise),
+      reportError: vi.fn(),
+    });
+    return { stats, writes, pending };
+  }
+
+  it("writes an analysis to job match's own hash for the day", async () => {
+    const { stats, writes, pending } = counters();
+    stats.recordAnalysis({ outcome: "abandoned", ...cost });
+    await Promise.all(pending);
+    expect(writes).toEqual([
+      {
+        key: "jobmatch:stats:preview:2026-12-07",
+        fields: { ...cost, "outcome:abandoned": 1 },
+        ttl: statsTtlSeconds,
+      },
+    ]);
+  });
+
+  it("counts each rate limit by name", async () => {
+    const { stats, writes, pending } = counters();
+    stats.recordLimit("minute");
+    stats.recordLimit("day");
+    stats.recordLimit("global");
+    await Promise.all(pending);
+    expect(writes.map(({ fields }) => fields)).toEqual([
+      { "limited:minute": 1 },
+      { "limited:day": 1 },
+      { "limited:global": 1 },
+    ]);
+  });
+});
