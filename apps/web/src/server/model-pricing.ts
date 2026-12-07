@@ -1,7 +1,8 @@
 /**
- * The models the chat and the evaluations may run on, with their prices in USD per million tokens, from the pricing
- * page. One table for both, so the evaluations and the chat's counters price a request the same way. A model without
- * a price is not a `PricedModel`, so choosing it for the chat fails the typecheck.
+ * The models the AI features and the evaluations may run on, with their prices in USD per million tokens, from the
+ * pricing page. One table for all of them, so the evaluations and every feature's counters price a request the same
+ * way. A model without a price is not a `PricedModel`, so choosing it for a feature fails the typecheck. Shared
+ * infrastructure, not a feature's: it lives in `server/` so no feature imports another (ADR 0020).
  */
 const pricePerMillion = {
   "claude-haiku-5-5": { input: 0.1, output: 0.5 },

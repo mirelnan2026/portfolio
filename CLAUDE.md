@@ -635,7 +635,7 @@ code review checks security.
   `not-a-question`, `off-topic`, or `failed`; the fixed replies are checked against the prompt in a test), the chips'
   ids, the question's number, steps and time, and its cost (`TurnCost`: the tokens of every response that came back,
   refusals and cut-off answers included, summed by `runChatTurn`, and `costMicroUsd`, millionths of a dollar as a
-  whole number so `HINCRBY` adds it exactly, priced at the time from `features/chat/pricing.ts`, the one price table
+  whole number so `HINCRBY` adds it exactly, priced at the time from `server/model-pricing.ts`, the one price table
   the evaluations' `budget.ts` imports too; `chatModel` is typed `PricedModel`, so a model without a price fails the
   typecheck; no prompt caching, so input and output prices suffice). A visitor who left before the answer is counted
   only as `abandoned` with its cost (not in `turns`). `server/chat-stats.ts` adds them with `HINCRBY` to one Upstash hash per

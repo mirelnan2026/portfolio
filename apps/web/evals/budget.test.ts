@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BudgetGuard, costOf } from "./budget";
 
 describe("costOf", () => {
-  // The prices and their checks are tested with the table, in src/features/chat/pricing.test.ts.
+  // The prices and their checks are tested with the table, in src/server/model-pricing.test.ts.
   it("prices a response's usage as the API names it", () => {
     const cost = costOf("claude-haiku-5-5", { input_tokens: 1_000_000, output_tokens: 1_000_000 });
     expect(cost).toBeCloseTo(0.6, 6);

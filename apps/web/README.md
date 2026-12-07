@@ -147,7 +147,7 @@ Run them from the root with `pnpm --filter @mirelnan/web <script>`.
 `evals/chat/` checks the chat's behaviour with the real model: `cases.ts` holds the questions and what a good answer must
 (and must not) do; `graders.ts` decides pass or fail with code (no model judges), on the answer the visitor reads:
 after `withoutSourcesTags`, as the chat route signs it; `budget.ts` prices each request
-with the chat's price table (`src/features/chat/pricing.ts`, which the chat's counters use too) and stops at $3.50; `run.ts` runs the cases and writes each answer to `evals/chat/results/` (git-ignored).
+with the chat's price table (`src/server/model-pricing.ts`, which the chat's and job match's counters use too) and stops at $3.50; `run.ts` runs the cases and writes each answer to `evals/chat/results/` (git-ignored).
 
 A case can require a phrase (`mustContain`), a pattern the answer must match (`mustMatch`) or must not match
 (`mustNotMatch`), the tools that must be called, the search terms they must use, and that every number of years it

@@ -9,7 +9,7 @@ import {
 import type Anthropic from "@anthropic-ai/sdk";
 import type { Result } from "@mirelnan/domain";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import type { PricedModel, TokenUsage } from "../chat/pricing";
+import type { PricedModel, TokenUsage } from "../../server/model-pricing";
 import { readStructured, type ResponseFailure } from "./structured-response";
 
 /** Job match's model (ADR 0018): the cheapest that passes every case. A change goes through the evaluations. */
