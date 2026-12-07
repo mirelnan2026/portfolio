@@ -1,5 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { buildExtractPrompt, type ExtractedRequirement } from "@mirelnan/ai";
+import { buildExtractPrompt, type ExtractedRequirement, jobMatchLimits } from "@mirelnan/ai";
 import { describe, expect, it } from "vitest";
 import { extractRequest, extractRequestSettings, jobMatchModel, readExtract } from "./extract";
 
@@ -80,7 +80,43 @@ describe("readExtract", () => {
     expect(outcome).toEqual({
       usage,
       ok: true,
-      value: { isJobDescription: true, requirements: [requirement({ minMonths: 24 })] },
+      value: {
+        isJobDescription: true,
+        requirements: [requirement({ minMonths: 24 })],
+        atLimit: false,
+      },
+    });
+  });
+
+  describe("atLimit", () => {
+    const { maxRequirements } = jobMatchLimits;
+    const listed = (count: number, text = (index: number) => `Skill ${String(index)}`) =>
+      Array.from({ length: count }, (_, index) => requirement({ text: text(index) }));
+    const atLimit = (isJobDescription: boolean, requirements: ExtractedRequirement[]) => {
+      const outcome = readExtract(json({ isJobDescription, requirements }));
+      return outcome.ok && outcome.value.atLimit;
+    };
+
+    it("is true when the model listed as many requirements as it may", () => {
+      expect(atLimit(true, listed(maxRequirements))).toBe(true);
+    });
+
+    it("is false one requirement under the limit", () => {
+      expect(atLimit(true, listed(maxRequirements - 1))).toBe(false);
+    });
+
+    it("counts what the model wrote, before repeats are merged", () => {
+      const outcome = readExtract(
+        json({ isJobDescription: true, requirements: listed(maxRequirements, () => "React") }),
+      );
+      expect(outcome.ok && outcome.value).toMatchObject({
+        atLimit: true,
+        requirements: [requirement()],
+      });
+    });
+
+    it("is false for text that is not a job description, whatever was listed with it", () => {
+      expect(atLimit(false, listed(maxRequirements))).toBe(false);
     });
   });
 
@@ -101,7 +137,7 @@ describe("readExtract", () => {
     expect(outcome).toEqual({
       usage,
       ok: true,
-      value: { isJobDescription: false, requirements: [] },
+      value: { isJobDescription: false, requirements: [], atLimit: false },
     });
   });
 

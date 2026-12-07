@@ -3,6 +3,7 @@ import {
   type ExtractResult,
   extractResultSchema,
   extractUserMessage,
+  jobMatchLimits,
   mergeRequirements,
 } from "@mirelnan/ai";
 import type Anthropic from "@anthropic-ai/sdk";
@@ -48,7 +49,15 @@ export function extractRequest(
 /** Why an extract response gave no usable result: the reader's reasons (`structured-response.ts`). */
 export type ExtractFailure = ResponseFailure;
 
-export type ExtractOutcome = { usage: TokenUsage } & Result<ExtractResult, ExtractFailure>;
+/**
+ * What extract found: the schema's result, and whether the model listed as many requirements as it may. Given more,
+ * it stops at the limit itself (2026-12-06), so a list at the limit may be cut short: the page then says that only
+ * the first ones were analysed, and the counters count it (`atLimit`). Counted before repeats are merged, since the
+ * model stopped at what it wrote.
+ */
+export type ExtractedDescription = ExtractResult & { atLimit: boolean };
+
+export type ExtractOutcome = { usage: TokenUsage } & Result<ExtractedDescription, ExtractFailure>;
 
 /**
  * Reads one extract response: a complete answer that passes the schema (`readStructured`), with repeated
@@ -64,6 +73,9 @@ export function readExtract(message: Anthropic.Message): ExtractOutcome {
       isJobDescription: read.value.isJobDescription,
       // Text that is not a job description has no requirements, whatever the model listed with it.
       requirements: read.value.isJobDescription ? mergeRequirements(read.value.requirements) : [],
+      atLimit:
+        read.value.isJobDescription &&
+        read.value.requirements.length === jobMatchLimits.maxRequirements,
     },
   };
 }
