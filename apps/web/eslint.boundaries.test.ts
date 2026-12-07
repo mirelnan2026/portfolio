@@ -27,13 +27,19 @@ const eslint = new ESLint({
 });
 
 /** Whether importing `from` in the file at `path` breaks the dependency rule. */
-async function refused(path: string, from: string): Promise<boolean> {
-  const code = `import * as probe from "${from}";\nexport const used = probe;\n`;
+function refused(path: string, from: string): Promise<boolean> {
+  return refusedCode(path, `import * as probe from "${from}";\nexport const used = probe;\n`);
+}
+
+/** Whether `code` in the file at `path` breaks the dependency rule. */
+async function refusedCode(path: string, code: string): Promise<boolean> {
   const [result] = await eslint.lintText(code, { filePath: path });
   const messages = result?.messages ?? [];
   // A parsing error would hide the rule: fail loudly instead of reading it as allowed.
   expect(messages.filter((message) => message.fatal === true)).toEqual([]);
-  return messages.some((message) => message.ruleId === rule);
+  return messages.some(
+    (message) => message.ruleId === rule || message.ruleId === "no-restricted-syntax",
+  );
 }
 
 const inJobMatch = "src/features/job-match/boundary-probe.ts";
@@ -52,6 +58,28 @@ describe("the dependency rule (ADR 0020), a feature", () => {
     ["from deeper down", "../../chat/messages"],
   ])("never imports another feature %s", async (_how, from) => {
     expect(await refused(inJobMatch, from)).toBe(true);
+  });
+
+  it.each([
+    [
+      "a type-only import",
+      'import type { ChatReply } from "@/features/chat/client";\nexport type X = ChatReply;\n',
+    ],
+    ["a re-export", 'export { chatErrors } from "../chat/messages";\n'],
+    ["a re-export of everything", 'export * from "@/features/chat/messages";\n'],
+    ["a dynamic import", 'export const load = () => import("@/features/chat/messages");\n'],
+    [
+      "a dynamic import by relative path",
+      'export const load = () => import("../chat/messages");\n',
+    ],
+  ])("never reaches another feature through %s", async (_how, code) => {
+    expect(await refusedCode(inJobMatch, code)).toBe(true);
+  });
+
+  it("may load its own files dynamically", async () => {
+    expect(await refusedCode(inJobMatch, 'export const load = () => import("./messages");\n')).toBe(
+      false,
+    );
   });
 
   it("never imports another feature from its components either", async () => {
@@ -88,6 +116,15 @@ describe("the dependency rule (ADR 0020), a shared folder", () => {
     ["src/lib/boundary-probe.ts", "@/features/job-match/messages"],
   ])("%s never imports a feature (%s)", async (path, from) => {
     expect(await refused(path, from)).toBe(true);
+  });
+
+  it("never loads a feature dynamically either", async () => {
+    expect(
+      await refusedCode(
+        "src/lib/boundary-probe.ts",
+        'export const load = () => import("@/features/chat/messages");\n',
+      ),
+    ).toBe(true);
   });
 
   it("may import another shared folder", async () => {
