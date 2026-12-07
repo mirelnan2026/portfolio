@@ -11,7 +11,7 @@ import { evalCases } from "./cases";
 import { type EvalCase, factHolds, grade, type ToolCall } from "./graders";
 import { reportLine } from "./report";
 import { connectAsReader } from "../reader-database";
-import { chatRequestSettings } from "../../src/features/chat/turn";
+import { chatRequestSettings } from "@/features/chat/turn";
 
 /** The owner's limit is $4; the guard stops at $3.50 so the last call cannot pass it. */
 const budgetLimitUsd = 3.5;

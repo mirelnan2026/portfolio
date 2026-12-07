@@ -1,6 +1,6 @@
 import type { EvidenceView } from "@mirelnan/ai";
 import { describe, expect, it } from "vitest";
-import { homePageHref } from "../../lib/home-page-href";
+import { homePageHref } from "@/lib/home-page-href";
 import { evidenceHref, shownEvidence } from "./evidence-links";
 
 describe("evidenceHref", () => {

@@ -7,7 +7,7 @@ import type {
   SentRequirement,
 } from "@mirelnan/ai";
 import { withRequirementIds } from "@mirelnan/ai";
-import type { MatchOutcome } from "../../src/features/job-match/match";
+import type { MatchOutcome } from "@/features/job-match/match";
 import type { CasePriority } from "../priority";
 import type { CaseIntent } from "./graders";
 

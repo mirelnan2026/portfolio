@@ -189,6 +189,12 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
 
 - npm scope `@mirelnan/*`. Files and folders kebab-case; React components PascalCase; hooks `use-*.ts`; tests next to
   code as `*.test.ts`.
+- **Imports in `apps/web`** (owner decision, 2026-12-07): `./` inside the same folder (`app`, `components`,
+  `components/layout`, `components/ui`, one `features/<x>`, `lib`, `server`), `@/` for anything in another one, so
+  an import shows at a glance whether it crosses a boundary; `evals/` and `e2e/` reach `src/` through `@/` too.
+  `@/` is the tsconfig path, resolved by Next, `tsc`, Vitest (`vitest.config.ts`) and `tsx` (the evaluations), so
+  no test needs a `vi.mock` to resolve it. shadcn's `components/ui/` keeps the imports its CLI writes.
+  `sliceBoundaries` checks both forms.
 - DB: plural snake_case tables, snake_case columns, FK `<entity>_id`; camelCase in TS (Drizzle `casing: 'snake_case'`).
 - DB schema (`packages/db/src/schema`, one file per aggregate): surrogate key `id` (integer identity) plus a unique
   `slug`; the domain only ever sees the slug, and the mappers translate. Months are `date` columns holding the first

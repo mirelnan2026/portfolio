@@ -11,7 +11,7 @@ import {
 import type Anthropic from "@anthropic-ai/sdk";
 import type { Result } from "@mirelnan/domain";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import type { PricedModel, TokenUsage } from "../../server/model-pricing";
+import type { PricedModel, TokenUsage } from "@/server/model-pricing";
 import { jobMatchModel } from "./extract";
 import { readStructured, type ResponseFailure } from "./structured-response";
 

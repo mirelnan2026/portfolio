@@ -4,7 +4,7 @@ import type { AnalysisStats, CountedRequirement } from "./contract";
 vi.mock("server-only", () => ({}));
 
 const { analysisFields, createJobMatchStats } = await import("./stats");
-const { statsTtlSeconds } = await import("../../server/stats-store");
+const { statsTtlSeconds } = await import("@/server/stats-store");
 
 const cost = { inputTokens: 10_500, outputTokens: 1_100, costMicroUsd: 3_200 };
 

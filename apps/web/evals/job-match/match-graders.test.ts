@@ -1,6 +1,6 @@
 import type { CheckedMatch, EvidenceList } from "@mirelnan/ai";
 import { describe, expect, it } from "vitest";
-import type { MatchOutcome } from "../../src/features/job-match/match";
+import type { MatchOutcome } from "@/features/job-match/match";
 import { factsHold, gradeMatch, type MatchCase, sentRequirements } from "./match-graders";
 
 const usage = { inputTokens: 3_000, outputTokens: 400 };

@@ -1,6 +1,6 @@
 import { chatLimits } from "@mirelnan/ai";
 import { z } from "zod";
-import { homePageHref } from "../../lib/home-page-href";
+import { homePageHref } from "@/lib/home-page-href";
 import { chatErrors } from "./messages";
 
 /** The server's limit, so the browser never sends a question the route would refuse. */

@@ -126,6 +126,10 @@ per folder in `src/features`, so a new feature is covered at once; static and ty
 `import()`), and `eslint.boundaries.test.ts` runs the real config on allowed and forbidden imports. Do not name a
 feature's subfolder like another feature: relative imports are matched by their text.
 
+Imports: `./` inside the same folder (one feature, `components/`, `components/layout/`, `lib/`, `server/`), `@/`
+(the tsconfig path to `src/`, resolved by Next, `tsc`, Vitest and `tsx`) for anything in another one, so an import
+shows whether it crosses a boundary. `evals/` and `e2e/` reach `src/` through `@/` as well.
+
 ## Design rules
 
 - **Colours** are tokens in `src/app/globals.css` (OKLCH, `:root` and `.dark`); components never use raw colours.

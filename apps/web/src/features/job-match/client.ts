@@ -6,7 +6,7 @@ import {
 } from "@mirelnan/ai";
 import { fail, ok, ownershipSchema, type Result } from "@mirelnan/domain";
 import { z } from "zod";
-import { homePageHref } from "../../lib/home-page-href";
+import { homePageHref } from "@/lib/home-page-href";
 import type { JobMatchResponse } from "./contract";
 import { type JobMatchPageFailure, pageFailureLines } from "./messages";
 

@@ -1,4 +1,4 @@
-import { type MatchEffort, matchEfforts } from "../../src/features/job-match/match";
+import { type MatchEffort, matchEfforts } from "@/features/job-match/match";
 import type { EvalModel } from "../budget";
 import { modelOption, optionValue as value, repeatsOption } from "../cli";
 
