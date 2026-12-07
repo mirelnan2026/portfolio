@@ -31,7 +31,9 @@ src/
 │                          object production and the evaluations send) and read its response through
 │                          structured-response.ts: only a complete answer that passes the schema counts, a
 │                          failure named, never repaired; extract merges repeats, match runs checkMatch against
-│                          what was sent (the years check included); the match call writes no text
+│                          what was sent (the years check included); the match call writes no text;
+│                          request.ts reads the body (48 KB at most), cleans the description and only then
+│                          measures it (200 to 10 000 characters), each refusal a named Result failure
 ├─ components/             shared pieces: card.tsx (the one card surface), disclosure.tsx (every "Show all /
 │                          Show fewer" toggle), external-link.tsx (every link to a new tab), error-notice.tsx
 │                          (what both error pages show),
