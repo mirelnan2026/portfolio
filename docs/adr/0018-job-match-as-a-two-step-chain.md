@@ -623,3 +623,21 @@ nothing the visitor reads about the owner is new text from the model. It also sh
 the chat's chips and these labels share (links only to places on the home page, the chip's look) move to a shared
 module when the page is built, since one feature does not import another. Rejected: keeping the note behind rules in
 the prompt and evaluation cases (a claim about the owner that code cannot verify).
+
+**Match evaluations (step 2c, 2026-12-06).** The match cases send fixed requirements and the CV's real evidence, built
+by the same `loadEvidence` the route uses, from the database as the read-only role. A case's expectations depend on the
+CV (React's tenure, a skill used only in a personal project, a skill the CV lacks), so each case states the facts it
+relies on; the runner checks them before any call, and a case whose facts changed is STALE, skipped and printed, never
+failed, as the chat's `dataFact` does. Each saved record keeps the evidence it was judged against, so a regrade reads
+the same evidence the model read. The grader accepts several levels only where the rubric leaves the answer open (a
+neighbouring technology with no close skill, leading a team), and never Strong where the CV does not show it.
+
+**A technology's years never come from the career (owner decision, 2026-12-06).** Reviewing the match cases found two
+ways for the years check to pass a Strong the CV does not support. "10+ years of TypeScript" (109 months shown) answered
+with `career` and a highlight, no skill, met the duration with the career's 17 years. "3+ years of Next.js" (two
+months, personal only) answered with `skill:react` met it with React's 48 months. The first is closed in code: for a
+requirement of kind `technology`, the career no longer counts, so it falls to Partial with nothing shown. The second
+stays with the prompt (cite the skill the requirement names) and a critical evaluation case: checking in code which
+skill a requirement names would need name matching ("Postgres" is PostgreSQL), which would lower correct answers.
+Experience in general (any other kind) is still checked against the career. This narrows the consequence above:
+`career` can no longer satisfy a technology's years.

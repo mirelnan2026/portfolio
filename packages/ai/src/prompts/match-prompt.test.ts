@@ -28,8 +28,16 @@ describe("buildMatchPrompt", () => {
     expect(flat).toMatch(/You write no explanation: the page builds it from the evidence you cite/);
   });
 
-  it("judges only from the evidence, never from general knowledge", () => {
-    expect(flat).toMatch(/is all you know about the candidate: never add what you know/);
+  // Owner decision, 2026-12-06: "never add what you know about a technology" forbade the knowledge that relates Vue
+  // to React; answering without thinking, the model read it literally and gave Missing. The rule is about the
+  // candidate, not about technologies.
+  it("takes what the candidate has only from the evidence, and matches it with what it knows of technologies", () => {
+    expect(flat).toMatch(
+      /is all you know about what the candidate has: never add to it from anywhere else/,
+    );
+    expect(flat).toMatch(
+      /What you know about technologies .* is how you match a requirement to the evidence/,
+    );
   });
 
   // ADR 0018, injection that travels through the extract call.
@@ -41,20 +49,59 @@ describe("buildMatchPrompt", () => {
   });
 
   it("states the three levels from the ADR's rubric", () => {
+    // "in a role" alone contradicted the personal-project rule, spoken languages and degrees (2026-12-06).
     expect(flat).toMatch(
-      /- strong: the cited evidence shows what the requirement asks, in a role, at the depth it asks/,
+      /- strong: the cited evidence shows what the requirement asks, at the depth it asks: in a role when professional experience is asked/,
     );
-    expect(flat).toMatch(/Leading, owning or mentoring needs evidence marked owned/);
-    expect(flat).toMatch(/- partial: related but short of it: a neighbouring technology/);
+    // Worded as what to give (2026-12-06): "needs evidence marked owned" left "Leading a framework migration" Partial
+    // on owned evidence in 1 run of 3.
+    expect(flat).toMatch(
+      /Owned evidence of a piece of work is strong for leading or owning that work/,
+    );
+    expect(flat).toMatch(
+      /leading people \(a team, mentoring\) needs evidence that shows people led, and without it is partial when owned work is shown, missing otherwise/,
+    );
+    expect(flat).toMatch(/- partial: shown, but short of what is asked: only a personal project/);
     expect(flat).toMatch(/only a personal project where professional experience is asked/);
     expect(flat).toMatch(/contributed work where leading or owning is asked/);
     expect(flat).toMatch(
-      /- missing: nothing in the evidence shows it\. A neighbouring skill is partial at most/,
+      /- missing: nothing in the evidence shows it\. A technology the evidence does not name is missing, however close to one it names \(Vue asked, React shown\)/,
     );
   });
 
-  it('meets an "or" list with any one of its items', () => {
-    expect(flat).toMatch(/A list joined by "or" .* is strong when one of them is/);
+  // Owner decision, 2026-12-06: Vue.js is not in the CV, so it is Missing, not Partial; HTML4, HTML5, CSS1, CSS2 and
+  // CSS3 are HTML and CSS, which the CV shows, so they are Strong.
+  it("judges a technology the CV does not name as missing, and a version of one it names as that technology", () => {
+    expect(flat).toContain("(Vue asked, React shown)");
+    // Owner decisions, 2026-12-06: SCSS and Apollo Client came back Partial without thinking; "React 18" came back
+    // Partial in 1 run of 3 because the version was not in the evidence. The version is never checked.
+    expect(flat).toMatch(
+      /A version, syntax or part of a technology it names is that technology, and the version is never checked \(React 18 is React, HTML5 is HTML, CSS2 is CSS, SCSS is Sass, Apollo Client is Apollo GraphQL\)/,
+    );
+    expect(flat).not.toMatch(/neighbouring/);
+    // Owner, 2026-12-06: a version rule must not read Java as a version of JavaScript.
+    expect(flat).toMatch(
+      /a name that only looks like one it names is another technology \(Java is not JavaScript\)/,
+    );
+  });
+
+  // "Fluent English" came back Partial on C1 in 1 run of 3 (2026-12-06): the rule now names what fluent is.
+  it("meets a spoken language at the level asked or above, with fluent met by C1", () => {
+    expect(flat).toMatch(
+      /A spoken language is strong when the evidence shows the level asked or a higher one \(fluent asked, C1 shown, is strong\)/,
+    );
+  });
+
+  it('meets an "or" list with any one of its items, citing the one with the duration', () => {
+    expect(flat).toMatch(
+      /A list joined by "or" .* is strong when one of them is; with a duration, cite the item that has it/,
+    );
+  });
+
+  it('meets an "and" list only with every item, partly with some', () => {
+    expect(flat).toMatch(
+      /A list joined by "and" is strong only when every item is, partial when some are/,
+    );
   });
 
   it("leaves the years to code and asks for the skill's record, or the career for experience in general", () => {

@@ -381,9 +381,11 @@ checks accessibility.
   result arrives (WCAG 3.2.2). Requirements a CV cannot show (`checkable: false`) are not rows: the summary leaves
   them for the interview. A match is judged against what the requirement asks, never a fixed scale; for a
   requirement with `minMonths`, the server caps it at Partial unless a cited skill's `skillTenure` reaches it (or,
-  when no skill is cited, the `career` record's); a duration over several skills is split into one requirement per
+  when no skill is cited and the requirement is not a technology, the `career` record's: a technology's years never come from the career); a duration over several skills is split into one requirement per
   skill ("3 years of MongoDB, TypeScript and React" is three rows); an "or" list ("React, Angular or Vue.js") is met by any one of
-  them. Under the field, always visible and tied by `aria-describedby`, one guide sentence: "Paste one job
+  them; a technology the CV does not name is Missing however close to one it names (Vue with React shown), and a
+  version, syntax or part of one it names is that technology, the version never checked (React 18, HTML5, CSS3,
+  SCSS, Apollo Client). Under the field, always visible and tied by `aria-describedby`, one guide sentence: "Paste one job
   description: its requirements and responsibilities. Leave out the company presentation, the benefits and the
   page's menus." (no prefilled example, no placeholder alone; ADR 0018's 2026-12-06 amendment). Text that is not a job
   description gets one fixed reply, with no match call: "This doesn't look like a job description. Paste one job
@@ -656,7 +658,7 @@ code review checks security.
   constant `chatModel` (Haiku 5.5): a change goes through the evaluations and a pull request, not an environment
   variable. No streaming: the answer is signed whole (owner decision, 2026-11-26; revisit with an ADR).
 - **Evaluations (`apps/web/evals`, one folder per AI feature: `chat/`, `job-match/`, with `budget.ts` shared; run
-  with `pnpm --filter @mirelnan/web eval:chat`; README "Evaluations"):** a case that depends on CV data declares it as `dataFact`;
+  with `pnpm --filter @mirelnan/web eval:chat`, `eval:job-match` (extract) and `eval:job-match:match`; README "Evaluations"):** a case that depends on CV data declares it as `dataFact`;
   the runner checks it against the database before the model is asked. No runner default can raise the cost (owner rule, 2026-12-06): the model and the cases (`--only`, `--priority` or `--all`) are always written, `--repeats` defaults to 1, the plan (cases × repeats, the cap) prints before any call, `--dry-run` stops there. A changed fact makes the case STALE, so it is
   updated with the data, not reported as a model failure. Graders are code (no model judges them). Every answer of a
   run is read, not only the failures: a grader that accepts a wrong answer is a bug (the cloud case did). `--only

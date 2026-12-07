@@ -7,6 +7,7 @@ import {
   type Language,
   type Period,
   type Project,
+  type Repositories,
   type Skill,
   type YearMonth,
 } from "@mirelnan/domain";
@@ -155,4 +156,32 @@ export function buildEvidence(data: EvidenceData, currentMonth: YearMonth): Evid
   }
 
   return { items, skillMonths, careerMonths };
+}
+
+/** The ports job match reads its evidence from: never `products`, whose text is site context only. */
+export type EvidenceRepositories = Pick<
+  Repositories,
+  "experiences" | "projects" | "skills" | "caseStudies" | "languages" | "education"
+>;
+
+/**
+ * Reads the CV's records through the repositories and builds the evidence list, so the route and the evaluations
+ * judge against the same list from the same data.
+ */
+export async function loadEvidence(
+  repositories: EvidenceRepositories,
+  currentMonth: YearMonth,
+): Promise<EvidenceList> {
+  const [experiences, projects, skills, caseStudies, languages, education] = await Promise.all([
+    repositories.experiences.list(),
+    repositories.projects.list(),
+    repositories.skills.list(),
+    repositories.caseStudies.list(),
+    repositories.languages.list(),
+    repositories.education.list(),
+  ]);
+  return buildEvidence(
+    { experiences, projects, skills, caseStudies, languages, education },
+    currentMonth,
+  );
 }
