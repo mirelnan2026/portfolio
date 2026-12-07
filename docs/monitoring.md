@@ -104,7 +104,7 @@ in this order:
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `inputTokens`  | everything sent to the model, summed over the question's requests: the system prompt and the tool definitions (sent again on every request), the conversation so far, and the tool results | most of a question's tokens. It grows with `steps` (each request sends everything again) and with the conversation's length, so a 5th question costs more than a 1st; a jump with the same `steps` means a prompt, tool or data change |
 | `outputTokens` | everything the model wrote: its hidden thinking, its tool calls and the answer                                                                                                             | fewer than input, but priced higher. Thinking is most of it, so a short answer can still have many output tokens                                                                                                                       |
-| `costMicroUsd` | the cost in millionths of a dollar, from the two counts and the price table in `apps/web/src/features/chat/pricing.ts`, priced when the question was asked                                 | divide by 1 000 000 for dollars: `845` is $0.000845, and `1 000 000` is one dollar. Past days keep their price if the table changes later                                                                                              |
+| `costMicroUsd` | the cost in millionths of a dollar, from the two counts and the price table in `apps/web/src/server/model-pricing.ts`, priced when the question was asked                                  | divide by 1 000 000 for dollars: `845` is $0.000845, and `1 000 000` is one dollar. Past days keep their price if the table changes later                                                                                              |
 
 Only the requests that came back are counted: a request cancelled or timed out on its way reports no tokens, so the
 counters can be slightly below the bill. A visitor who left still counts what their question had cost until then
@@ -120,7 +120,7 @@ counters can be slightly below the bill. A visitor who left still counts what th
 The day is the UTC day: a conversation that crosses midnight UTC is split between two keys. Counts are best-effort
 (a failed write is reported to Sentry, not retried), so they are for trends, not accounting. The bill is the
 Anthropic Console's usage page; `costMicroUsd` is an estimate from the price table in
-`apps/web/src/features/chat/pricing.ts`.
+`apps/web/src/server/model-pricing.ts`.
 
 ## Job match's counters (planned)
 

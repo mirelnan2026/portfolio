@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { requirementKinds } from "../job-match/schemas";
+import { requirementKinds } from "./schemas";
 import { buildExtractPrompt, extractUserMessage } from "./extract-prompt";
 
 const prompt = buildExtractPrompt();

@@ -119,7 +119,23 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   a plain `<details>`: one label in 16px, a different structure.
 - `apps/web/src`: `app/` is routing only; feature code lives in `features/<feature>/`; shadcn components in
   `components/ui/`; layout pieces in `components/layout/` (layout components never import from `features/`; they get
-  plain props).
+  plain props). **Feature slices, one-way dependencies** ([ADR 0020](docs/adr/0020-feature-slices-and-one-way-dependencies.md)):
+  `app` → `features/<x>` → `components` / `server` / `lib` → packages. A feature owns all its code, its server code
+  included (contract, handler, counters); a feature never imports another (what two need moves down: the price table
+  is `server/model-pricing.ts`; what a page combines, `app/` passes through a slot); `components/` and `lib/` never
+  import a feature, and `server/` will not once the chat's first refactor moves `chat-stats.ts` and
+  `chat-turn-signature.ts` into `features/chat/`. `server/` is shared server infrastructure, `lib/` runs on both
+  sides. Each AI feature has a `contract.ts` (response, error body, failures by name, what is counted). Shared only at
+  the second or third real use. Checked by `sliceBoundaries` from `@mirelnan/eslint-config/slice-boundaries`, wired
+  in `apps/web/eslint.config.js` (one `@typescript-eslint/no-restricted-imports` block per folder in `src/features`,
+  read when ESLint starts, plus one for `components/` and `lib/`; type imports and re-exports included, and
+  `no-restricted-syntax` for a dynamic `import()`), tested by `apps/web/eslint.boundaries.test.ts` on probe imports.
+  Feature names are not reused as subfolder names (relative imports are matched by text). No barrels, base classes,
+  DI container or per-layer folders inside a feature. **`packages/ai` follows the same rule** with one folder per
+  capability (`chat/`, `job-match/`, `cv-tools/`), each holding its prompts (no `prompts/` folder: a prompt changes
+  with its schema and checks), and `shared/` for what two use (`tenure-phrase.ts`); checked by the same
+  `sliceBoundaries` in its `eslint.config.js`, tested by `src/slice-boundaries.test.ts`; the recipe for a new
+  capability is in its README.
 - AI tools are shared by the chat and the MCP server: defined once in `@mirelnan/ai`.
 - **AI feature patterns** ([ADR 0019](docs/adr/0019-application-patterns-for-the-ai-features.md)): every feature
   that calls a model takes it through a port of its own (job match's `JobMatchModel`, the chat's `ChatModel`), never
@@ -635,7 +651,7 @@ code review checks security.
   `not-a-question`, `off-topic`, or `failed`; the fixed replies are checked against the prompt in a test), the chips'
   ids, the question's number, steps and time, and its cost (`TurnCost`: the tokens of every response that came back,
   refusals and cut-off answers included, summed by `runChatTurn`, and `costMicroUsd`, millionths of a dollar as a
-  whole number so `HINCRBY` adds it exactly, priced at the time from `features/chat/pricing.ts`, the one price table
+  whole number so `HINCRBY` adds it exactly, priced at the time from `server/model-pricing.ts`, the one price table
   the evaluations' `budget.ts` imports too; `chatModel` is typed `PricedModel`, so a model without a price fails the
   typecheck; no prompt caching, so input and output prices suffice). A visitor who left before the answer is counted
   only as `abandoned` with its cost (not in `turns`). `server/chat-stats.ts` adds them with `HINCRBY` to one Upstash hash per

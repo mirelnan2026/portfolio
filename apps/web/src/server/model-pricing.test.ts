@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatModel } from "./handler";
-import { costMicroUsd, costUsd, type PricedModel } from "./pricing";
+import { costMicroUsd, costUsd, type PricedModel } from "./model-pricing";
 
 const million = { inputTokens: 1_000_000, outputTokens: 1_000_000 };
 
@@ -40,8 +39,10 @@ describe("costUsd", () => {
     expect(() => costUsd("claude-unknown" as PricedModel, million)).toThrow(/no price/i);
   });
 
-  it("has a price for the chat's model", () => {
-    expect(costUsd(chatModel, million)).toBeGreaterThan(0);
+  it("gives every model in the table a price above zero", () => {
+    for (const model of ["claude-haiku-5-5", "claude-sonnet-5-5"] as const) {
+      expect(costUsd(model, million)).toBeGreaterThan(0);
+    }
   });
 });
 

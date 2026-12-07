@@ -5,15 +5,10 @@ import type {
   SentRequirement,
 } from "@mirelnan/ai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { costMicroUsd } from "../chat/pricing";
+import { costMicroUsd } from "../../server/model-pricing";
 import { jobMatchModel, type ExtractedDescription } from "./extract";
-import {
-  type AnalysisStats,
-  evidenceTimeoutMs,
-  handleJobMatchRequest,
-  type JobMatchHandlerDeps,
-  type JobMatchResponse,
-} from "./handler";
+import type { AnalysisStats, JobMatchResponse } from "./contract";
+import { evidenceTimeoutMs, handleJobMatchRequest, type JobMatchHandlerDeps } from "./handler";
 import { jobMatchMessages } from "./messages";
 import type { JobMatchModel, ModelOutcome } from "./model";
 

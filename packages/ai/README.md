@@ -7,11 +7,29 @@ key are created by each app's composition root.
 
 ```
 src/
-├─ chat/     the chat's input: limits and the conversation schema
-├─ job-match/ job match's structured outputs: the extract and match schemas, their limits, repeats merged
-├─ prompts/  the system prompts: the chat's rules, and job match's extract rules
-└─ tools/    the read-only CV tools shared by the chat and the MCP server, and their definitions for the API
+├─ chat/       the chat: its input (limits, conversation schema), its system prompt, the sources note, source chips
+├─ job-match/  job match: schemas and limits, description cleaning, the extract prompt, repeats merged, the
+│              evidence, the match prompt, the check of the match
+├─ cv-tools/   the read-only CV tools shared by the chat and the MCP server, and their definitions for the API
+└─ shared/     what two capabilities use (the tenure phrase, worded the same in the tools and the evidence)
 ```
+
+**One folder per capability** (as `apps/web`'s features,
+[ADR 0020](../../docs/adr/0020-feature-slices-and-one-way-dependencies.md)): a capability holds all its code, its
+prompts included, because a prompt changes with its schema and its checks. There is no `prompts/` folder: the prompts
+are the `*prompt.ts` files. A capability never imports another; what two of them use moves to `shared/` at its second
+real use. ESLint checks it (`sliceBoundaries` in `eslint.config.js`; tested by `src/slice-boundaries.test.ts`).
+One public `index.ts`, grouped by capability.
+
+**A new AI capability**, in its own folder:
+
+1. `schemas.ts`: its limits and the zod schema of the structured response.
+2. `<step>-prompt.ts`: the system prompt (`build…Prompt`) and the user message (`…UserMessage`), the untrusted text
+   in tags, no personal data; its length tested.
+3. The pure checks of the response (`check…`), returning `Result` with failures by name, never repaired.
+4. Its exports in `index.ts`, under the capability's comment.
+
+The Anthropic client, the request and the call stay in the app (`features/<x>/model.ts`): this package has no I/O.
 
 ## Public API
 

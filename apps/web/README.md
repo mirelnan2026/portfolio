@@ -43,7 +43,10 @@ src/
 │                          pipeline (request → extract → stop for text that is not a job description or
 │                          nothing checkable → evidence, 5 s at most → match), each failure named
 │                          <step>:<reason>, a visitor who left counted as abandoned with its cost, one
-│                          job_match log line without text; messages.ts holds the lines the page shows
+│                          job_match log line without text; messages.ts holds the lines the page shows;
+│                          contract.ts is everything that leaves the pipeline (the response, the error body,
+│                          the failures by name, the analysis as counted), so the handler, the page and
+│                          stats.ts (the fields an analysis adds to jobmatch:stats) never import each other
 ├─ components/             shared pieces: card.tsx (the one card surface), disclosure.tsx (every "Show all /
 │                          Show fewer" toggle), external-link.tsx (every link to a new tab), error-notice.tsx
 │                          (what both error pages show),
@@ -101,6 +104,17 @@ rendered as text, never as HTML.
 
 Copy `.env.example` to `.env.local`; the reader URL comes from `pnpm --filter @mirelnan/db db:reader`.
 
+## Dependency rule
+
+`app/` → `features/<x>/` → `components/` · `server/` · `lib/` → packages, one way
+([ADR 0020](../../docs/adr/0020-feature-slices-and-one-way-dependencies.md)). A feature owns all of its code, its
+server code included; it never imports another feature: what two features need moves down into a shared folder, and
+what a page combines from two, `app/` passes through a slot. `components/` and `lib/` never import a feature.
+`sliceBoundaries` from `@mirelnan/eslint-config/slice-boundaries` checks it, wired in `eslint.config.js` (one block
+per folder in `src/features`, so a new feature is covered at once; static and type imports, re-exports and dynamic
+`import()`), and `eslint.boundaries.test.ts` runs the real config on allowed and forbidden imports. Do not name a
+feature's subfolder like another feature: relative imports are matched by their text.
+
 ## Design rules
 
 - **Colours** are tokens in `src/app/globals.css` (OKLCH, `:root` and `.dark`); components never use raw colours.
@@ -147,7 +161,7 @@ Run them from the root with `pnpm --filter @mirelnan/web <script>`.
 `evals/chat/` checks the chat's behaviour with the real model: `cases.ts` holds the questions and what a good answer must
 (and must not) do; `graders.ts` decides pass or fail with code (no model judges), on the answer the visitor reads:
 after `withoutSourcesTags`, as the chat route signs it; `budget.ts` prices each request
-with the chat's price table (`src/features/chat/pricing.ts`, which the chat's counters use too) and stops at $3.50; `run.ts` runs the cases and writes each answer to `evals/chat/results/` (git-ignored).
+with the chat's price table (`src/server/model-pricing.ts`, which the chat's and job match's counters use too) and stops at $3.50; `run.ts` runs the cases and writes each answer to `evals/chat/results/` (git-ignored).
 
 A case can require a phrase (`mustContain`), a pattern the answer must match (`mustMatch`) or must not match
 (`mustNotMatch`), the tools that must be called, the search terms they must use, and that every number of years it

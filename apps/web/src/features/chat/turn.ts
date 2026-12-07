@@ -1,7 +1,7 @@
 import type { ChatConversation, CvRepositories, ToolOutput } from "@mirelnan/ai";
 import { buildChatPrompt, cvToolDefinitions, runCvTool, withoutSourcesTags } from "@mirelnan/ai";
 import type Anthropic from "@anthropic-ai/sdk";
-import type { TokenUsage } from "./pricing";
+import type { TokenUsage } from "../../server/model-pricing";
 
 /**
  * Requests to the model per question. A question about a project with several parts needs five tool rounds and

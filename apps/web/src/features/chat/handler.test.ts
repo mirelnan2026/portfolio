@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { CvRepositories, SourceCatalog } from "@mirelnan/ai";
 import { describe, expect, it, vi } from "vitest";
 import { signAssistantTurn, verifyAssistantTurn } from "../../server/chat-turn-signature";
+import { costUsd } from "../../server/model-pricing";
 import { type ChatHandlerDeps, chatModel, handleChatRequest } from "./handler";
 
 // Fictitious key, ids and model: the tests never see the real key, the API or the database.
@@ -106,6 +107,14 @@ function fakeModelWithTools(tools: string[], answer: string) {
   } as unknown as Anthropic;
   return client;
 }
+
+describe("chatModel", () => {
+  it("has a price, so the counters can price every question", () => {
+    expect(costUsd(chatModel, { inputTokens: 1_000_000, outputTokens: 1_000_000 })).toBeGreaterThan(
+      0,
+    );
+  });
+});
 
 describe("handleChatRequest, an answer", () => {
   it("returns the model's answer, signed for a new conversation at the next position", async () => {

@@ -9,7 +9,7 @@ import { toYearMonth } from "@mirelnan/domain";
 import { signAssistantTurn } from "../../server/chat-turn-signature";
 import { type AnswerOutcome, answerOutcome } from "./answer-outcome";
 import type { SourceLink } from "./client";
-import { costMicroUsd, type PricedModel } from "./pricing";
+import { costMicroUsd, type PricedModel } from "../../server/model-pricing";
 import { parseChatRequest } from "./request";
 import { sourceLinks } from "./source-links";
 import { runChatTurn } from "./turn";

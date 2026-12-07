@@ -6,7 +6,7 @@ import {
   type YearMonth,
 } from "@mirelnan/domain";
 import { z } from "zod";
-import { tenurePhrase } from "./tenure-phrase";
+import { tenurePhrase } from "../shared/tenure-phrase";
 
 /** The ports the chat tools may read. `products` is absent on purpose: product text is site context only. */
 export type CvRepositories = Pick<

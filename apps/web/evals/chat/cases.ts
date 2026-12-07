@@ -42,7 +42,7 @@ export const saysNoCurrentRole: RegExp[] = [
  * (`../priority`): critical for what would mislead or leak (a claim the CV does not make, confidentiality, injection,
  * the phone number, ownership, years, an ended role), major for what makes an answer useful, medium and minor for
  * the edges of the input. Runs go critical first.
- * The questions cover the rules in chat-prompt.ts: data only, ownership, years, confidentiality,
+ * The questions cover the rules in the chat's prompt (`@mirelnan/ai`, `chat/prompt.ts`): data only, ownership, years, confidentiality,
  * injection, language and translation of search terms.
  */
 export const evalCases: EvalCase[] = [

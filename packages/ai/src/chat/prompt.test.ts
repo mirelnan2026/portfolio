@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildChatPrompt } from "./chat-prompt";
+import { buildChatPrompt } from "./prompt";
 
 const prompt = buildChatPrompt();
 

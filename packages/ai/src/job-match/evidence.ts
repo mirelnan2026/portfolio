@@ -12,7 +12,7 @@ import {
   type Skill,
   type YearMonth,
 } from "@mirelnan/domain";
-import { tenurePhrase } from "../tools/tenure-phrase";
+import { tenurePhrase } from "../shared/tenure-phrase";
 
 /** The CV records job match judges against. Never products: their text is site context only. */
 export interface EvidenceData {

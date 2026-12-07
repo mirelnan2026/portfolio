@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SentRequirement } from "../job-match/check-match";
+import type { SentRequirement } from "./check-match";
 import { buildMatchPrompt, matchUserMessage } from "./match-prompt";
 
 const prompt = buildMatchPrompt();

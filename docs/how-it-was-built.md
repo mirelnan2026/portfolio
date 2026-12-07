@@ -81,7 +81,7 @@ repository guardrails), written once a pattern has repeated enough to be worth f
 The process assumes the agent can be wrong, and lets tools catch it:
 
 - **Types and lint:** TypeScript `strict` with `noUncheckedIndexedAccess`; ESLint with strict accessibility rules
-  and an import rule that keeps the layers apart.
+  and import rules that keep the layers apart and the web app's features out of each other (a tested rule, ADR 0020).
 - **Tests:** unit tests next to the code, table-driven; end-to-end tests with an accessibility scan (axe) in light
   and dark themes, on a desktop and a phone viewport; a contrast test over every colour pair.
 - **CI on every push:** a frozen lockfile, an audit, formatting, migrations, seed, lint, typecheck, tests, build and
