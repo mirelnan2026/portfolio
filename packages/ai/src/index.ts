@@ -31,6 +31,7 @@ export type {
   RequirementKind,
   RequirementMatch,
 } from "./job-match/schemas";
+export { cleanDescription, descriptionLimits } from "./job-match/clean-description";
 export { mergeRequirements } from "./job-match/merge-requirements";
 export { buildEvidence, careerEvidenceId, loadEvidence } from "./job-match/evidence";
 export type {
