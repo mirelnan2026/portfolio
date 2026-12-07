@@ -25,7 +25,10 @@ analysis, mostly the CV's evidence sent as input; its evaluations measure it. It
 times below its estimate: about $0.0005 per call, 470 output tokens on average and 1 267 at most on a 6 600-character
 description (first run of the critical cases, 18 calls for $0.009, 2026-12-06), so an estimate is a ceiling to check,
 not a figure to quote. A full run of the 40 extract cases three times cost $0.059, and the whole extract measurement,
-from the first targeted run to the baseline, $0.114.
+from the first targeted run to the baseline, $0.114. The match call costs about $0.0012 a call (492 output tokens
+on average, 2 635 at most for 40 requirements), so an analysis, extract then match, costs about $0.002, half the
+estimate. A full run of the 33 match cases three times cost $0.120; the whole match measurement, a prompt rework and
+an effort experiment included, about $0.63.
 
 ## 2. Bounds on every request
 
@@ -93,6 +96,10 @@ price table, and it is measured like any other change.
   the wait and the code); each call is evaluated on its own, so testing the match call never pays for an extract call;
   a match case whose CV facts changed is STALE and skipped before the call, so a content update never pays for
   failures that are not the model's.
+- **A setting that changes production's cost is an experiment,** in either direction: job match's match call is
+  measured at effort `high` with `--effort high`, written in the command, on the cases that varied, and adopted only
+  if what it fixes is worth its output tokens. Measured on 2026-12-06: `high` used about 1.8 times the output tokens
+  (mean 898 against 501 to 642 at `medium`) and passed 18 of 20 against `medium`'s 20 of 20, so it was rejected.
 - **A setting that lowers production's cost is an experiment,** like any other: a lower effort for job match's
   extract call will be measured on its own once extract passes, and adopted only if the results hold.
 - **Not every case is worth any price.** Each job match case has a priority (critical, major, medium, minor), and the

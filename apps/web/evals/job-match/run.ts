@@ -54,6 +54,11 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (args.effort !== null) {
+    throw new Error(
+      "--effort is for the match runner: extract's effort is its own experiment (ADR 0018)",
+    );
+  }
   const cases = selectByPriority(args.priority, selectById(args.only, extractCases));
   // Everything that sets the cost, printed before the first call: what the command says is what runs.
   process.stdout.write(

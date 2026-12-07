@@ -641,3 +641,34 @@ stays with the prompt (cite the skill the requirement names) and a critical eval
 skill a requirement names would need name matching ("Postgres" is PostgreSQL), which would lower correct answers.
 Experience in general (any other kind) is still checked against the career. This narrows the consequence above:
 `career` can no longer satisfy a technology's years.
+
+**The match prompt read for conflicts (owner decision, 2026-12-06).** The first match runs failed only toward
+underselling, and two failures came from rules that contradicted each other. The prompt was read whole and five
+rules changed before the evaluations started again: what the candidate has comes only from the evidence, while
+knowing how technologies relate is how a requirement is matched to it; Strong needs a role only when professional
+experience is asked (a spoken language, a degree or a plainly asked skill does not); leading people without evidence
+of it is Partial when owned work is shown, Missing otherwise; an "or" list with a duration cites the item that has
+it; an "and" list is Strong only when every item is. Two rules of the rubric above change (owner decision): a
+technology the CV does not name is Missing, however close to one it names (Vue asked, React shown), so a neighbouring
+technology is no longer Partial; and a version of a technology the CV names is that technology (HTML4 and HTML5 are
+HTML, CSS1, CSS2 and CSS3 are CSS, Angular 17+ and React 18 are Angular and React; the version is never checked),
+so it is Strong, and so is its syntax or a part of it
+(SCSS is Sass, Apollo Client is Apollo GraphQL). Partial keeps what is shown but short of
+the ask: a personal project where professional experience is asked, contributed work where leading is asked, some
+items of an "and" list, fewer years than asked. The runs before this are not a baseline.
+
+**Effort `high` measured and rejected (2026-12-06).** A full run at effort `medium` failed 4 requirements in about
+490 (each in 1 run of 3, three of them toward underselling), each with the evidence right. Effort `high` was measured
+alone (`--effort high`) on the four cases, 5 repeats each: 18 of 20, "Leading a framework migration" Partial twice;
+the same cases at `medium`, 5 repeats: 20 of 20. `high` cost about 1.8 times the output tokens and fixed nothing
+`medium` did not, so the match call stays at `medium`, and the remaining variation (under 1% of requirements, nearly
+always toward underselling) is measured by the baseline, not paid away.
+
+**Match baseline (2026-12-06).** The first full run on the final match prompt (33 cases, 163 requirements, three
+repeats, Haiku 5.5 at effort `medium`) passed 99 of 99 calls: every critical case in every repeat, safety 6 of 6.
+After the prompt was read for conflicts, four changes got it there, each measured on its own cases before the full
+run: a technology the CV does not name is Missing; a version, syntax or part of one it names is that technology, the
+version never checked; a fluent level is met by C1; and a test requirement that joined a technology to an activity
+was split in two. The 40-requirement case answered all 40 in every run. Output tokens averaged 492 (2 635 at most),
+about $0.0012 a call; the run cost $0.120, and the whole match measurement, from the first targeted run to this
+baseline, about $0.63, rejected prompts and the effort experiment included.

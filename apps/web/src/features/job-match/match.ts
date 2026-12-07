@@ -24,6 +24,10 @@ export const matchRequestSettings = {
   effort: "medium",
 } as const;
 
+/** The efforts the match call is measured at: production's, and the one above it (an experiment, ADR 0018). */
+export const matchEfforts = ["medium", "high"] as const;
+export type MatchEffort = (typeof matchEfforts)[number];
+
 /**
  * The match request: the fixed prompt, then the CV's evidence and the checkable requirements as text inside tags,
  * and the result's shape as a structured output. Never the job description: only what extract listed from it.
@@ -32,6 +36,7 @@ export function matchRequest(
   requirements: readonly SentRequirement[],
   evidence: EvidenceList,
   model: PricedModel = jobMatchModel,
+  effort: MatchEffort = matchRequestSettings.effort,
 ): Anthropic.MessageCreateParamsNonStreaming {
   return {
     model,
@@ -39,7 +44,7 @@ export function matchRequest(
     system: buildMatchPrompt(),
     messages: [{ role: "user", content: matchUserMessage(requirements, evidence.items) }],
     output_config: {
-      effort: matchRequestSettings.effort,
+      effort,
       format: zodOutputFormat(matchResultSchema),
     },
   };

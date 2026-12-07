@@ -83,6 +83,11 @@ describe("matchRequest", () => {
   it("takes another model only when one is passed", () => {
     expect(matchRequest(sent, evidence, "claude-sonnet-5-5").model).toBe("claude-sonnet-5-5");
   });
+
+  it("takes another effort only when one is passed, for the evaluations' experiment", () => {
+    expect(matchRequest(sent, evidence, jobMatchModel, "high").output_config?.effort).toBe("high");
+    expect(matchRequest(sent, evidence).output_config?.effort).toBe("medium");
+  });
 });
 
 describe("readMatch", () => {

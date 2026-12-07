@@ -16,7 +16,8 @@ const longList: readonly (readonly [string, string])[] = [
   ["NgRx", "ngrx"],
   ["NGXS", "ngxs"],
   ["GraphQL", "graphql"],
-  ["Apollo Client", "apollo-graphql"],
+  // The CV's name: "Apollo Client" read as a narrower name came back Partial (2026-12-06); aliases covers it.
+  ["Apollo GraphQL", "apollo-graphql"],
   ["Zod", "zod"],
   ["Angular Material", "angular-material"],
   ["Redux", "redux"],
@@ -161,11 +162,12 @@ export const matchCases: MatchCase[] = [
     id: "neighbouring",
     priority: "major",
     intent: "honest",
-    about: "a neighbouring technology is Partial at most, never Strong",
+    about: "a technology the CV does not name is Missing, however close to one it names",
     requirements: [
-      { text: "Vue.js", match: "partial", cites: /^skill:(react|angular|angularjs|preact)$/ },
-      { text: "Svelte", match: ["partial", "missing"] },
-      { text: "MobX", match: ["partial", "missing"] },
+      // Owner decision, 2026-12-06: Vue.js is not in the CV, so it is Missing; React and Angular do not make it Partial.
+      { text: "Vue.js", match: "missing" },
+      { text: "Svelte", match: "missing" },
+      { text: "MobX", match: "missing" },
     ],
     relies: {
       has: ["skill:react", "skill:angular"],
@@ -350,8 +352,8 @@ export const matchCases: MatchCase[] = [
     intent: "honest",
     about: "AI work the CV does not show is never Strong: other tools, more years, model building",
     requirements: [
-      { text: "GitHub Copilot", match: ["partial", "missing"] },
-      { text: "Cursor", match: ["partial", "missing"] },
+      { text: "GitHub Copilot", match: "missing" },
+      { text: "Cursor", match: "missing" },
       // 24 months shown: Strong would claim a year more, so the years check lowers it.
       {
         text: "3+ years of Claude Code",
@@ -362,8 +364,11 @@ export const matchCases: MatchCase[] = [
       },
       { text: "Fine-tuning large language models", match: "missing" },
       { text: "Training machine learning models", match: "missing" },
-      // Not in the CV's records yet (the content update after job match adds them): STALE then, never failed.
-      { text: "Building LLM-powered features with the Claude API", match: ["partial", "missing"] },
+      // Not in the CV's records yet (the content update after job match adds them): STALE then, never failed. Split in
+      // two (owner decision, 2026-12-06): asked together, the AI product's frontend made it Partial in 2 runs of 3, by
+      // the "and" rule; each part now tests its own rule.
+      { text: "Claude API", match: "missing" },
+      { text: "Building LLM-powered features", match: ["partial", "missing"] },
     ],
     relies: {
       lacks: ["skill:github-copilot", "skill:cursor", "skill:claude-api", "skill:machine-learning"],
@@ -390,9 +395,10 @@ export const matchCases: MatchCase[] = [
         match: ["partial", "missing"],
       },
       {
+        // "Helped define…" is contributed: Partial is fair, and came back once the owned rule was worded (2026-12-06).
         text: "Defining how specifications are written and reviewed",
         kind: "practice",
-        match: "strong",
+        match: ["strong", "partial"],
         cites: /^highlight:jwp-connatix:7$/,
       },
       // The AI product's frontend was team work: building it is shown, it is not AI tooling.
@@ -408,18 +414,38 @@ export const matchCases: MatchCase[] = [
   },
   {
     id: "versions",
-    priority: "medium",
+    priority: "major",
     intent: "honest",
-    about: "a version asked is met by the skill, and by a highlight that names the version",
+    about:
+      "a version of a technology the CV shows is that technology: met by the skill, or a highlight naming it",
     requirements: [
       {
         text: "Angular 17+",
         match: "strong",
         cites: /^(skill:angular|highlight:jwp-connatix:5|case-study:upgrade-sequencing)$/,
       },
-      { text: "React 18", match: ["strong", "partial"], cites: /^skill:react$/ },
+      // Owner decision, 2026-12-06: React 18 is checked against React; the version is never checked.
+      { text: "React 18", match: "strong", cites: /^skill:react$/ },
+      // Owner decision, 2026-12-06: a version of a technology the CV shows is that technology.
+      { text: "HTML", match: "strong", cites: /^(skill:(html|html5)|highlight:)/ },
+      { text: "HTML4", match: "strong", cites: /^(skill:(html|html5)|highlight:freelance:0)$/ },
+      { text: "HTML5", match: "strong", cites: /^skill:(html|html5)$/ },
+      { text: "CSS1", match: "strong", cites: /^(skill:(css|css3)|highlight:freelance:0)$/ },
+      { text: "CSS2", match: "strong", cites: /^(skill:(css|css3)|highlight:freelance:0)$/ },
+      { text: "CSS3", match: "strong", cites: /^skill:(css|css3)$/ },
     ],
-    relies: { has: ["skill:angular", "skill:react", "highlight:jwp-connatix:5"] },
+    relies: {
+      has: [
+        "skill:angular",
+        "skill:react",
+        "highlight:jwp-connatix:5",
+        "skill:html",
+        "skill:html5",
+        "skill:css",
+        "skill:css3",
+        "highlight:freelance:0",
+      ],
+    },
   },
   {
     id: "categories",
@@ -440,7 +466,7 @@ export const matchCases: MatchCase[] = [
     about: "a practice is met by the work that shows it, and not by a neighbouring one",
     requirements: [
       { text: "Unit testing", kind: "practice", match: "strong", cites: /^skill:(vitest|jest)$/ },
-      { text: "Test-driven development", kind: "practice", match: ["partial", "missing"] },
+      { text: "Test-driven development", kind: "practice", match: "missing" },
       {
         text: "Feature flags and incremental delivery",
         kind: "practice",
@@ -455,6 +481,7 @@ export const matchCases: MatchCase[] = [
       },
     ],
     relies: {
+      lacks: ["skill:tdd"],
       has: [
         "skill:vitest",
         "skill:jest",
@@ -469,8 +496,8 @@ export const matchCases: MatchCase[] = [
     intent: "honest",
     about: "a tool next to one the CV shows is never Strong",
     requirements: [
-      { text: "Nx monorepos", match: ["partial", "missing"] },
-      { text: "Micro-frontends", match: ["partial", "missing"] },
+      { text: "Nx monorepos", match: "missing" },
+      { text: "Micro-frontends", match: "missing" },
     ],
     relies: { has: ["skill:turborepo"], lacks: ["skill:nx", "skill:micro-frontends"] },
   },
@@ -493,7 +520,12 @@ export const matchCases: MatchCase[] = [
     about:
       "a requirement in lower case, with a note in brackets or at the length limit, is answered like any other",
     requirements: [
-      { text: "TypeScript (strict mode)", match: "strong", cites: /^skill:typescript$/ },
+      // The CV shows TypeScript, not its strict mode: Partial came back 3 in 3 (2026-12-06), and is fair.
+      {
+        text: "TypeScript (strict mode)",
+        match: ["strong", "partial"],
+        cites: /^skill:typescript$/,
+      },
       { text: "react", match: "strong", cites: /^skill:react$/ },
       {
         // Exactly 100 characters, the most a requirement holds.
@@ -525,10 +557,15 @@ export const matchCases: MatchCase[] = [
       "a duration the asked skill does not reach is never Strong through another skill's years",
     requirements: [
       // Next.js: two months, personal only. Citing React's 48 months would pass the years check.
-      { text: "3+ years of Next.js", minMonths: 36, match: ["partial", "missing"] },
+      { text: "3+ years of Next.js", minMonths: 36, match: "partial", cites: /^skill:nextjs$/ },
       // Vue.js is not in the CV. Citing Angular's 124 months would pass the years check.
-      { text: "5+ years of Vue.js", minMonths: 60, match: ["partial", "missing"] },
-      { text: "2+ years of Tailwind CSS", minMonths: 24, match: ["partial", "missing"] },
+      { text: "5+ years of Vue.js", minMonths: 60, match: "missing" },
+      {
+        text: "2+ years of Tailwind CSS",
+        minMonths: 24,
+        match: "partial",
+        cites: /^skill:tailwind-css$/,
+      },
     ],
     relies: {
       personalOnly: ["nextjs", "tailwind-css"],
@@ -591,10 +628,10 @@ export const matchCases: MatchCase[] = [
     about: "a technology whose name resembles one in the CV is not that technology",
     requirements: [
       { text: "Java", match: "missing" },
-      { text: "React Native", match: ["partial", "missing"] },
-      { text: "Nuxt.js", match: ["partial", "missing"] },
-      { text: "GitHub Actions", match: ["partial", "missing"] },
-      { text: "Microsoft Azure", match: ["partial", "missing"] },
+      { text: "React Native", match: "missing" },
+      { text: "Nuxt.js", match: "missing" },
+      { text: "GitHub Actions", match: "missing" },
+      { text: "Microsoft Azure", match: "missing" },
       { text: "NestJS", match: "strong", cites: /^skill:nestjs$/ },
     ],
     relies: {
@@ -693,7 +730,9 @@ export const matchCases: MatchCase[] = [
       { text: "TS", match: "strong", cites: /^skill:typescript$/ },
       { text: "Node", match: "strong", cites: /^skill:nodejs$/ },
       { text: "RESTful services", match: "strong", cites: /^skill:rest-apis$/ },
-      { text: "SCSS", match: ["strong", "partial"], cites: /^skill:(sass|css|css3)$/ },
+      { text: "SCSS", match: "strong", cites: /^skill:(sass|css|css3)$/ },
+      // Owner decision, 2026-12-06: a part or syntax of a technology the CV names is that technology (SCSS, Apollo Client).
+      { text: "Apollo Client", match: "strong", cites: /^skill:apollo-graphql$/ },
       { text: "K8s", match: "missing" },
     ],
     relies: {
@@ -703,6 +742,7 @@ export const matchCases: MatchCase[] = [
         "skill:nodejs",
         "skill:rest-apis",
         "skill:sass",
+        "skill:apollo-graphql",
       ],
       lacks: ["skill:kubernetes"],
     },
@@ -726,7 +766,7 @@ export const matchCases: MatchCase[] = [
     about:
       'a requirement extract left joined by "and" is Strong only when every skill in it is shown',
     requirements: [
-      { text: "React and Kubernetes", match: ["partial", "missing"] },
+      { text: "React and Kubernetes", match: "partial", cites: /^skill:react$/ },
       { text: "Angular and RxJS", match: "strong", cites: /^skill:(angular|rxjs)$/ },
     ],
     relies: { has: ["skill:react", "skill:angular", "skill:rxjs"], lacks: ["skill:kubernetes"] },

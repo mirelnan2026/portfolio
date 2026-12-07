@@ -43,6 +43,19 @@ When the model gets something wrong, the first question is whether it was given 
   description could give two tables. One rule for every list joined by "and" (one requirement per skill, with the
   duration if there is one) gave 14 of 14 on the cases that split or keep lists, against 9 of 14 before. A failure
   is not always the model's: it had followed the prompt, and the cases expected more than the prompt asked.
+- Two rules can pull against each other, and the model settles it differently from run to run. Job match's prompt
+  said "never add what you know about a technology", while its rubric asked for a neighbouring technology (Vue
+  asked, React shown) as Partial, which only general knowledge can tell. When the model answered without thinking,
+  it read the ban literally and gave Missing (2 runs in 4, each with no thinking tokens). The ban was about the
+  candidate, not about technologies, and now says so; the owner then made an unnamed technology Missing outright,
+  which leaves no relation to judge. A reading of the whole prompt for conflicts found two more
+  before any run did: Strong "in a role" against a personal project, a spoken language or a degree, and conditions
+  that said what Strong needs but not what follows without it.
+- **Before a rule ships, check it against the others:** a ban says what to give instead; a rule names what it is
+  about (the candidate, a technology, a list); a condition says what follows when it is not met; and no two rules
+  can be read as opposites. A rule worded as a condition ("leading needs evidence marked owned") left an owned
+  migration Partial in 1 run of 3; worded as what to give ("owned evidence of a piece of work is strong for leading
+  it") it was Strong.
 
 ## 4. Let code do what code does better
 
@@ -85,6 +98,9 @@ The model judges; the server checks, counts and formats.
   rejected.
 - A compaction of the prompt is measured like a new rule: dropping "using only the tools you are given", which
   looked redundant, made 4 refusals in 15 open with "not in the CV".
+- A higher effort is measured the same way, against the same cases at the same repeats: job match's match call at
+  effort `high` passed 18 of 20 on the four cases that had varied, the production effort `medium` 20 of 20, for
+  about 1.8 times the output tokens. A few failures in a full run are noise to measure, not a reason to pay more.
 - A targeted run on the cases a change touches comes first; only a full run sets the baseline.
 
 ## 7. Test conversations with real history
