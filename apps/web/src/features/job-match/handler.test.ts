@@ -355,7 +355,40 @@ describe("handleJobMatchRequest, a refused request", () => {
     );
     expect(response.status).toBe(413);
   });
+
+  it("answers a body whose upload broke off, instead of throwing, and counts it", async () => {
+    const fake = fakeModel(extracted([react]));
+    const { deps: all, recorded } = deps(fake);
+    const response = await handleJobMatchRequest(brokenUpload(), all);
+    expect(response.status).toBe(400);
+    expect(fake.extract).not.toHaveBeenCalled();
+    expect(recorded).toEqual([
+      expect.objectContaining({ outcome: "failed", failure: "request:unreadable" }),
+    ]);
+  });
+
+  it("counts an upload that broke off because the visitor left as abandoned, not failed", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const { deps: all, recorded } = deps(fakeModel(extracted([react])));
+    await handleJobMatchRequest(brokenUpload(controller.signal), all);
+    expect(recorded).toEqual([expect.objectContaining({ outcome: "abandoned" })]);
+    expect(all.reportError).not.toHaveBeenCalled();
+  });
 });
+
+/** A request whose upload breaks off after its first chunk, as when the client drops the connection. */
+function brokenUpload(signal?: AbortSignal): Request {
+  let pulls = 0;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      pulls += 1;
+      if (pulls === 1) controller.enqueue(new TextEncoder().encode('{"description":"We are'));
+      else controller.error(new TypeError("terminated"));
+    },
+  });
+  return new Request(url, { method: "POST", body, duplex: "half", signal } as RequestInit);
+}
 
 describe("handleJobMatchRequest, a failed step", () => {
   it("names an extract failure, answers with one generic line, and still counts its cost", async () => {

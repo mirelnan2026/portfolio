@@ -56,6 +56,23 @@ describe("parseChatRequest, the size limit", () => {
     } as RequestInit);
     expect(await parseChatRequest(request, options)).toMatchObject({ ok: false, status: 413 });
   });
+
+  it("answers a body whose upload broke off as invalid (400), instead of throwing", async () => {
+    let pulls = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls += 1;
+        if (pulls === 1) controller.enqueue(new TextEncoder().encode('{"messages":['));
+        else controller.error(new TypeError("terminated"));
+      },
+    });
+    const request = new Request("https://mirelnan.dev/api/chat", {
+      method: "POST",
+      body: stream,
+      duplex: "half",
+    } as RequestInit);
+    expect(await parseChatRequest(request, options)).toMatchObject({ ok: false, status: 400 });
+  });
 });
 
 describe("parseChatRequest, the messages", () => {

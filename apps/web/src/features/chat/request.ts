@@ -62,10 +62,14 @@ export async function parseChatRequest(
   request: Request,
   options: ChatRequestOptions,
 ): Promise<ChatRequestResult> {
-  const text = await readLimitedBody(request, maxChatBodyBytes);
-  if (text === null) {
-    return { ok: false, status: 413, error: "The chat request is too large." };
+  const read = await readLimitedBody(request, maxChatBodyBytes);
+  if (!read.ok) {
+    // A body whose upload broke off reads as invalid: the visitor who sent it has usually left.
+    return read.failure === "too-large"
+      ? { ok: false, status: 413, error: "The chat request is too large." }
+      : invalid;
   }
+  const text = read.value;
 
   let json: unknown;
   try {
