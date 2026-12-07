@@ -119,7 +119,18 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   a plain `<details>`: one label in 16px, a different structure.
 - `apps/web/src`: `app/` is routing only; feature code lives in `features/<feature>/`; shadcn components in
   `components/ui/`; layout pieces in `components/layout/` (layout components never import from `features/`; they get
-  plain props).
+  plain props). **Feature slices, one-way dependencies** ([ADR 0020](docs/adr/0020-feature-slices-and-one-way-dependencies.md)):
+  `app` → `features/<x>` → `components` / `server` / `lib` → packages. A feature owns all its code, its server code
+  included (contract, handler, counters); a feature never imports another (what two need moves down: the price table
+  is `server/model-pricing.ts`; what a page combines, `app/` passes through a slot); `components/` and `lib/` never
+  import a feature, and `server/` will not once the chat's first refactor moves `chat-stats.ts` and
+  `chat-turn-signature.ts` into `features/chat/`. `server/` is shared server infrastructure, `lib/` runs on both
+  sides. Each AI feature has a `contract.ts` (response, error body, failures by name, what is counted). Shared only at
+  the second or third real use. Checked by `apps/web/eslint.boundaries.js` (one
+  `@typescript-eslint/no-restricted-imports` block per folder in `src/features`, read when ESLint starts, plus one for
+  `components/` and `lib/`), tested by `eslint.boundaries.test.ts` on probe imports. Feature names are not reused as
+  subfolder names (relative imports are matched by text). No barrels, base classes, DI container or per-layer
+  folders inside a feature.
 - AI tools are shared by the chat and the MCP server: defined once in `@mirelnan/ai`.
 - **AI feature patterns** ([ADR 0019](docs/adr/0019-application-patterns-for-the-ai-features.md)): every feature
   that calls a model takes it through a port of its own (job match's `JobMatchModel`, the chat's `ChatModel`), never

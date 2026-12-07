@@ -25,7 +25,10 @@ for every claim, and accessibility, security and SEO rules enforced by tooling a
 - **Modular monolith, layers with ports and adapters.** `domain` holds the model and the repository interfaces;
   `db` implements them with Drizzle; the apps wire everything in one composition root. Dependencies point inwards,
   and ESLint fails the build when an import crosses a layer
-  ([ADR 0001](docs/adr/0001-monorepo-layout.md), [ADR 0002](docs/adr/0002-layered-architecture.md)).
+  ([ADR 0001](docs/adr/0001-monorepo-layout.md), [ADR 0002](docs/adr/0002-layered-architecture.md)). Inside the
+  web app, each feature is one folder that owns its code; features never import each other, and shared folders never
+  import a feature, checked by a tested ESLint rule
+  ([ADR 0020](docs/adr/0020-feature-slices-and-one-way-dependencies.md)).
 - **Every claim has a source.** Each record about me points to a registered source (the CV, a brief, a skills
   matrix), and the AI features will answer only from that data
   ([ADR 0006](docs/adr/0006-content-sources-and-projects.md), [ADR 0008](docs/adr/0008-skills-matrix-source.md),
