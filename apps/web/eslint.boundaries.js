@@ -42,37 +42,41 @@ export function boundaryConfigs(features) {
     if (others.length === 0) return [];
     const names = `(${others.join("|")})`;
     return [
-      {
-        files: [`src/features/${feature}/**`],
-        rules: {
-          [rule]: [
-            "error",
-            {
-              patterns: [
-                { regex: `^@/features/${names}(/|$)`, message: featureMessage },
-                { regex: `^(\\.\\./)+${names}(/|$)`, message: featureMessage },
-              ],
-            },
-          ],
-        },
-      },
+      restricted(
+        [`src/features/${feature}/**`],
+        [`^@/features/${names}(/|$)`, `^(\\.\\./)+${names}(/|$)`],
+        featureMessage,
+      ),
     ];
   });
   return [
     ...perFeature,
-    {
-      files: ["src/components/**", "src/lib/**"],
-      rules: {
-        [rule]: [
-          "error",
-          {
-            patterns: [
-              { regex: "^@/features(/|$)", message: sharedMessage },
-              { regex: "^(\\.\\./)+features(/|$)", message: sharedMessage },
-            ],
-          },
-        ],
-      },
-    },
+    restricted(
+      ["src/components/**", "src/lib/**"],
+      ["^@/features(/|$)", "^(\\.\\./)+features(/|$)"],
+      sharedMessage,
+    ),
   ];
+}
+
+/**
+ * One block: the paths matching `regexes` are refused in `files`, as static imports and re-exports (type-only
+ * included) and as dynamic `import()`, which `no-restricted-imports` does not see.
+ * @param {string[]} files
+ * @param {string[]} regexes
+ * @param {string} message
+ * @returns {{ files: string[]; rules: Record<string, import("eslint").Linter.RuleEntry> }}
+ */
+function restricted(files, regexes, message) {
+  // An esquery regex ends at the first "/", so the slashes are written as \x2F.
+  const selectors = regexes.map(
+    (regex) => `ImportExpression > Literal.source[value=/${regex.replaceAll("/", "\\x2F")}/]`,
+  );
+  return {
+    files,
+    rules: {
+      [rule]: ["error", { patterns: regexes.map((regex) => ({ regex, message })) }],
+      "no-restricted-syntax": ["error", ...selectors.map((selector) => ({ selector, message }))],
+    },
+  };
 }

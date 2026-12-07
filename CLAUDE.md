@@ -128,7 +128,7 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   sides. Each AI feature has a `contract.ts` (response, error body, failures by name, what is counted). Shared only at
   the second or third real use. Checked by `apps/web/eslint.boundaries.js` (one
   `@typescript-eslint/no-restricted-imports` block per folder in `src/features`, read when ESLint starts, plus one for
-  `components/` and `lib/`), tested by `eslint.boundaries.test.ts` on probe imports. Feature names are not reused as
+  `components/` and `lib/`; type imports and re-exports included, and `no-restricted-syntax` for a dynamic `import()`), tested by `eslint.boundaries.test.ts` on probe imports. Feature names are not reused as
   subfolder names (relative imports are matched by text). No barrels, base classes, DI container or per-layer
   folders inside a feature.
 - AI tools are shared by the chat and the MCP server: defined once in `@mirelnan/ai`.
