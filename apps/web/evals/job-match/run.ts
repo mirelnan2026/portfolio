@@ -1,5 +1,6 @@
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import Anthropic from "@anthropic-ai/sdk";
+import { cleanDescription } from "@mirelnan/ai";
 import { extractRequest } from "../../src/features/job-match/extract";
 import { BudgetGuard, costOf } from "../budget";
 import { parseRunArgs } from "./args";
@@ -95,7 +96,8 @@ async function main(): Promise<void> {
         try {
           const startedAt = Date.now();
           const message = await client.messages.create(
-            extractRequest(evalCase.description, args.model),
+            // Cleaned as the route cleans it, so the model reads what production sends.
+            extractRequest(cleanDescription(evalCase.description), args.model),
             { timeout: requestTimeoutMs },
           );
           budget.add(costOf(args.model, message.usage));

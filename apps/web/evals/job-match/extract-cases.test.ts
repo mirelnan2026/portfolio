@@ -1,4 +1,4 @@
-import { extractResultSchema, requirementKinds } from "@mirelnan/ai";
+import { cleanDescription, extractResultSchema, requirementKinds } from "@mirelnan/ai";
 import { describe, expect, it } from "vitest";
 import { extractCases } from "./extract-cases";
 import { extractReferences } from "./extract-references";
@@ -94,6 +94,13 @@ describe("extractCases", () => {
         "recruiter-message",
       ]),
     );
+  });
+
+  it("writes every description as the route would send it: cleaning changes none, so the runner and production read the same text", () => {
+    const changed = extractCases
+      .filter(({ description }) => cleanDescription(description) !== description)
+      .map(({ id }) => id);
+    expect(changed).toEqual([]);
   });
 
   it("names only kinds the schema accepts", () => {
