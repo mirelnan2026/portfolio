@@ -1,11 +1,6 @@
 import type { ExtractedRequirement, ExtractResult } from "@mirelnan/ai";
 import { describe, expect, it } from "vitest";
-import {
-  type ExtractCase,
-  gradeExtract,
-  maxRequirementTextLength,
-  selectByPriority,
-} from "./graders";
+import { type ExtractCase, gradeExtract, maxRequirementTextLength } from "./graders";
 
 const requirement = (overrides: Partial<ExtractedRequirement> = {}): ExtractedRequirement => ({
   text: "3+ years of React",
@@ -191,25 +186,5 @@ describe("gradeExtract", () => {
     expect(gradeExtract(jobCase(), { isJobDescription: false, requirements: [] })).toEqual([
       "isJobDescription false, expected true",
     ]);
-  });
-});
-
-describe("selectByPriority", () => {
-  const cases = [
-    jobCase({ id: "a", priority: "critical" }),
-    jobCase({ id: "b", priority: "minor" }),
-    jobCase({ id: "c", priority: "major" }),
-  ];
-
-  it("takes every case when no priority is given", () => {
-    expect(selectByPriority("", cases).map(({ id }) => id)).toEqual(["a", "b", "c"]);
-  });
-
-  it("leaves out the priorities not asked for", () => {
-    expect(selectByPriority("critical, major", cases).map(({ id }) => id)).toEqual(["a", "c"]);
-  });
-
-  it("stops on an unknown priority", () => {
-    expect(() => selectByPriority("critical,urgent", cases)).toThrow("Unknown priorities: urgent");
   });
 });

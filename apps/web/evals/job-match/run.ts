@@ -5,7 +5,8 @@ import { BudgetGuard, costOf } from "../budget";
 import { parseRunArgs } from "./args";
 import { extractCases } from "./extract-cases";
 import { errorLine, errorMessage, planText, progressLabel, selectById } from "../cli";
-import { type ExtractCase, selectByPriority } from "./graders";
+import { selectByPriority } from "../priority";
+import type { ExtractCase } from "./graders";
 import { type CallRecord, judgeCall, summary, type Verdict, verdictLine } from "./verdict";
 
 /** The runner stops at $0.50 a run, so the last call cannot pass it by much (ADR 0018, the feature's eval budget). */

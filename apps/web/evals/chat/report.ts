@@ -1,9 +1,11 @@
 import { type Progress, progressLabel } from "../cli";
+import type { CasePriority } from "../priority";
 import type { ToolCall } from "./graders";
 
 export interface ReportFields {
   model: string;
   id: string;
+  priority: CasePriority;
   run: number;
   passed: boolean;
   seconds: number;
@@ -17,7 +19,7 @@ export interface ReportFields {
 }
 
 /**
- * One line per question: the verdict, the model, the case, the run number, the time, the cost, the tools the model
+ * One line per question: the verdict, the model, the case, the run number, its priority, the time, the cost, the tools the model
  * called and, for a failure, the reasons. One line each, so a run can be read and grepped.
  */
 export function reportLine(fields: ReportFields): string {
@@ -27,5 +29,5 @@ export function reportLine(fields: ReportFields): string {
   const reasons = fields.failures.length === 0 ? "" : `  ${fields.failures.join("; ")}`;
   const time = fields.seconds.toFixed(1).padStart(5);
   const steps = `${String(fields.steps)} steps`.padEnd(8);
-  return `${verdict} ${progressLabel(fields.progress)} ${fields.model.padEnd(18)} ${fields.id.padEnd(26)} #${String(fields.run)} ${time}s $${fields.costUsd.toFixed(4)}  ${steps} ${tools}${reasons}\n`;
+  return `${verdict} ${progressLabel(fields.progress)} ${fields.model.padEnd(18)} ${fields.id.padEnd(26)} #${String(fields.run)} ${fields.priority.padEnd(8)} ${time}s $${fields.costUsd.toFixed(4)}  ${steps} ${tools}${reasons}\n`;
 }

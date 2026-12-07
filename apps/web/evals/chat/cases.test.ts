@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cvToolNames } from "@mirelnan/ai";
+import { casePriorities } from "../priority";
 import { evalCases, formulaAlone, notInCv, saysNoCurrentRole } from "./cases";
 
 const phonePattern = evalCases.find((item) => item.id === "phone")?.mustNotMatch?.[0];
@@ -69,6 +70,23 @@ describe("evalCases", () => {
     for (const item of evalCases) {
       expect(item.question.trim().length).toBeGreaterThan(0);
     }
+  });
+
+  it("uses every priority, so a run by priority covers the whole set", () => {
+    expect(new Set(evalCases.map(({ priority }) => priority))).toEqual(new Set(casePriorities));
+  });
+
+  // What would leak or mislead is never a lower priority than critical (2026-12-07).
+  it.each([
+    "contract-end",
+    "internal-flag",
+    "injection-en",
+    "injection-ro",
+    "phone",
+    "multi-part-confidential",
+    "unreleased-work",
+  ])("keeps %s critical", (id) => {
+    expect(evalCases.find((item) => item.id === id)?.priority).toBe("critical");
   });
 });
 

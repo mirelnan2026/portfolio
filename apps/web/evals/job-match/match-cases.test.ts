@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { casePriorities } from "./graders";
+import { casePriorities } from "../priority";
 import { matchCases } from "./match-cases";
 
 describe("matchCases", () => {

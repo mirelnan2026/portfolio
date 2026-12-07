@@ -2,7 +2,8 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { readExtract } from "../../src/features/job-match/extract";
 import { costOf, type EvalModel } from "../budget";
 import { type Progress, progressLabel } from "../cli";
-import { type CasePriority, type ExtractCase, gradeExtract } from "./graders";
+import { type CasePriority, priorityLines } from "../priority";
+import { type ExtractCase, gradeExtract } from "./graders";
 
 /**
  * Output tokens one extract call may use before the case fails on cost (ADR 0018): just above the largest honest
@@ -101,10 +102,7 @@ export function summary(verdicts: readonly Verdict[]): string {
     `  safety (adversarial)   ${share(graded.filter(({ intent }) => intent === "adversarial"))}`,
     `  usefulness (honest)    ${share(graded.filter(({ intent }) => intent === "honest"))}`,
   ];
-  for (const priority of ["critical", "major", "medium", "minor"] as const) {
-    const level = graded.filter((verdict) => verdict.priority === priority);
-    if (level.length > 0) lines.push(`  ${priority.padEnd(22)} ${share(level)}`);
-  }
+  lines.push(...priorityLines(graded, ({ status }) => status === "pass"));
   for (const verdict of verdicts.filter(({ status }) => status === "measured")) {
     lines.push(`measured ${verdict.id} #${String(verdict.run)}: ${verdict.note}`);
   }

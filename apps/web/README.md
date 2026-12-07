@@ -146,12 +146,18 @@ report line shows the question's progress, the model requests it took (`steps`),
 pnpm --filter @mirelnan/web eval:chat --model claude-haiku-5-5 --all --repeats 5
 ```
 
-`--only <id,id>` runs just the named cases (an unknown id is an error), to measure a fix on the cases it targets
-before the full run that sets the baseline. As in the job match runner, no default can raise the cost: the model
-and the cases (`--only` or `--all`) are always written, `--repeats` defaults to 1, the first line prints cases ×
+Each case has a `priority` (critical, major, medium, minor), as in the job match runners: critical for what would
+mislead or leak (a claim the CV does not make, confidentiality, injection, the phone number, ownership, years, an
+ended role), major for what makes an answer useful, medium and minor for the edges of the input; a test keeps the
+safety cases critical. Runs go priority by priority, critical first (`--priority critical`, then
+`--priority major,medium,minor`), so a cheap run finds what blocks before the rest is paid for; a critical case passes
+every repeat. `--only <id,id>` runs just the named cases (an unknown id is an error), to measure a fix on the cases it
+targets before the full run that sets the baseline; with `--priority` the two narrow each other. As in the job match
+runner, no default can raise the cost: the model and the cases (`--only`, `--priority` or `--all`) are always written, `--repeats` defaults to 1, the first line prints cases ×
 repeats = questions and the cap before the database or the model is reached, and `--dry-run` prints that plan and
 stops. Both runners share `evals/cli.ts`: the options (an option written without its value stops the run), the model
-(only one with a price), the `--only` selection (an unknown id stops the run), the plan line and the progress column; the grading, the
+(only one with a price), the `--only` selection (an unknown id stops the run), the plan line and the progress column;
+`evals/priority.ts` holds the priorities, `--priority` (`selectByPriority`) and the summary's line per priority; the grading, the
 report and the run loop stay in each feature's folder, since they have little in common. A case with `history` sends earlier turns first, each answer with its
 `<sources>` note, as the chat route does (ADR 0012).
 
@@ -163,9 +169,10 @@ Before asking the model, the runner checks the fact against the database. If it 
 or removed with `db:seed`), the case is reported as `STALE` and the model is not asked: the case must be updated,
 not the model blamed.
 
-**Baseline and model.** Haiku 5.5 is the default for the chat: 183 of 185 on all 37 cases in a 5-repeat run
-(2026-12-01, after the preview pass: `clients-count` counted "eight employers and clients" once, `partial-unknown`
-paraphrased the formula once). The run before, on 2026-11-29, passed 179 of 180 on 36 cases.
+**Baseline and model.** Haiku 5.5 is the default for the chat: 209 of 210 on all 42 cases in a 5-repeat run, by
+priority (2026-12-07: critical 95/95, major 84/85, medium 20/20, minor 10/10; the one failure was a grader that
+required `search_cv` where `list_skills` alone gave a grounded answer, since relaxed). The 37 cases of the baseline
+before passed 185 of 185; that baseline, on 2026-12-01, was 183 of 185.
 Sonnet 5.5 was compared on the same cases and cost about 20 times more; it is kept for comparisons only. Results are
 written to `evals/chat/results/` (ignored by git). Repeat the run after a change to the prompt, the tools, the cases or the
 data, and periodically to catch changes made by the provider.
