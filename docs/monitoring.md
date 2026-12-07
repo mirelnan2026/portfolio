@@ -157,6 +157,10 @@ written after the response, numbers and fixed-list values only):
 | `inputTokens`, `outputTokens`, `costMicroUsd`                 | both calls' tokens and cost, failed and abandoned ones included                                                                   |
 | `limited:minute`, `limited:day`, `limited:global`             | requests refused by each limit (a 429; a 503 from the limiter is not counted)                                                     |
 
+The cost fields undercount in one case: a call that ends in a timeout, an API error or the visitor's cancellation
+reports no tokens, although Anthropic may bill the input it already received (and a timed-out call is retried once).
+The Console's usage page stays the bill; a gap that grows with `failed:*:timeout` or `outcome:abandoned` is this.
+
 Signals to watch once it ships: `failed:match:*` for a structural reason above about 2% of `requests` (ADR 0018's
 threshold for adding a retry); any `limited:global` (everyone's allowance ran out: check Sentry and the minute and day
 counters for one visitor at work before raising it); `atLimit` growing (descriptions longer than the cap); a
