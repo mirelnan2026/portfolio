@@ -3,9 +3,11 @@
 import { useEffect, useRef } from "react";
 import { SectionHeading } from "@/components/section-heading";
 import { jobMatchLimits } from "@mirelnan/ai";
+import type { PageImportance } from "../coverage";
 import type { ShownResult } from "../reducer";
 import { summarySentences } from "../summary";
 import { CoverageMeter } from "./coverage-meter";
+import { Requirements } from "./requirements";
 
 type MatchedResult = Extract<ShownResult, { outcome: "matched" }>;
 
@@ -14,12 +16,25 @@ type MatchedResult = Extract<ShownResult, { outcome: "matched" }>;
  * requirement has no coverage, only the summary. When a result arrives, focus moves to its first heading, so a
  * keyboard or screen-reader user lands on what changed; a changed importance does not move it.
  */
-export function JobMatchResult({ result, busy }: { result: MatchedResult; busy: boolean }) {
-  const headingRef = useRef<HTMLHeadingElement>(null);
+export function JobMatchResult({
+  result,
+  busy,
+  onImportance,
+}: {
+  result: MatchedResult;
+  busy: boolean;
+  onImportance: (index: number, importance: PageImportance) => void;
+}) {
+  const headingRef = useRef<HTMLDivElement>(null);
+  const focusedFor = useRef<MatchedResult["groups"] | null>(null);
   const hasRows = result.rows.length > 0;
 
-  // `groups` is new with every result and kept when an importance changes: it marks a result's arrival.
+  // `groups` is new with every result and kept when an importance changes: it marks a result's arrival. Effects run
+  // again when the page comes back from a link followed to the evidence (Next keeps it hidden in an Activity), so
+  // the ref remembers the result already focused and Back leaves focus where the browser puts it.
   useEffect(() => {
+    if (focusedFor.current === result.groups) return;
+    focusedFor.current = result.groups;
     headingRef.current?.focus();
   }, [result.groups]);
 
@@ -37,6 +52,11 @@ export function JobMatchResult({ result, busy }: { result: MatchedResult; busy: 
             </p>
           )}
           <CoverageMeter rows={result.rows} importances={result.importances} />
+          <Requirements
+            groups={result.groups}
+            importances={result.importances}
+            onImportance={onImportance}
+          />
         </section>
       )}
 

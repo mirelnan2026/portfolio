@@ -132,7 +132,13 @@ export function JobMatchPanel() {
       </form>
       {/* Kept while a new analysis runs (marked busy) and under an alert after a failure (ADR 0018). */}
       {state.shown?.outcome === "matched" && (
-        <JobMatchResult result={state.shown} busy={analysing} />
+        <JobMatchResult
+          result={state.shown}
+          busy={analysing}
+          onImportance={(index, importance) => {
+            dispatch({ type: "importance-set", index, importance });
+          }}
+        />
       )}
     </div>
   );

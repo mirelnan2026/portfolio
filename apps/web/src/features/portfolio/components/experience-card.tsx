@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Disclosure } from "@/components/disclosure";
 import { durationLabel, yearRange } from "../format";
 import { cardSkills } from "../timeline";
-import { OwnedBadge } from "./owned-badge";
+import { OwnedBadge } from "@/components/owned-badge";
 import { ProductNote } from "./product-note";
 import { SkillMatch } from "./skill-match";
 
