@@ -718,6 +718,26 @@ test.describe("the ways in", () => {
     );
   });
 
+  test("a rule sets the page apart from the sections in the inline navigation", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the inline row is for wide screens; the sheet has its own rule");
+    await page.goto("/");
+    const box = (name: string) => nav(page).getByRole("link", { name, exact: true }).boundingBox();
+    const [howIWork, education, jobMatch] = await Promise.all([
+      box("How I work"),
+      box("Education"),
+      box("Job match"),
+    ]);
+    const gap = (left: typeof education, right: typeof education) =>
+      (right?.x ?? 0) - ((left?.x ?? 0) + (left?.width ?? 0));
+    const betweenSections = gap(howIWork, education);
+    // Two gaps and the rule between them; the rule itself is decoration, hidden from assistive technology.
+    expect(gap(education, jobMatch)).toBeGreaterThan(2 * betweenSections);
+    await expect(nav(page).getByRole("separator")).toHaveCount(0);
+  });
+
   test("the inline navigation starts where it fits; the menu holds it below", async ({
     page,
     isMobile,

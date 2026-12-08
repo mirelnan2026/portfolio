@@ -23,7 +23,8 @@ export function SiteHeader({
 }) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur contrast-more:bg-background">
-      <div className="mx-auto flex h-(--header-height) max-w-5xl items-center justify-between px-4">
+      {/* The page sections' container (`PageSection`), padding included, so the name lines up with the content. */}
+      <div className="mx-auto flex h-(--header-height) max-w-5xl items-center justify-between px-4 sm:px-6">
         <Link href="/" className="rounded-sm font-semibold tracking-tight">
           Mirel Nan
         </Link>

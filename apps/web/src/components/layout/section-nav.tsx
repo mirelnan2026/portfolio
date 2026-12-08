@@ -168,11 +168,19 @@ export function SectionNav({
 
   return (
     <>
-      <nav aria-label="Sections" className={wide ? "hidden lg:block" : "hidden md:block"}>
-        <ul className="flex items-center gap-5 text-sm">
-          {links()}
-          {pageLinks()}
-        </ul>
+      <nav
+        aria-label="Sections"
+        className={wide ? "hidden lg:flex lg:items-center lg:gap-5" : "hidden md:block"}
+      >
+        <ul className="flex items-center gap-5 text-sm">{links()}</ul>
+        {/* A page is not a section: a thin rule sets the page links apart, as the rule in the sheet does. Decoration
+            only, so it is hidden from assistive technology (the links keep their names and the list its count). */}
+        {wide && (
+          <>
+            <span aria-hidden="true" className="h-4 border-l" />
+            <ul className="flex items-center gap-5 text-sm">{pageLinks()}</ul>
+          </>
+        )}
       </nav>
       <Sheet
         open={open}

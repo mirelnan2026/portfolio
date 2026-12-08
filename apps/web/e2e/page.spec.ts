@@ -310,6 +310,17 @@ for (const width of [320, 1440]) {
   });
 }
 
+// Found on the preview, 2026-12-08: the header had 16px at the sides and the sections 24px, so the name stood 8px
+// outside the page's column.
+test("the header's name lines up with the page's content", async ({ page }) => {
+  await page.goto("/");
+  const [name, title] = await Promise.all([
+    page.getByRole("banner").getByRole("link", { name: "Mirel Nan" }).boundingBox(),
+    page.getByRole("heading", { level: 1 }).boundingBox(),
+  ]);
+  expect(name?.x).toBeCloseTo(title?.x ?? -1, 0);
+});
+
 test("the header marks the section being read", async ({ page, isMobile }) => {
   test.skip(isMobile, "the inline navigation is shown from md up");
   await page.goto("/");

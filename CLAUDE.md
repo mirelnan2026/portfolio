@@ -366,7 +366,7 @@ checks accessibility.
   reloaded the site and lost its result and the chat's conversation). A section is marked current only on the home page (`usePathname`):
   elsewhere the footer alone marked the last one, and after a navigation the hidden home page keeps its sections in the
   document. A page of its own comes after the sections (`pages`, from
-  the root layout behind its flag: job match's "Job match"), a Next `Link` with `aria-current="page"` while it is open
+  the root layout behind its flag: job match's "Job match"; inline it sits after a thin rule, `aria-hidden`), a Next `Link` with `aria-current="page"` while it is open
   and the same underline; in the sheet it is last, after a rule, and the sheet's title becomes "Menu". With a page link
   the inline row starts at `lg` (at 768px it scrolled sideways, measured 2026-12-08; an e2e test checks 768, 1023 and
   1024). The current section gets `aria-current="location"`, the text
