@@ -9,6 +9,7 @@ import { getProfile } from "@/features/portfolio/queries";
 import { pageSections } from "@/features/portfolio/sections";
 import { ChatOpenProvider } from "@/features/chat/chat-open";
 import { ChatFab } from "@/features/chat/components/chat-fab";
+import { ChatMenuItem } from "@/features/chat/components/chat-menu-item";
 import { ChatPanel } from "@/features/chat/components/chat-panel";
 import { geistMono, geistSans } from "@/lib/fonts";
 import { siteUrl } from "@/lib/site";
@@ -38,6 +39,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             : []
         }
         actions={process.env.CHAT_ENABLED === "true" ? <ChatPanel /> : null}
+        menuActions={process.env.CHAT_ENABLED === "true" ? <ChatMenuItem /> : undefined}
       />
       <main id="main">{children}</main>
       <SiteFooter name={profile.name} email={profile.email} linkedinUrl={profile.linkedinUrl} />
@@ -57,9 +59,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // next-themes sets the `dark` class on <html> before React hydrates, so the server HTML and the
     // browser DOM differ there on purpose: suppressHydrationWarning silences that one attribute only.
+    // `data-scroll-behavior="smooth"`: globals.css scrolls smoothly (reduced motion aside), which Next 16 no longer
+    // turns off for a change of page; with it, a new page starts at its top at once and anchors stay smooth.
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <body className="min-h-dvh">

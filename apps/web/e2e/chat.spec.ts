@@ -146,6 +146,59 @@ test("on phones, a floating button opens the chat instead of the header's, and g
   await expect(floating).toBeFocused();
 });
 
+test("on phones, the menu offers the chat last, and the panel opens once the menu has closed", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "below sm the header has no room for the chat's button");
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: "Menu" });
+  await trigger.click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  const item = menu.getByRole("button", { name: "Ask about me" });
+  await expect(item).toBeVisible();
+  await expect(menu.getByRole("separator")).toBeVisible();
+  // The same spacing as the sections above the rule: a list item like the page links, not a block of its own.
+  const gapAfter = async (above: string, below: Locator) => {
+    const [top, bottom] = await Promise.all([
+      menu.getByRole("link", { name: above, exact: true }).boundingBox(),
+      below.boundingBox(),
+    ]);
+    return (bottom?.y ?? 0) - ((top?.y ?? 0) + (top?.height ?? 0));
+  };
+  const sectionsGap = await gapAfter("Highlights", menu.getByRole("link", { name: "Experience" }));
+  const above =
+    (await menu.getByRole("link", { name: "Job match" }).count()) > 0 ? "Job match" : null;
+  if (above !== null) expect(await gapAfter(above, item)).toBeCloseTo(sectionsGap, 0);
+
+  await item.click();
+  await expect(menu).toBeHidden();
+  const chat = page.getByRole("dialog", { name: "Ask about me" });
+  await expect(chat).toBeVisible();
+  await expect(chat.getByRole("textbox", { name: "Your question" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(chat).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test("between sm and lg the menu leaves the chat to the header's button", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a width set on the desktop project");
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: "Ask about me" }),
+  ).toBeHidden();
+  // The open menu makes the rest of the page inert: closed, the header's button is there.
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("banner").getByRole("button", { name: "Ask about me" }).first(),
+  ).toBeVisible();
+});
+
 test("on wider screens, the header's button opens the chat and there is no floating one", async ({
   page,
   isMobile,

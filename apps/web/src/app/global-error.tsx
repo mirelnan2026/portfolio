@@ -16,6 +16,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <body className="min-h-dvh">

@@ -326,6 +326,59 @@ test("the header marks the section being read", async ({ page, isMobile }) => {
   }
 });
 
+for (const path of ["/job-match", "/no-such-page"]) {
+  test(`the header marks no section on ${path}`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "the inline navigation is shown from lg up");
+    // Loaded directly, then scrolled to the footer: the footer alone marked the last section (2026-12-08).
+    await page.goto(path);
+    await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    await page.waitForTimeout(500);
+    await expect(
+      page.getByRole("navigation", { name: "Sections" }).locator('[aria-current="location"]'),
+    ).toHaveCount(0);
+  });
+
+  test(`the header marks no section on ${path} after a link from the home page`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile || path !== "/job-match", "the inline link, on the page it leads to");
+    await page.goto("/");
+    await page
+      .getByRole("navigation", { name: "Sections" })
+      .getByRole("link", { name: "Job match" })
+      .click();
+    await expect(page).toHaveURL(/\/job-match$/);
+    await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    await page.waitForTimeout(500);
+    await expect(
+      page.getByRole("navigation", { name: "Sections" }).locator('[aria-current="location"]'),
+    ).toHaveCount(0);
+  });
+}
+
+test("a new page starts at its top at once, without the smooth scroll anchors get", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the inline link is shown from lg up");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await page.evaluate(() => {
+    window.scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: "instant" });
+  });
+  await page
+    .getByRole("navigation", { name: "Sections" })
+    .getByRole("link", { name: "Job match" })
+    .click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Match me to your role");
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test("a section focused from a link shows its whole focus outline on the screen", async ({
   page,
 }) => {
