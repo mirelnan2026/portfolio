@@ -12,6 +12,10 @@ export const ranking = [
   "AI Agents",
   "Agentic AI Development",
   "Claude Code",
+  "Large Language Models (LLM)",
+  "Prompt Engineering",
+  "LLM Evaluation",
+  "Claude API",
   "AI-Driven Development",
   "JavaScript",
   "RxJS",
@@ -111,6 +115,7 @@ export const slugOverrides: Record<string, string> = {
   "Amazon Web Services (AWS)": "aws",
   "Next.js": "nextjs",
   "Web Content Accessibility Guidelines (WCAG)": "wcag",
+  "Large Language Models (LLM)": "llm",
 };
 
 /** The CV's "Technical skills" group labels → the domain's skill categories. */
