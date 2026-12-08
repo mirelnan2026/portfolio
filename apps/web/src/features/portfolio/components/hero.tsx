@@ -79,7 +79,9 @@ export function Hero({ profile, action, aside }: HeroProps) {
   ) : (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:items-center lg:gap-10">
       {hero}
-      {aside}
+      {/* Under the hero (below lg) the card keeps the intro's width (42rem): at the container's full width it ran past
+          everything above it, its arrow far from its text (seen at 874px, 2026-12-08). */}
+      <div className="max-w-2xl lg:max-w-none">{aside}</div>
     </div>
   );
 }

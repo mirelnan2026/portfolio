@@ -3,7 +3,7 @@ import type { AnalysisStats, CountedRequirement } from "./contract";
 
 vi.mock("server-only", () => ({}));
 
-const { analysisFields, createJobMatchStats } = await import("./stats");
+const { analysisFields, createJobMatchStats, durationBand } = await import("./stats");
 const { statsTtlSeconds } = await import("@/server/stats-store");
 
 const cost = { inputTokens: 10_500, outputTokens: 1_100, costMicroUsd: 3_200 };
@@ -21,6 +21,8 @@ const matched = (requirements: CountedRequirement[], atLimit = false): AnalysisS
   outcome: "matched",
   inputChars: 4_200,
   durationMs: 6_300,
+  extractMs: 2_100,
+  matchMs: 4_100,
   atLimit,
   requirements,
   ...cost,
@@ -47,6 +49,11 @@ describe("analysisFields", () => {
       requests: 1,
       inputChars: 4_200,
       durationMs: 6_300,
+      "duration:<15s": 1,
+      "extract:runs": 1,
+      "extract:ms": 2_100,
+      "match:runs": 1,
+      "match:ms": 4_100,
       requirements: 4,
       "importance:required": 3,
       "importance:nice-to-have": 1,
@@ -84,6 +91,8 @@ describe("analysisFields", () => {
         failure: "match:unknown-evidence",
         inputChars: 4_200,
         durationMs: 5_000,
+        extractMs: 1_000,
+        matchMs: 3_900,
         ...cost,
       }),
     ).toEqual({
@@ -93,6 +102,11 @@ describe("analysisFields", () => {
       requests: 1,
       inputChars: 4_200,
       durationMs: 5_000,
+      "duration:<15s": 1,
+      "extract:runs": 1,
+      "extract:ms": 1_000,
+      "match:runs": 1,
+      "match:ms": 3_900,
     });
   });
 
@@ -102,6 +116,8 @@ describe("analysisFields", () => {
         outcome: "not-a-job-description",
         inputChars: 900,
         durationMs: 2_000,
+        extractMs: 1_900,
+        matchMs: null,
         ...cost,
       }),
     ).toEqual({
@@ -110,6 +126,10 @@ describe("analysisFields", () => {
       requests: 1,
       inputChars: 900,
       durationMs: 2_000,
+      "duration:<15s": 1,
+      // No match call ran: nothing for it, so its average divides by the analyses that ran it.
+      "extract:runs": 1,
+      "extract:ms": 1_900,
     });
   });
 
@@ -118,6 +138,33 @@ describe("analysisFields", () => {
       ...cost,
       "outcome:abandoned": 1,
     });
+  });
+
+  it("counts a request refused before any call with its time, and no band nor call's time", () => {
+    const fields = analysisFields({
+      outcome: "failed",
+      failure: "request:too-short",
+      inputChars: 0,
+      durationMs: 3,
+      extractMs: null,
+      matchMs: null,
+      ...cost,
+    });
+    expect(fields).toMatchObject({ durationMs: 3 });
+    expect(Object.keys(fields).filter((key) => /^(extract|match|duration):/.test(key))).toEqual([]);
+  });
+
+  it.each([
+    [0, "duration:<15s"],
+    [14_999, "duration:<15s"],
+    [15_000, "duration:15-30s"],
+    [29_999, "duration:15-30s"],
+    [30_000, "duration:30-45s"],
+    [44_999, "duration:30-45s"],
+    [45_000, "duration:45s+"],
+    [150_000, "duration:45s+"],
+  ])("puts %i ms in %s", (ms, band) => {
+    expect(durationBand(ms)).toBe(band);
   });
 
   it("counts an empty job description as an analysis with no requirements", () => {

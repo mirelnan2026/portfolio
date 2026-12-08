@@ -411,7 +411,7 @@ checks accessibility.
   however it opened: cleared only when the opening animation ended, an Escape pressed earlier sent focus to the old
   target. It speaks in the third person, by name ("Mirel
   worked…"), never as the owner, and an answer written from the CV ends with source chips that link to the role, skill, case
-  study or working method it names (ADR 0016; a chip per phase is a later change). Job match is its own route, `/job-match` (linked from the header's navigation as "Job match" and from a card beside the hero, under it on phones, `Card as="aside"` titled "Match me to your role", the title the one link, stretched over the card; `features/job-match/components/job-match-card.tsx`, passed to `Hero` through its `aside` slot by `app/page.tsx`, behind the flag; without it the hero is unchanged),
+  study or working method it names (ADR 0016; a chip per phase is a later change). Job match is its own route, `/job-match` (linked from the header's navigation as "Job match" and from a card beside the hero, under it on phones, `Card as="aside"` titled "Match me to your role", the title the one link, stretched over the card; `features/job-match/components/job-match-card.tsx`, passed to `Hero` through its `aside` slot by `app/page.tsx`, behind the flag; without it the hero is unchanged; under the hero, below `lg`, it keeps the intro's width, `max-w-2xl`),
   so the home page stays static; requirement → importance → linked evidence → match ([ADR 0018](docs/adr/0018-job-match-as-a-two-step-chain.md)).
   The form, the coverage bar and the table take the container's full
   width; the intro and the summary stay at the reading width (760px). Under each requirement its label from the description, "Required" or "Nice to have" (12px mono, never edited). The
@@ -450,11 +450,21 @@ checks accessibility.
   match" calls the model: it is `aria-disabled` with its reason while the field is
   empty, under 200 characters, over 10 000 or unchanged since the last analysis (each reason one line, its
   `aria-describedby`, from `blockerLines` in `messages.ts`; the button stays focusable); a character count, like the
-  limits, on `cleanDescription`'s text; while it runs one `role="status"` line, "Analysing the description…", the
-  seconds outside it and "Cancel" (focus back to the button); a failure or a not-a-job-description reply is a
-  `role="alert"` under the buttons, an earlier result kept under it (the rejected text is remembered apart, so it is
-  not sent again); a reply that removes Cancel while it has focus gives focus to "Analyse the match", and a result
-  takes focus only from the buttons or the page, never from the field; leaving the page does not cancel a request
+  limits, on `cleanDescription`'s text; while it runs, the page moves to where the result will be
+  (`components/analysis-progress.tsx`, mounted per request: focus on its "Requirements and evidence" heading without the
+  browser's scroll, then `scrollIntoView({ block: "start" })` to the top under the header, since `focus()` alone left
+  it at the bottom of a short screen; described by the status line), with one `role="status"` line that follows the route's real
+  stages (`stageLines`: "Analysing the description…" until the first, then "Step 1 of 2: reading the requirements in
+  the description…", "Step 2 of 2: matching them against the CV…"), the seconds outside it, "Cancel" (focus back to
+  the button) and an `aria-hidden` skeleton (`motion-safe:animate-pulse`); a request that ends without a new result
+  gives focus back to "Analyse the match" when it was in that area; the earlier result is hidden while a new analysis runs (it would be read as the new one's) and comes
+  back, importances included, after a failure, a cancel or a not-a-job-description reply, with "This result is for the
+  previous description, which starts: “…”" under its first heading (`earlierResultLine`, about 60 characters cut at a
+  word; not shown while the field holds the text it answered) and without taking focus; only a new result replaces it
+  (ADR 0018's 2026-12-08 amendment); a failure or a not-a-job-description reply is a `role="alert"` under the buttons
+  (the rejected text is remembered apart, so it is not sent again); a reply that removes Cancel while it has focus
+  gives focus to "Analyse the match", and a new result takes focus only from the buttons or the page, never from the
+  field; leaving the page does not cancel a request
   (the page is kept hidden, so Back finds the reply); the panel's state is `features/job-match/reducer.ts`
   (one union, a request id so a late reply is ignored; ADR 0018's 2026-12-07 page amendment); the last result kept in
   memory, never `localStorage`. Each piece of evidence is the data's own words: a highlight as its sentence with
@@ -670,7 +680,11 @@ code review checks security.
   h) and `job-match-global` (all visitors, daily, its number only in `JOB_MATCH_GLOBAL_DAILY_LIMIT`, so an attack on job
   match cannot use up the workspace the chat spends from; an Upstash timeout denies), the body measured before it is
   read (48 KB), zod (200–10 000 characters), then the two calls with `max_tokens`, timeouts and the visitor's
-  cancellation (`app/api/job-match/route.ts` lists the checks for `firstRefusal` from `server/request-guards.ts`, which
+  cancellation; a request refused up to zod is plain JSON with its status, one that passes is a `200` NDJSON stream
+  (`JobMatchStreamLine` in `contract.ts`: `{"stage":"extracting"}`, `{"stage":"matching"}`, then one last line,
+  `{"result"}` or the generic `{"error"}`; ADR 0018's 2026-12-08 amendment), read by `requestJobMatch` (`onStage`,
+  lines split across chunks, at most 1 MB, a stream cut short is `unavailable`); each call's time is counted
+  (`extractMs`, `matchMs`, a band per analysis) (`app/api/job-match/route.ts` lists the checks for `firstRefusal` from `server/request-guards.ts`, which
   also holds `sameOrigin` and `jsonContentType`; tested with its dependencies faked, and `e2e/job-match-api.spec.ts`
   checks the two refusals on the build). Nothing the visitor wrote is stored (the runtime role stays read-only); only
   counters in `jobmatch:stats:<env>:<day>`, numbers and fixed-list values only (the ADR's table), never requirement

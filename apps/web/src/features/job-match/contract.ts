@@ -57,6 +57,21 @@ export interface JobMatchError {
   error: string;
 }
 
+/** What an analysis is doing, sent as it happens: reading the description, then matching it against the CV. */
+export const analysisStages = ["extracting", "matching"] as const;
+export type AnalysisStage = (typeof analysisStages)[number];
+
+/**
+ * One line of an analysis that started (200, `application/x-ndjson`): a stage when it begins, then exactly one last
+ * line, the result or the generic error (the status is sent before the calls, so a failure after it travels here).
+ * A request refused before the calls (400, 413, the guards' statuses) is a plain JSON error, as before.
+ */
+export type JobMatchStreamLine =
+  { stage: AnalysisStage } | { result: JobMatchResponse } | JobMatchError;
+
+/** The stream's media type: one JSON value per line. */
+export const streamContentType = "application/x-ndjson; charset=utf-8";
+
 // The failures by name (`<step>:<reason>`), counted, never shown.
 
 /**
@@ -69,7 +84,9 @@ export type AnalysisFailure =
   | `extract:${ExtractFailure | CallFailure}`
   | "evidence:unavailable"
   | `match:${MatchFailure | CallFailure}`
-  | "aborted";
+  | "aborted"
+  /** A step threw, which none should: reported, and the visitor reads the generic line. */
+  | "internal";
 
 /** A visitor who left: between two steps, or while a call was in flight. */
 export type Abandonment = Extract<AnalysisFailure, "aborted" | `${string}:aborted`>;
@@ -96,19 +113,28 @@ export interface CountedRequirement {
 }
 
 /**
+ * How long an analysis took, in all and per call: `extractMs` is the extract call, `matchMs` the evidence read and
+ * the match call; null when that step did not run.
+ */
+export interface AnalysisTiming {
+  durationMs: number;
+  extractMs: number | null;
+  matchMs: number | null;
+}
+
+/**
  * One analysis for the counters (ADR 0018). A visitor who left is counted only as abandoned, with its cost. No
  * description, no requirement text, no IP.
  */
 export type AnalysisStats = AnalysisCost &
   (
     | { outcome: "abandoned" }
-    | { outcome: "failed"; failure: CountedFailure; inputChars: number; durationMs: number }
-    | { outcome: "not-a-job-description"; inputChars: number; durationMs: number }
-    | {
+    | ({ outcome: "failed"; failure: CountedFailure; inputChars: number } & AnalysisTiming)
+    | ({ outcome: "not-a-job-description"; inputChars: number } & AnalysisTiming)
+    | ({
         outcome: "matched";
         inputChars: number;
-        durationMs: number;
         atLimit: boolean;
         requirements: CountedRequirement[];
-      }
+      } & AnalysisTiming)
   );

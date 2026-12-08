@@ -2,7 +2,8 @@
 
 - Status: Accepted, amended 2026-12-06 (see [Amendment](#amendment-2026-12-06-31-descriptions-read) and
   [the second](#amendment-2026-12-06-50-descriptions-read)) and 2026-12-07
-  ([the route](#amendment-2026-12-07-the-route), [the page](#amendment-2026-12-07-the-page))
+  ([the route](#amendment-2026-12-07-the-route), [the page](#amendment-2026-12-07-the-page)) and 2026-12-08
+  ([the stages](#amendment-2026-12-08-the-stages))
 - Date: 2026-12-05
 
 ## Context
@@ -697,13 +698,53 @@ so the route's `maxDuration` is 150 s.
 
 ## Amendment (2026-12-07): the page
 
-- **One status line while it runs:** "Analysing the description…", not one line per step. The route answers once,
+- **One status line while it runs** (_amended 2026-12-08: the route now sends its stages_): "Analysing the
+  description…", not one line per step. The route answers once,
   without streaming, so the page cannot know which call is running, and a line that guessed would be wrong half the
   time. Next to it the elapsed seconds (the chat's `ElapsedTime`), outside the status region so they are not read
   aloud on every tick, and Cancel, which aborts the request and gives focus back to "Analyse the match".
-- **After a failure the earlier result stays** under the alert (owner decision, 2026-12-07): the visitor's reading
+- **After a failure the earlier result stays** (_amended 2026-12-08: hidden while a new analysis runs, back with a
+  label after a failure_) under the alert (owner decision, 2026-12-07): the visitor's reading
   of it, importances included, is not lost to a rate limit or a network error.
 - **Text that is not a job description counts as analysed:** the same text is not sent again (its answer would be
   the same fixed reply, for another extract call); a changed text is.
 - **The counter and the limits read the cleaned text** (`cleanDescription`, as the route measures it), so the page
   never accepts what the route refuses, and an unchanged text with other spacing is still unchanged.
+
+## Amendment (2026-12-08): the stages
+
+On the preview pass an analysis took 20–30 s (23.1 s on average over the preview's counters), and one line,
+"Analysing the description…", for that long was hard to follow: nothing said whether it was still working or what was
+left. Decided by the owner on 2026-12-08 (variant C of four: a fake progress bar, guessed steps on a timer, real steps
+from the server, or no change):
+
+- **The route streams what is happening.** A request refused before the calls answers as before, a plain JSON error
+  with its status (`400`, `413`, and the guards' `403`, `415`, `429`, `503`). One that passes them gets `200` with
+  `application/x-ndjson`, one JSON value per line: `{"stage":"extracting"}` when extract starts,
+  `{"stage":"matching"}` when the evidence is read and match starts (not sent when no second call is needed), then
+  exactly one last line, `{"result": …}` (the response as before) or `{"error": …}` (the same generic line a `502`
+  carried: the status has left with the first line, so a failure after it travels in the body). The stages are real,
+  never guessed on a timer, and they carry no text from the description or the model. A stream that ends without its
+  last line is a failure for the page. The counters and the log line are written when the analysis ends, whether or not
+  anyone still reads the stream; a step that throws, which none should, is reported and counted as `failed:internal`.
+- **Each call's time is counted:** `extractMs` (the extract call) and `matchMs` (the evidence read and the match
+  call) in the log line, and in the day's hash `extract:ms`/`extract:runs`, `match:ms`/`match:runs` and one band per
+  analysis where a call ran (`duration:<15s`, `15-30s`, `30-45s`, `45s+`): the averages say which call to make faster, the bands how
+  many visitors waited long.
+- **The page shows the stages where the result will be.** "Analyse the match" moves focus and scroll to "Requirements
+  and evidence", which shows a skeleton of the table and the current stage in a `role="status"`, with Cancel there.
+- **The earlier result is hidden while a new analysis runs** (it would be read as the new one's) and comes back, its
+  importances included, when the new request ends without a result: a refusal (a limit, text that is not a job
+  description), a failure or Cancel. Only a new result replaces it. A result that came back says so under its heading:
+  "This result is for the previous description, which starts: “…”" (about 60 characters, cut at a word), so it is
+  never taken for the answer to the text in the field.
+
+Alternatives: a progress bar or steps on a timer would invent what the server does (and a percentage reads as a
+promise); polling a second route would need the analysis stored between requests, which ADR 0018 rules out; Server-Sent
+Events need a `GET`, and the description is too long for a URL. NDJSON over the same `POST` keeps one request, one set of
+guards and one cancellation.
+
+Consequences: + the visitor sees real progress, and the counters say which call is slow; + no change to the guards or
+to what is stored. − A failure after the stages began is a `200` with an error line, so a proxy's log no longer shows
+it as a `502` (the counters and the log line still do); − the page needs a stream reader, tested for lines split
+across chunks and a stream cut short.

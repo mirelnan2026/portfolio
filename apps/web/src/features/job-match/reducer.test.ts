@@ -9,6 +9,7 @@ import {
   type JobMatchAction,
   jobMatchReducer,
   type JobMatchState,
+  showsEarlierResult,
 } from "./reducer";
 
 /** A description long enough to analyse. */
@@ -48,6 +49,7 @@ function from(state: JobMatchState, ...actions: JobMatchAction[]): JobMatchState
 }
 
 const typed = (text: string): JobMatchAction => ({ type: "edited", text });
+const cancelled: JobMatchAction = { type: "cancelled" };
 const started = (requestId: number): JobMatchAction => ({ type: "started", requestId });
 const reply = (requestId: number, value: JobMatchReply): JobMatchAction => ({
   type: "replied",
@@ -107,7 +109,13 @@ describe("analyseBlocker", () => {
 
 describe("jobMatchReducer", () => {
   it("starts with an empty field and nothing shown", () => {
-    expect(initialJobMatchState).toEqual({ status: "idle", text: "", shown: null, rejected: null });
+    expect(initialJobMatchState).toEqual({
+      status: "idle",
+      text: "",
+      shown: null,
+      restored: false,
+      rejected: null,
+    });
   });
 
   it("does not start while the text cannot be analysed", () => {
@@ -132,7 +140,7 @@ describe("jobMatchReducer", () => {
     expect(analyseBlocker(state)).toBeNull();
   });
 
-  it("keeps the previous result while a new analysis runs and after it fails", () => {
+  it("keeps the previous result (the page hides it) while a new analysis runs, and brings it back after it fails", () => {
     const done = run(typed(description), started(1), reply(1, matched));
     const running = run(
       typed(description),
@@ -144,7 +152,12 @@ describe("jobMatchReducer", () => {
     expect(running.status).toBe("analysing");
     expect(running.shown).toEqual(done.shown);
     const failed = jobMatchReducer(running, reply(2, fail("daily-limit")));
-    expect(failed).toMatchObject({ status: "failed", failure: "daily-limit", shown: done.shown });
+    expect(failed).toMatchObject({
+      status: "failed",
+      failure: "daily-limit",
+      shown: done.shown,
+      restored: true,
+    });
   });
 
   it("goes back to idle, without an error, when the visitor cancels or the request is aborted", () => {
@@ -152,6 +165,8 @@ describe("jobMatchReducer", () => {
       status: "idle",
       text: description,
       shown: null,
+      // Nothing came back: there was no result to restore.
+      restored: false,
       rejected: null,
     });
     expect(run(typed(description), started(1), reply(1, fail("aborted"))).status).toBe("idle");
@@ -173,6 +188,7 @@ describe("jobMatchReducer", () => {
         status: "idle",
         text: otherDescription,
         shown: edited.shown,
+        restored: true,
         rejected: otherDescription,
       });
     });
@@ -197,6 +213,96 @@ describe("jobMatchReducer", () => {
       const state = from(rejected, typed(third), started(3), reply(3, matched));
       expect(state.rejected).toBeNull();
       expect(state.shown?.analysedText).toBe(third);
+    });
+  });
+
+  describe("stages", () => {
+    const stage = (requestId: number, value: "extracting" | "matching"): JobMatchAction => ({
+      type: "stage-reached",
+      requestId,
+      stage: value,
+    });
+
+    it("starts with no stage, then follows the route's", () => {
+      const running = run(typed(description), started(1));
+      expect(running).toMatchObject({ status: "analysing", stage: null });
+      expect(from(running, stage(1, "extracting"))).toMatchObject({ stage: "extracting" });
+      expect(from(running, stage(1, "extracting"), stage(1, "matching"))).toMatchObject({
+        stage: "matching",
+      });
+    });
+
+    it("ignores a stage of an older request, or one after the request ended", () => {
+      const second = run(
+        typed(description),
+        started(1),
+        { type: "cancelled" },
+        typed(otherDescription),
+        started(2),
+      );
+      expect(jobMatchReducer(second, stage(1, "matching"))).toBe(second);
+      const ended = from(second, reply(2, matched));
+      expect(jobMatchReducer(ended, stage(2, "matching"))).toBe(ended);
+    });
+
+    it("starts each request without the stage of the one before", () => {
+      const state = run(
+        typed(description),
+        started(1),
+        stage(1, "matching"),
+        reply(1, fail("unavailable")),
+        started(2),
+      );
+      expect(state).toMatchObject({ status: "analysing", stage: null });
+    });
+  });
+
+  describe("a result that came back", () => {
+    const done = run(typed(description), started(1), reply(1, matched));
+    const again = from(done, typed(otherDescription), started(2));
+
+    it.each([
+      ["a failure", reply(2, fail("daily-limit"))],
+      ["a text that is not a job description", reply(2, ok({ outcome: "not-a-job-description" }))],
+      ["a cancel", cancelled],
+      ["an aborted request", reply(2, fail("aborted"))],
+    ])("is marked after %s, and the page names the description it answered", (_case, ended) => {
+      const state = jobMatchReducer(again, ended);
+      expect(state).toMatchObject({ restored: true, shown: done.shown });
+      expect(showsEarlierResult(state)).toBe(true);
+    });
+
+    it("is not marked once a new result replaces it", () => {
+      const state = from(again, reply(2, matched));
+      expect(state.restored).toBe(false);
+      expect(showsEarlierResult(state)).toBe(false);
+    });
+
+    it("is not named as earlier while an analysis runs, nor while the field holds the text it answered", () => {
+      const back = from(again, { type: "cancelled" });
+      expect(showsEarlierResult(from(back, started(3)))).toBe(false);
+      expect(showsEarlierResult(from(back, typed(` ${description}\n`)))).toBe(false);
+      expect(showsEarlierResult(from(back, typed(description), typed(otherDescription)))).toBe(
+        true,
+      );
+    });
+
+    it("keeps its importances when it comes back", () => {
+      const edited = jobMatchReducer(done, {
+        type: "importance-set",
+        index: 0,
+        importance: "high",
+      });
+      const state = from(edited, typed(otherDescription), started(2), { type: "cancelled" });
+      expect(state.shown?.importances).toEqual(["high", "high", "high"]);
+    });
+
+    it("never marks a first result, nor a first request that failed", () => {
+      expect(done.restored).toBe(false);
+      expect(showsEarlierResult(done)).toBe(false);
+      const failed = run(typed(description), started(1), reply(1, fail("unavailable")));
+      expect(failed.restored).toBe(false);
+      expect(showsEarlierResult(failed)).toBe(false);
     });
   });
 
