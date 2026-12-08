@@ -12,8 +12,9 @@ Follow both; where they differ, `CLAUDE.local.md` wins.
   `deps`). One coherent step or feature per commit; stage exact paths (`git add <paths>`, never `git add .`);
   empty placeholder files are committed with the step that fills them.
 - **Branches and pull requests:** a push to `main` is a production deploy, so every step gets its own branch
-  (`feat/<step>`, `fix/<what>`); commits and pushes go there as often as needed (each push runs CI and builds a
-  protected Vercel preview); a pull request into `main` is merged only after the preview looks right and CI is green,
+  (`feat/<step>`, `fix/<what>`); commits and pushes go there as often as needed (each push builds a protected
+  Vercel preview; CI runs on pull requests and on `main`, so a branch gets it once its pull request, a draft
+  included, is open); a pull request into `main` is merged only after the preview looks right and CI is green,
   and the merge deploys. A GitHub ruleset on `main` enforces it: no deletion, no force push, linear history, changes
   only through a pull request (0 approvals, squash only), required checks `Lint, typecheck, test, build` (CI) and
   `Vercel`, branch up to date with `main`. Repo settings: squash merging only with the pull request title as the
@@ -168,7 +169,10 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   saying why: never a helper or an exported constant, which hide only the HTML (the import still makes a client
   reference, so the page loads the chunk). Declare each flag in `next.config.ts`, turbo.json `build.env`, the CI job's
   `env`, Vercel Preview (plain) and `.env.example` (empty). Verify with a build with the flag off: a text unique to the
-  feature is in neither the HTML nor `.next/static`. At launch add it for Production (the chat first passes the manual pass in
+  feature is in neither the HTML nor `.next/static`. `apps/web/package.json` declares `"sideEffects": ["**/*.css"]`:
+  without it the bundler kept the modules a dropped client component imports (job match's messages and schemas, in a
+  chunk of the 404'd route, 2026-12-08); a module of ours must therefore never rely on a side-effect-only import. A
+  flagged page's `metadata` goes behind the same ternary (`flag ? { … } : {}`), or the 404 keeps its title. At launch add it for Production (the chat first passes the manual pass in
   `docs/chat-preview-test.md` on a preview); once the feature stays, remove the flag, except the flag of a feature that calls a paid model,
   which stays as its kill switch, one per feature ([ADR 0017](docs/adr/0017-ai-feature-flags-as-kill-switches.md)):
   `CHAT_ENABLED`, and `JOB_MATCH_ENABLED` (declared, on in CI and Preview, off in Production until launch). Each of the
@@ -357,7 +361,11 @@ checks accessibility.
   source).
 - **Section navigation:** one indicator of the current section, in the header, no progress line. The client
   `SectionNav` renders the links inline from `md` and in a shadcn `Sheet` (focus trap, Esc, focus back to the trigger)
-  below it; links are `/#<id>` (they work from the 404). The current section gets `aria-current="location"`, the text
+  below it; links are `/#<id>` (they work from the 404). A page of its own comes after the sections (`pages`, from
+  the root layout behind its flag: job match's "Job match"), a Next `Link` with `aria-current="page"` while it is open
+  and the same underline; in the sheet it is last, after a rule, and the sheet's title becomes "Menu". With a page link
+  the inline row starts at `lg` (at 768px it scrolled sideways, measured 2026-12-08; an e2e test checks 768, 1023 and
+  1024). The current section gets `aria-current="location"`, the text
   colour and a 2px teal underline (every link carries a transparent one, so the change is a 300ms colour transition,
   `motion-reduce:transition-none`). It comes from an `IntersectionObserver` over a band from the bottom of the header
   (the `--header-height` token, in px) to 45% down the screen, the first section in the band being current, not from
@@ -396,7 +404,7 @@ checks accessibility.
   however it opened: cleared only when the opening animation ended, an Escape pressed earlier sent focus to the old
   target. It speaks in the third person, by name ("Mirel
   worked…"), never as the owner, and an answer written from the CV ends with source chips that link to the role, skill, case
-  study or working method it names (ADR 0016; a chip per phase is a later change). Job match is its own route, `/job-match` (linked from the header and the hero as "Match me to your role"),
+  study or working method it names (ADR 0016; a chip per phase is a later change). Job match is its own route, `/job-match` (linked from the header's navigation as "Job match" and from a card beside the hero, under it on phones, `Card as="aside"` titled "Match me to your role", the title the one link, stretched over the card; `features/job-match/components/job-match-card.tsx`, passed to `Hero` through its `aside` slot by `app/page.tsx`, behind the flag; without it the hero is unchanged),
   so the home page stays static; requirement → importance → linked evidence → match ([ADR 0018](docs/adr/0018-job-match-as-a-two-step-chain.md)).
   The form, the coverage bar and the table take the container's full
   width; the intro and the summary stay at the reading width (760px). Under each requirement its label from the description, "Required" or "Nice to have" (12px mono, never edited). The
@@ -444,9 +452,8 @@ checks accessibility.
   personal project; "Not in the CV." for a requirement with none. The links are Next `Link`s in the same tab: with
   Cache Components the page is kept hidden in an `Activity`, so Back finds the result and the importances as they
   were; its effects run again when it is shown, so focus moves to the results only once per result (a ref). No score chosen by the model, no interview questions,
-  no chart of the counts, no separate gaps list, no summary from the model. Until it works, job match's entry points
-  are hidden: nothing on the
-  page mentions it. The chat is hidden by the feature flag `CHAT_ENABLED` (see
+  no chart of the counts, no separate gaps list, no summary from the model. Until launch the flag is off in Production, so
+  nothing on the live site mentions it (the accessibility statement's line about it is behind the flag too). The chat is hidden by the feature flag `CHAT_ENABLED` (see
   "Feature flags" under Architecture): CI, Vercel Preview and Production set it (launched 2026-12-01; turning it off is the kill switch). The root layout
   passes `<ChatPanel />` to `SiteHeader` through its `actions` slot (layout components never import from
   `features/`), behind `process.env.CHAT_ENABLED === "true"` written in the layout itself; the check is that a build

@@ -123,6 +123,12 @@ none of the chat's JavaScript. Keep the comparison in the layout: behind a helpe
 The panel keeps the conversation in the browser and sends the signed answers back unchanged (ADR 0010); answers are
 rendered as text, never as HTML.
 
+Job match follows the same rule with `JOB_MATCH_ENABLED`: the root layout passes the "Job match" link to the
+section navigation (inline from `lg` then, last in the menu below it), `app/page.tsx` passes the card beside the
+hero, and `/job-match` itself, its metadata included, is behind the comparison. `package.json` declares
+`"sideEffects": ["**/*.css"]`, so the bundler also drops the modules a dropped component imports (without it, job
+match's messages stayed in a chunk); none of our modules may rely on a side-effect-only import.
+
 ## Environment
 
 | Variable                   | Where                            | What                                                                                                                                                     |

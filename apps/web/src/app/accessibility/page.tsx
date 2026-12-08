@@ -39,6 +39,13 @@ export default async function AccessibilityPage() {
             Everything works with the keyboard alone, and the focus outline is always visible.
           </li>
           <li>A test checks that the page fits a 320px-wide screen without scrolling sideways.</li>
+          {/* Behind job match's flag, compared here (ADR 0013): until launch the live site does not mention it. */}
+          {process.env.JOB_MATCH_ENABLED === "true" ? (
+            <li>
+              Job match is checked in each of its states (waiting, an error, a result, a changed
+              importance), as a table on wide screens and as cards on phones.
+            </li>
+          ) : null}
           <li>
             A test checks that every link opening a new tab says so, and that every show or hide
             control is large enough to tap.

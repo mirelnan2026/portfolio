@@ -3,12 +3,17 @@ import { notFound } from "next/navigation";
 import { PageSection } from "@/components/layout/page-section";
 import { JobMatchPanel } from "@/features/job-match/components/job-match-panel";
 
-export const metadata: Metadata = {
-  title: "Match me to your role",
-  description:
-    "Paste a job description: each requirement gets the evidence from the CV and how well it matches.",
-  alternates: { canonical: "/job-match" },
-};
+// Behind the same comparison: with the flag off the route is a 404, and its title and description would otherwise
+// still be in its HTML (found by the flag-off build check, 2026-12-08).
+export const metadata: Metadata =
+  process.env.JOB_MATCH_ENABLED === "true"
+    ? {
+        title: "Match me to your role",
+        description:
+          "Paste a job description: each requirement gets the evidence from the CV and how well it matches.",
+        alternates: { canonical: "/job-match" },
+      }
+    : {};
 
 /**
  * Job match (ADR 0018): the visitor pastes a job description and reads, requirement by requirement, the evidence in

@@ -1,7 +1,9 @@
 "use client";
 
 import { MenuIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -11,12 +13,33 @@ interface Section {
   label: string;
 }
 
+/** A page of its own (job match), listed after the sections. */
+interface PageLink {
+  href: string;
+  label: string;
+}
+
+const linkClass = cn(
+  "rounded-sm text-muted-foreground underline decoration-transparent decoration-2 underline-offset-8 transition-[color,text-decoration-color] duration-300 ease-out hover:text-foreground motion-reduce:transition-none pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center",
+  "aria-[current]:text-foreground aria-[current]:decoration-brand",
+);
+
 /**
- * The links to the page's sections: inline from `md`, in a sheet below it. The current section is marked with
- * `aria-current="location"`, a teal underline and the text colour, so it is not shown by colour alone.
- * Links point at "/#id", so they also work from another page (the 404).
+ * The links to the page's sections: inline from `md` (from `lg` with a page link), in a sheet below it. The
+ * current section is marked with `aria-current="location"`, a teal underline and the text colour, so it is not
+ * shown by colour alone.
+ * Links point at "/#id", so they also work from another page (the 404). A page of its own comes last (in the sheet,
+ * after a rule) and is marked `aria-current="page"` while it is open, with the same underline.
  */
-export function SectionNav({ sections }: { sections: readonly Section[] }) {
+export function SectionNav({
+  sections,
+  pages = [],
+}: {
+  sections: readonly Section[];
+  /** Pages a feature adds (job match), passed by the root layout: this component imports no feature. */
+  pages?: readonly PageLink[];
+}) {
+  const pathname = usePathname();
   const [active, setActive] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   // A pressed link wins until the reader scrolls on their own: the last sections are too short to reach the
@@ -87,35 +110,70 @@ export function SectionNav({ sections }: { sections: readonly Section[] }) {
             setActive(id);
             onNavigate?.();
           }}
-          className={cn(
-            "rounded-sm text-muted-foreground underline decoration-transparent decoration-2 underline-offset-8 transition-[color,text-decoration-color] duration-300 ease-out hover:text-foreground motion-reduce:transition-none pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center",
-            "aria-[current]:text-foreground aria-[current]:decoration-brand",
-          )}
+          className={linkClass}
         >
           {label}
         </a>
       </li>
     ));
 
+  const pageLinks = (onNavigate?: () => void) =>
+    pages.map(({ href, label }) => (
+      <li key={href}>
+        <Link
+          href={href}
+          aria-current={pathname === href ? "page" : undefined}
+          onClick={onNavigate}
+          className={linkClass}
+        >
+          {label}
+        </Link>
+      </li>
+    ));
+
+  // With a page link the inline row no longer fits at 768px (measured, 2026-12-08): it starts at `lg`, the sheet
+  // covers below. Whole class names, so Tailwind finds them.
+  const wide = pages.length > 0;
+
   return (
     <>
-      <nav aria-label="Sections" className="hidden md:block">
-        <ul className="flex items-center gap-5 text-sm">{links()}</ul>
+      <nav aria-label="Sections" className={wide ? "hidden lg:block" : "hidden md:block"}>
+        <ul className="flex items-center gap-5 text-sm">
+          {links()}
+          {pageLinks()}
+        </ul>
       </nav>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger
-          render={<Button variant="ghost" size="icon" aria-label="Menu" className="md:hidden" />}
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Menu"
+              className={wide ? "lg:hidden" : "md:hidden"}
+            />
+          }
         >
           <MenuIcon aria-hidden />
         </SheetTrigger>
         <SheetContent side="right" className="p-6">
-          <SheetTitle>Sections</SheetTitle>
+          <SheetTitle>{pages.length > 0 ? "Menu" : "Sections"}</SheetTitle>
           <nav aria-label="Sections">
             <ul className="flex flex-col gap-4 text-base">
               {links(() => {
                 setOpen(false);
               })}
             </ul>
+            {pages.length > 0 && (
+              <>
+                <hr className="my-5" />
+                <ul className="flex flex-col gap-4 text-base">
+                  {pageLinks(() => {
+                    setOpen(false);
+                  })}
+                </ul>
+              </>
+            )}
           </nav>
         </SheetContent>
       </Sheet>

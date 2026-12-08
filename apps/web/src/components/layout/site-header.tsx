@@ -9,9 +9,12 @@ import { ThemeToggle } from "./theme-toggle";
  */
 export function SiteHeader({
   sections,
+  pages,
   actions,
 }: {
   sections: readonly { id: string; label: string }[];
+  /** Pages a feature adds to the navigation (job match), passed in by the root layout. */
+  pages?: readonly { href: string; label: string }[];
   /** Controls a feature adds to the header (the chat's button), passed in by the root layout. */
   actions?: ReactNode;
 }) {
@@ -22,7 +25,7 @@ export function SiteHeader({
           Mirel Nan
         </Link>
         <div className="flex items-center gap-2 md:gap-6">
-          <SectionNav sections={sections} />
+          <SectionNav sections={sections} pages={pages} />
           {actions}
           <ThemeToggle />
         </div>

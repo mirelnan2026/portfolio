@@ -471,6 +471,7 @@ test.describe("a matched result", () => {
       .getByRole("combobox", { name: "Importance for Kubernetes" })
       .selectOption("high");
     await expect(band).toHaveText("Some of what matters to you is in the CV");
+    await expectNoViolations(page);
     await expect(importanceSelects(page).last()).toHaveAccessibleName("Importance for Kubernetes");
     await expect(
       page.getByTestId("coverage-bar").locator('[data-segment="strong"]'),
@@ -523,5 +524,87 @@ test.describe("a matched result", () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBe(0);
+  });
+});
+
+test.describe("the ways in", () => {
+  /** The navigation on screen: inline from `lg`, the sheet's below it. */
+  const nav = (page: Page) =>
+    page.getByRole("navigation", { name: "Sections" }).filter({ visible: true });
+
+  test("the header links the page, last, and marks it while it is open", async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto("/");
+    if (isMobile) {
+      await page.getByRole("button", { name: "Menu" }).click();
+      const sheet = page.getByRole("dialog", { name: "Menu" });
+      await expect(sheet.getByRole("link").last()).toHaveAccessibleName("Job match");
+      await expect(sheet.getByRole("separator")).toBeVisible();
+      await expectNoViolations(page);
+    } else {
+      await expect(nav(page).getByRole("link").last()).toHaveAccessibleName("Job match");
+    }
+    await expect(nav(page).getByRole("link", { name: "Job match" })).not.toHaveAttribute(
+      "aria-current",
+    );
+
+    await nav(page).getByRole("link", { name: "Job match" }).click();
+    await expect(page).toHaveURL(/\/job-match$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Match me to your role");
+    if (isMobile) {
+      await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0);
+      await page.getByRole("button", { name: "Menu" }).click();
+    }
+    await expect(nav(page).getByRole("link", { name: "Job match" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  test("the inline navigation starts where it fits; the menu holds it below", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "widths set on the desktop project");
+    for (const [width, inline] of [
+      [768, false],
+      [1023, false],
+      [1024, true],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      await expect(
+        page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Job match" }),
+      ).toBeVisible({ visible: inline });
+      await expect(page.getByRole("button", { name: "Menu" })).toBeVisible({ visible: !inline });
+      // Nothing scrolls sideways, and the name in the header stays on one line.
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      ).toBe(0);
+      const name = page.getByRole("banner").getByRole("link", { name: "Mirel Nan" });
+      expect((await name.boundingBox())?.height).toBeLessThan(30);
+    }
+  });
+
+  test("the home page's card opens the page, beside the hero on desktop", async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto("/");
+    const card = page.getByRole("complementary", { name: "Match me to your role" });
+    const intro = page.getByRole("heading", { level: 1 });
+    const [cardBox, introBox] = await Promise.all([card.boundingBox(), intro.boundingBox()]);
+    if (cardBox === null || introBox === null) throw new Error("the hero or the card is not shown");
+    if (isMobile) expect(cardBox.y).toBeGreaterThan(introBox.y + introBox.height);
+    else expect(cardBox.x).toBeGreaterThan(introBox.x + introBox.width);
+
+    // One link, its name the title: the card is one target.
+    await expect(card.getByRole("link")).toHaveCount(1);
+    await card.getByRole("link", { name: "Match me to your role" }).click();
+    await expect(page).toHaveURL(/\/job-match$/);
   });
 });

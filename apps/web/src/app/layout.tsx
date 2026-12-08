@@ -31,6 +31,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <>
       <SiteHeader
         sections={pageSections}
+        // The flag compared here, as for the chat (ADR 0013): a build with it off has no link to the page.
+        pages={
+          process.env.JOB_MATCH_ENABLED === "true"
+            ? [{ href: "/job-match", label: "Job match" }]
+            : []
+        }
         actions={process.env.CHAT_ENABLED === "true" ? <ChatPanel /> : null}
       />
       <main id="main">{children}</main>
