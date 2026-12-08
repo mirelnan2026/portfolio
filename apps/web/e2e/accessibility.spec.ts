@@ -30,7 +30,10 @@ const pages = [
 for (const path of pages) {
   for (const colorScheme of ["light", "dark"] as const) {
     test(`${path} meets WCAG 2.2 AA in ${colorScheme}`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme });
+      // Reduced motion: axe reads the page at rest. `?skill=` scrolls smoothly to the skill and the header's current
+      // link fades its colour over 300ms; a colour read mid-transition failed `/?skill=php` in dark twice in full
+      // runs (2026-12-08), never when the test ran alone.
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       await page.goto(path);
       const { violations } = await new AxeBuilder({ page }).withTags(wcagAA).analyze();
       // Rule ids and the elements they hit, so a failure says what to fix.
