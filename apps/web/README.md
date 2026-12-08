@@ -65,13 +65,18 @@ src/
 │                          aria-busy while a new one runs, the 40-requirement note, the summary and its
 │                          caution) and components/coverage-meter.tsx the band's sentence, the bar, its
 │                          legend and "How it is calculated" with each requirement's points;
+│                          components/requirements.tsx the rows grouped by match, a table from md and cards
+│                          below it, with importance-select.tsx (the native <select>), evidence-list.tsx (each
+│                          cited record, linked in the same tab, the years asked after a skill's) and
+│                          match-pill.tsx (the word and three SVG dots);
 │                          contract.ts is everything that leaves the pipeline (the response, the error body,
 │                          the failures by name, the analysis as counted), so the handler, the page and
 │                          stats.ts (the fields an analysis adds to jobmatch:stats) never import each other
 ├─ components/             shared pieces of content (take one away and an object disappears): card.tsx (the
 │                          one card surface), disclosure.tsx (every "Show all / Show fewer" toggle),
 │                          external-link.tsx (every link to a new tab), error-notice.tsx (what both error
-│                          pages show), section-heading.tsx (every section title), elapsed-time.tsx (the
+│                          pages show), section-heading.tsx (every section title), owned-badge.tsx (the
+│                          "Owned" pill of the highlights, the timeline and job match), elapsed-time.tsx (the
 │                          seconds shown while the chat or job match waits), e2e-error-trigger.tsx (the
 │                          error pages' test hook, built only with E2E_ERROR_PAGES)
 ├─ components/layout/      what places content (take one away and the placement breaks): the frame (header,
@@ -152,6 +157,8 @@ shows whether it crosses a boundary. `evals/` and `e2e/` reach `src/` through `@
 ## Design rules
 
 - **Colours** are tokens in `src/app/globals.css` (OKLCH, `:root` and `.dark`); components never use raw colours.
+  A visual pattern used in more than one place is an `@utility` there too (`bg-hatched`, job match's Partial),
+  never an arbitrary `bg-[…]` value repeated in components.
   `theme-contrast.test.ts` checks every text pair (4.5:1) and the focus ring and inputs (3:1) in both themes.
   One accent, teal (`brand`), for information only. Text meant to be read uses `prose`; `muted-foreground` is for
   labels, periods and meta lines. Every other section sits on a full-width `band`, and cards on it use `background`.

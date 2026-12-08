@@ -105,6 +105,19 @@
   --brand-soft: oklch(0.28 0.04 185);
 }
 
+/*
+ * A pattern used in more than one place is a utility here, never an arbitrary value repeated in components.
+ * Hatched: job match's Partial (the bar's segment and its legend), two tones of the accent, so it differs from the
+ * solid Strong without colour.
+ */
+@utility bg-hatched {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-brand) 0 2px,
+    var(--color-brand-soft) 2px 5px
+  );
+}
+
 @layer base {
   * {
     @apply border-border outline-ring;

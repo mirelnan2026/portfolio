@@ -247,7 +247,9 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
 - **`@mirelnan/db` public API:** `exports: { ".": "./src/index.ts" }` + `sideEffects: false`; `index.ts` exports only
   `connectToPostgres(url)` (+ `PostgresConnection`), `createDrizzleRepositories(db): Repositories` and the `Database`
   type. Tables, ids and `writeCvData` stay internal.
-- UI: light + dark + system themes via `next-themes`; colours only through CSS tokens (no hardcoded colours); no
+- UI: light + dark + system themes via `next-themes`; colours only through CSS tokens (no hardcoded colours); a
+  visual pattern used in more than one place is an `@utility` in `globals.css` (`bg-hatched`), never an arbitrary
+  `bg-[…]` value repeated in components; no
   invented metrics, no skill progress bars. English only (`<html lang="en">`).
 
 ## Accessibility (first-class requirement)
@@ -305,7 +307,7 @@ checks accessibility.
   function; `components/highlights.tsx`), ordered by `featured.rank` (1–4, set in the data, independent of the bullets'
   CV order, which the timeline keeps); each card shows the phase's years when it has a phase, and an "Owned" pill only
   for owned highlights (`components/owned-badge.tsx`: `brand` on `brand-soft`, a check mark that is decoration, the
-  word carries the meaning; the timeline's owned bullets use the same pill; contributed ones carry no label). Section titles use `components/section-heading.tsx`. Grids
+  word carries the meaning; the timeline's owned bullets and job match's evidence use the same pill; contributed ones carry no label). Section titles use `components/section-heading.tsx`. Grids
   use container queries (`@container`, `@2xl:grid-cols-2`).
 - **Experience timeline:** each experience shows its first 5 highlights in CV order, the rest behind a native
   `<details>`/`<summary>` ("Show all N" / "Show fewer": no JavaScript); the JWX phases are `band` cards, newest first and
@@ -436,7 +438,12 @@ checks accessibility.
   seconds outside it and "Cancel" (focus back to the button); a failure or a not-a-job-description reply is a
   `role="alert"` under the buttons, an earlier result kept under it; the panel's state is `features/job-match/reducer.ts`
   (one union, a request id so a late reply is ignored; ADR 0018's 2026-12-07 page amendment); the last result kept in
-  memory, never `localStorage`. No score chosen by the model, no interview questions,
+  memory, never `localStorage`. Each piece of evidence is the data's own words: a highlight as its sentence with
+  "Owned" when owned and its place as the link, any other record by its name as the link and what it adds ("TypeScript ·
+  4 years, 5 years asked", the years asked added by code from `years` after a skill's or the career's); no link for a
+  personal project; "Not in the CV." for a requirement with none. The links are Next `Link`s in the same tab: with
+  Cache Components the page is kept hidden in an `Activity`, so Back finds the result and the importances as they
+  were; its effects run again when it is shown, so focus moves to the results only once per result (a ref). No score chosen by the model, no interview questions,
   no chart of the counts, no separate gaps list, no summary from the model. Until it works, job match's entry points
   are hidden: nothing on the
   page mentions it. The chat is hidden by the feature flag `CHAT_ENABLED` (see

@@ -10,10 +10,6 @@ import {
   rowPoints,
 } from "../coverage";
 
-/** The hatch of a Partial segment and its legend: two tones of the accent, told apart from Strong without colour. */
-const hatched =
-  "bg-[repeating-linear-gradient(135deg,var(--color-brand)_0_2px,var(--color-brand-soft)_2px_5px)]";
-
 /**
  * The weighted coverage (ADR 0018): a sentence naming its band, never a number, announced when an importance changes;
  * a segmented bar for the eye (solid Strong, hatched Partial, empty the rest), hidden from assistive technology since
@@ -63,8 +59,7 @@ export function CoverageMeter({
               <span
                 data-segment="partial"
                 className={cn(
-                  "min-w-1 motion-safe:transition-[width]",
-                  hatched,
+                  "min-w-1 bg-hatched motion-safe:transition-[width]",
                   points.strong === 0 && "rounded-l-full",
                 )}
                 style={{ width: `${String((100 * points.partial) / points.total)}%` }}
@@ -80,7 +75,7 @@ export function CoverageMeter({
               Strong
             </li>
             <li className="inline-flex items-center gap-1.5">
-              <span className={cn("size-3 rounded-sm", hatched)} />
+              <span className="size-3 rounded-sm bg-hatched" />
               Partial, counts half
             </li>
             <li className="inline-flex items-center gap-1.5">

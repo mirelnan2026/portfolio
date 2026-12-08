@@ -201,12 +201,21 @@ test("the sitemap lists the page while job match is on", async ({ request }) => 
   );
 });
 
-/** A requirement as the route returns it; evidence comes with the table (step 7b). */
+interface Evidence {
+  id: string;
+  label: string;
+  context: string | null;
+  ownership: "owned" | "contributed" | null;
+  href: string | null;
+}
+
+/** A requirement as the route returns it. */
 const requirement = (
   text: string,
   match: "strong" | "partial" | "missing",
   importance: "required" | "nice-to-have" = "required",
   years: { asked: number; shown: number | null } | null = null,
+  evidence: Evidence[] = [],
 ) => ({
   text,
   kind: "technology",
@@ -214,24 +223,60 @@ const requirement = (
   minMonths: years?.asked ?? null,
   match,
   years,
-  evidence: [],
+  evidence,
 });
 
-/** The mock's example: 14 of 17 points, Most. */
+const skill = (slug: string, label: string, context: string): Evidence => ({
+  id: `skill:${slug}`,
+  label,
+  context,
+  ownership: null,
+  href: `/?skill=${slug}#skills`,
+});
+
+/** The mock's example: 14 of 17 points, Most; evidence of each kind the page shows differently. */
 const mockResult = {
   outcome: "matched",
   atLimit: false,
   rows: [
-    requirement("Building and maintaining a design system", "strong"),
-    requirement("5+ years of TypeScript", "strong", "required", { asked: 60, shown: 96 }),
-    requirement("CI/CD", "strong"),
-    requirement("5+ years of React", "partial", "required", { asked: 60, shown: 48 }),
+    requirement("Building and maintaining a design system", "strong", "required", null, [
+      {
+        id: "highlight:jwp-connatix:3",
+        label: "Extracted the shared frontend foundation into versioned libraries.",
+        context: "JWP Connatix · Content management suite · 2023–2024",
+        ownership: "owned",
+        href: "/#experience-jwp-connatix",
+      },
+    ]),
+    requirement("5+ years of TypeScript", "strong", "required", { asked: 60, shown: 96 }, [
+      skill("typescript", "TypeScript", "8 years"),
+    ]),
+    requirement("CI/CD", "strong", "required", null, [
+      {
+        id: "project-highlight:portfolio:0",
+        label: "Set up the site's CI pipeline.",
+        context: "Portfolio · Personal project · 2026",
+        ownership: null,
+        href: null,
+      },
+    ]),
+    requirement("5+ years of React", "partial", "required", { asked: 60, shown: 48 }, [
+      skill("react", "React.js", "4 years"),
+    ]),
     requirement("Kubernetes", "missing", "nice-to-have"),
   ],
   forInterview: [
     { text: "Authorisation to work in the EU", kind: "logistics", importance: "required" },
   ],
 };
+
+/** The importance `<select>`s on screen (the table from `md`, the cards below), in their order. */
+const importanceSelects = (page: Page) =>
+  main(page).getByRole("combobox", { name: /^Importance for / });
+
+/** What is on screen: the table and the cards hold the same text, and the hidden one is `display: none`. */
+const shown = (page: Page, text: string | RegExp) =>
+  main(page).getByText(text, { exact: true }).filter({ visible: true });
 
 async function analyseWith(page: Page, json: unknown) {
   await fakeJobMatch(page, { status: 200, json });
@@ -328,6 +373,8 @@ test.describe("a matched result", () => {
     await analyseWith(page, { ...mockResult, rows });
     const partial = page.getByTestId("coverage-bar").locator('[data-segment="partial"]');
     expect((await partial.boundingBox())?.width).toBeGreaterThanOrEqual(4);
+    // Hatched (the `bg-hatched` utility), so Partial differs from the solid Strong without colour.
+    await expect(partial).toHaveCSS("background-image", /^repeating-linear-gradient\(/);
   });
 
   test("has no coverage when nothing can be checked, only the summary", async ({ page }) => {
@@ -349,6 +396,129 @@ test.describe("a matched result", () => {
       rows: [requirement(long, "partial"), ...mockResult.rows],
     });
     await main(page).locator("summary", { hasText: "How it is calculated" }).click();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  });
+
+  test("shows each requirement with its importance, evidence and match, grouped", async ({
+    page,
+  }) => {
+    await analyseWith(page, mockResult);
+    await expect(shown(page, "Strong · 3")).toBeVisible();
+    await expect(shown(page, "Partial · 1")).toBeVisible();
+    await expect(shown(page, "Missing · 1")).toBeVisible();
+
+    // Strong, Partial, Missing; required before nice to have: the order fixed when the result arrived.
+    const selects = importanceSelects(page);
+    await expect(selects).toHaveCount(5);
+    const names = await selects.evaluateAll((elements) =>
+      elements.map((element) => element.getAttribute("aria-label")),
+    );
+    expect(names).toEqual([
+      "Importance for Building and maintaining a design system",
+      "Importance for 5+ years of TypeScript",
+      "Importance for CI/CD",
+      "Importance for 5+ years of React",
+      "Importance for Kubernetes",
+    ]);
+    await expect(selects.first()).toHaveValue("high");
+    await expect(selects.last()).toHaveValue("low");
+    await expect(shown(page, "Nice to have")).toHaveCount(1);
+
+    // A highlight: its sentence, Owned, and its place as the link.
+    await expect(shown(page, "Owned")).toHaveCount(1);
+    await expect(
+      main(page).getByRole("link", {
+        name: "JWP Connatix · Content management suite · 2023–2024",
+      }),
+    ).toHaveAttribute("href", "/#experience-jwp-connatix");
+    // A skill: its name as the link, then the years in the CV and the years asked.
+    await expect(main(page).getByRole("link", { name: "TypeScript", exact: true })).toHaveAttribute(
+      "href",
+      "/?skill=typescript#skills",
+    );
+    await expect(shown(page, /^TypeScript · /).locator("..")).toHaveText(
+      "TypeScript · 8 years, 5 years asked",
+    );
+    await expect(shown(page, "React.js").locator("..")).toHaveText(
+      "React.js · 4 years, 5 years asked",
+    );
+    // A personal project has no place on the home page: its context stays text.
+    await expect(shown(page, "Portfolio · Personal project · 2026")).toBeVisible();
+    await expect(
+      main(page).getByRole("link", { name: "Portfolio · Personal project · 2026" }),
+    ).toHaveCount(0);
+    await expect(shown(page, "Not in the CV.")).toBeVisible();
+
+    const pills = main(page).locator("[data-match]").filter({ visible: true });
+    await expect(pills).toHaveText(["Strong", "Strong", "Strong", "Partial", "Missing"]);
+    await expectNoViolations(page);
+  });
+
+  test("re-weighs the bar when an importance changes, without moving a row or asking again", async ({
+    page,
+  }) => {
+    const { sent } = await fakeJobMatch(page, { status: 200, json: mockResult });
+    await field(page).fill(description);
+    await analyse(page).click();
+    const band = main(page).getByText("of what matters to you is in the CV");
+    await expect(band).toHaveText("Most of what matters to you is in the CV");
+
+    // Kubernetes, Missing, from Low to High: 14 of 20 points, under three quarters.
+    await main(page)
+      .getByRole("combobox", { name: "Importance for Kubernetes" })
+      .selectOption("high");
+    await expect(band).toHaveText("Some of what matters to you is in the CV");
+    await expect(importanceSelects(page).last()).toHaveAccessibleName("Importance for Kubernetes");
+    await expect(
+      page.getByTestId("coverage-bar").locator('[data-segment="strong"]'),
+    ).toHaveAttribute("style", "width: 60%;");
+
+    for (const select of await importanceSelects(page).all())
+      await select.selectOption("not-counted");
+    await expect(
+      main(page).getByText("Give at least one requirement an importance."),
+    ).toBeVisible();
+    await expect(page.getByTestId("coverage-bar")).toHaveCount(0);
+    expect(sent).toHaveLength(1);
+  });
+
+  test("finds the result again on Back from an evidence link", async ({ page }) => {
+    await analyseWith(page, mockResult);
+    await main(page)
+      .getByRole("combobox", { name: "Importance for Kubernetes" })
+      .selectOption("medium");
+    await main(page).getByRole("link", { name: "TypeScript", exact: true }).click();
+    await expect(page).toHaveURL(/\/\?skill=typescript#skills$/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/job-match$/);
+    await expect(
+      main(page).getByRole("combobox", { name: "Importance for Kubernetes" }),
+    ).toHaveValue("medium");
+    // Focus moved to the heading once, when the result arrived; coming back does not move it there again. The page's
+    // effects run again as it is shown, so wait past them before reading where focus is.
+    await page.waitForTimeout(500);
+    // The heading's focus wrapper holds the heading as its own child; the body holds everything.
+    expect(
+      await page.evaluate(
+        () =>
+          document.activeElement?.querySelector(":scope > #job-match-results") instanceof Element,
+      ),
+    ).toBe(false);
+  });
+
+  test("fits the table at 768px with a long requirement", async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1000 });
+    const long =
+      `Experience ${"designing accessible, reusable component libraries ".repeat(3)}`.slice(0, 160);
+    await analyseWith(page, {
+      ...mockResult,
+      rows: [requirement(long, "partial"), ...mockResult.rows],
+    });
+    await expect(main(page).getByRole("table", { name: /^Grouped by match/ })).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
