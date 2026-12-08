@@ -54,6 +54,36 @@ export const portfolio = {
       featured: null,
       sourceSlug: "portfolio-brief",
     },
+    {
+      body:
+        'Built an "Ask about me" chat on the Claude API that answers only through tool calls over the CV\'s ' +
+        'database, says "not in the CV" when a fact is missing, and links each answer to the records it names.',
+      featured: null,
+      sourceSlug: "portfolio-brief",
+    },
+    {
+      body:
+        "Kept the chat's history in the browser without trusting it: the server signs every answer with HMAC, " +
+        "together with the tools it was written from, and drops any answer that was forged or moved.",
+      featured: null,
+      sourceSlug: "portfolio-brief",
+    },
+    {
+      body:
+        "Bounded the chat's cost and abuse: at most six model requests per question, rate limits per visitor, " +
+        "a kill switch that takes it offline, and the cost of every question counted in daily counters, " +
+        "without keeping any question or answer.",
+      featured: null,
+      sourceSlug: "portfolio-brief",
+    },
+    {
+      body:
+        "Measured the chat's answers instead of assuming them: evaluation cases graded by code, never by " +
+        "another model, a measured baseline, and one variable changed at a time before a prompt rule or a " +
+        "setting is kept.",
+      featured: null,
+      sourceSlug: "portfolio-brief",
+    },
   ],
   skills: [
     { skillSlug: "typescript", contextNote: null, sourceSlug: "portfolio-brief" },
@@ -63,8 +93,19 @@ export const portfolio = {
       sourceSlug: "portfolio-brief",
     },
     { skillSlug: "spec-driven-development", contextNote: null, sourceSlug: "portfolio-brief" },
-    { skillSlug: "claude-code", contextNote: null, sourceSlug: "portfolio-brief" },
-    { skillSlug: "ai-driven-development", contextNote: null, sourceSlug: "portfolio-brief" },
+    {
+      skillSlug: "claude-code",
+      contextNote:
+        "The agent that implements each step from a written specification; every change reviewed and " +
+        "merged through a pull request",
+      sourceSlug: "portfolio-brief",
+    },
+    {
+      skillSlug: "ai-driven-development",
+      contextNote:
+        "The site and its chat built by an AI agent inside a spec-driven, reviewed workflow",
+      sourceSlug: "portfolio-brief",
+    },
     {
       skillSlug: "postgresql",
       contextNote: "Neon, through Drizzle",
@@ -123,6 +164,40 @@ export const portfolio = {
     {
       skillSlug: "software-observability",
       contextNote: "Server errors grouped into issues in Sentry, with email alerts",
+      sourceSlug: "portfolio-brief",
+    },
+    {
+      skillSlug: "ai-agents",
+      contextNote: "A chat with Claude that answers only through tool calls over the CV's database",
+      sourceSlug: "portfolio-brief",
+    },
+    {
+      skillSlug: "redis",
+      contextNote: "Upstash Redis for the chat's rate limits and daily counters",
+      sourceSlug: "portfolio-brief",
+    },
+    {
+      skillSlug: "claude-api",
+      contextNote: "The chat calls the Claude API directly, with tool use, on Haiku 5.5",
+      sourceSlug: "portfolio-brief",
+    },
+    {
+      skillSlug: "llm",
+      contextNote:
+        "A chat grounded in the CV's database through tool calls, with a tested prompt and measured answers",
+      sourceSlug: "portfolio-brief",
+    },
+    {
+      skillSlug: "prompt-engineering",
+      contextNote:
+        "The chat's system prompt: every rule tested and measured with the evaluations before it is kept",
+      sourceSlug: "portfolio-brief",
+    },
+    {
+      skillSlug: "llm-evaluation",
+      contextNote:
+        "Evaluation cases graded by code, never by a model, with a measured baseline and one variable " +
+        "changed at a time",
       sourceSlug: "portfolio-brief",
     },
   ],
