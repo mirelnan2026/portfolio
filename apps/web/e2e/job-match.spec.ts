@@ -902,4 +902,22 @@ test.describe("the ways in", () => {
     await card.getByRole("link", { name: "Match me to your role" }).click();
     await expect(page).toHaveURL(/\/job-match$/);
   });
+
+  // Seen at 874px, 2026-12-08: under the hero the card ran to the container's edge, past everything above it.
+  test("under the hero, the card is no wider than the intro", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the widths between the phone and the two columns");
+    await page.goto("/");
+    const card = page.getByRole("complementary", { name: "Match me to your role" });
+    const intro = page.getByText(/^Frontend engineer with/);
+    for (const width of [800, 874, 1023]) {
+      await page.setViewportSize({ width, height: 800 });
+      const [cardBox, introBox] = await Promise.all([card.boundingBox(), intro.boundingBox()]);
+      if (cardBox === null || introBox === null)
+        throw new Error("the hero or the card is not shown");
+      expect(cardBox.y, `under the hero at ${String(width)}px`).toBeGreaterThan(introBox.y);
+      expect(cardBox.width, `as wide as the intro at ${String(width)}px`).toBeLessThanOrEqual(
+        Math.ceil(introBox.width),
+      );
+    }
+  });
 });
