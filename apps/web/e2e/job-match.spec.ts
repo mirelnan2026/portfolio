@@ -122,7 +122,7 @@ test("says why it cannot analyse yet, and sends nothing", async ({ page }) => {
   // `aria-disabled` keeps it focusable and clickable; Playwright waits for an enabled control unless forced.
   await analyse(page).click({ force: true });
   await analyse(page).press("Enter");
-  await expect(main(page).getByRole("status")).toHaveText("");
+  await expect(main(page).getByRole("status")).toHaveCount(0);
   expect(sent).toEqual([]);
 });
 
@@ -139,12 +139,21 @@ test("sends the description and says it is running, then cancels back to the for
   await expect(analyse(page)).not.toHaveAttribute("aria-disabled", "true");
   await analyse(page).click();
 
+  // The page moves to where the result will be: its heading, described by the stage, with a skeleton under it.
+  const progress = page.getByTestId("analysis-progress");
   await expect(main(page).getByRole("status")).toHaveText("Analysing the description…");
+  await expect(page.locator(":focus")).toHaveText("Requirements and evidence");
+  await expect(page.locator(":focus")).toHaveAccessibleDescription("Analysing the description…");
+  await expect(
+    progress.getByRole("heading", { name: "Requirements and evidence" }),
+  ).toBeInViewport();
+  await expect(progress.getByRole("button", { name: "Cancel" })).toBeVisible();
   expect(sent).toEqual([{ description }]);
   await expectNoViolations(page);
 
   await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(main(page).getByRole("status")).toHaveText("");
+  await expect(main(page).getByRole("status")).toHaveCount(0);
+  await expect(progress).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Cancel" })).toHaveCount(0);
   await expect(analyse(page)).toBeFocused();
   await expect(main(page).getByRole("alert")).toHaveCount(0);
@@ -173,6 +182,20 @@ test("shows the route's line for a failure, and lets the same text be analysed a
   await expect(main(page).getByRole("alert")).toHaveText(jobMatchMessages.tooFast);
   await expect(analyse(page)).not.toHaveAttribute("aria-disabled", "true");
   await expectNoViolations(page);
+});
+
+// Focus was on the progress area's heading, which goes with the request: it must not fall to the page (WCAG 2.4.3).
+test("gives focus back to the button, above the alert, when a request ends without a result", async ({
+  page,
+}) => {
+  const { release } = await fakeJobMatch(page, "hold");
+  await field(page).fill(description);
+  await analyse(page).click();
+  await expect(page.locator(":focus")).toHaveText("Requirements and evidence");
+  release({ status: 503, json: { error: jobMatchMessages.unavailable } });
+  await expect(main(page).getByRole("alert")).toHaveText(jobMatchMessages.unavailable);
+  await expect(analyse(page)).toBeFocused();
+  await expect(page.getByTestId("analysis-progress")).toHaveCount(0);
 });
 
 test("shows one generic line for a response it cannot read", async ({ page }) => {
@@ -220,6 +243,10 @@ test("works with the keyboard alone", async ({ page }) => {
   await expect(analyse(page)).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(main(page).getByRole("status")).toHaveText("Analysing the description…");
+  await expect(page.locator(":focus")).toHaveText("Requirements and evidence");
+  // From the heading, the next Tab stop is Cancel.
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
   expect(sent).toHaveLength(1);
 });
 
@@ -275,7 +302,7 @@ test("says each stage the route reports while it runs", async ({ page }) => {
   await expect(status).toHaveText(stageLines.matching);
   await expectNoViolations(page);
   await send({ result: { outcome: "matched", atLimit: false, rows: [], forInterview: [] } });
-  await expect(status).toHaveText("");
+  await expect(status).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
 });
 

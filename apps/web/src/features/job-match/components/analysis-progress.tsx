@@ -1,0 +1,85 @@
+"use client";
+
+import { useEffect, useId, useRef, type Ref } from "react";
+import { ElapsedTime } from "@/components/elapsed-time";
+import { SectionHeading } from "@/components/section-heading";
+import { Button } from "@/components/ui/button";
+
+/** Rows of the skeleton: as many as a short result, so the page does not jump much when it arrives. */
+const skeletonRows = 4;
+
+/**
+ * Where the result will be, while it is made (ADR 0018, 2026-12-08): the results' heading, the route's current stage
+ * in a status line, the elapsed seconds, Cancel, and a skeleton of the table. Mounted once per request, it takes focus
+ * on its heading, so the page scrolls here and a screen reader hears the heading and, as its description, the stage.
+ */
+export function AnalysisProgress({
+  stageLine,
+  cancelRef,
+  onCancel,
+}: {
+  stageLine: string;
+  cancelRef: Ref<HTMLButtonElement>;
+  onCancel: () => void;
+}) {
+  const ids = useId();
+  const headingId = `${ids}-heading`;
+  const statusId = `${ids}-status`;
+  const headingRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      data-testid="analysis-progress"
+      className="flex flex-col gap-6 border-t pt-10"
+    >
+      <div
+        tabIndex={-1}
+        ref={headingRef}
+        aria-describedby={statusId}
+        className="w-fit outline-offset-4"
+      >
+        <SectionHeading id={headingId}>Requirements and evidence</SectionHeading>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        {/* The route's real stages, announced as they change; the first is read with the heading. */}
+        <p id={statusId} role="status" className="text-sm">
+          {stageLine}
+        </p>
+        {/* Outside the status region: inside it, every tick would be read aloud. */}
+        <span className="text-muted-foreground">
+          <ElapsedTime />
+        </span>
+        <Button
+          ref={cancelRef}
+          type="button"
+          variant="outline"
+          className="h-11 px-5 sm:ml-auto"
+          onClick={onCancel}
+        >
+          Cancel
+        </Button>
+      </div>
+
+      {/* The shape of the result to come: decoration, so assistive technology skips it. */}
+      <div aria-hidden="true" className="flex flex-col gap-3">
+        <div className="h-3 w-full rounded-full bg-muted motion-safe:animate-pulse" />
+        {Array.from({ length: skeletonRows }, (_, row) => (
+          <div
+            key={row}
+            className="flex items-center gap-4 rounded-xl border px-3.5 py-3 motion-safe:animate-pulse"
+          >
+            <div className="h-3 flex-1 rounded-full bg-muted" />
+            <div className="hidden h-3 w-24 rounded-full bg-muted sm:block" />
+            <div className="h-6 w-20 rounded-full bg-muted" />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

@@ -450,10 +450,13 @@ checks accessibility.
   match" calls the model: it is `aria-disabled` with its reason while the field is
   empty, under 200 characters, over 10 000 or unchanged since the last analysis (each reason one line, its
   `aria-describedby`, from `blockerLines` in `messages.ts`; the button stays focusable); a character count, like the
-  limits, on `cleanDescription`'s text; while it runs one `role="status"` line that follows the route's real stages
-  (`stageLines`: "Analysing the description…" until the first, then "Step 1 of 2: reading the requirements in the
-  description…", "Step 2 of 2: matching them against the CV…"), the seconds outside it and "Cancel" (focus back to
-  the button); the earlier result is hidden while a new analysis runs (it would be read as the new one's) and comes
+  limits, on `cleanDescription`'s text; while it runs, the page moves to where the result will be
+  (`components/analysis-progress.tsx`, mounted per request: focus on its "Requirements and evidence" heading, which the
+  browser scrolls to, described by the status line), with one `role="status"` line that follows the route's real
+  stages (`stageLines`: "Analysing the description…" until the first, then "Step 1 of 2: reading the requirements in
+  the description…", "Step 2 of 2: matching them against the CV…"), the seconds outside it, "Cancel" (focus back to
+  the button) and an `aria-hidden` skeleton (`motion-safe:animate-pulse`); a request that ends without a new result
+  gives focus back to "Analyse the match" when it was in that area; the earlier result is hidden while a new analysis runs (it would be read as the new one's) and comes
   back, importances included, after a failure, a cancel or a not-a-job-description reply, with "This result is for the
   previous description, which starts: “…”" under its first heading (`earlierResultLine`, about 60 characters cut at a
   word; not shown while the field holds the text it answered) and without taking focus; only a new result replaces it

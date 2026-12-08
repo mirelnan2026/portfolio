@@ -2,9 +2,9 @@
 
 import { descriptionLimits } from "@mirelnan/ai";
 import { useId, useReducer, useRef } from "react";
-import { ElapsedTime } from "@/components/elapsed-time";
 import { Button } from "@/components/ui/button";
 import { requestJobMatch } from "../client";
+import { AnalysisProgress } from "./analysis-progress";
 import { JobMatchResult } from "./job-match-result";
 import {
   blockerLines,
@@ -37,6 +37,7 @@ export function JobMatchPanel() {
   const reasonId = `${ids}-reason`;
   const analyseRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const lastRequestId = useRef(0);
 
@@ -58,8 +59,13 @@ export function JobMatchPanel() {
         dispatch({ type: "stage-reached", requestId, stage });
       },
     });
-    // Cancel disappears with the request: a keyboard user on it would be left on the page itself (WCAG 2.4.3).
-    if (document.activeElement === cancelRef.current) analyseRef.current?.focus();
+    // The progress area goes with the request, and focus is usually in it (its heading, or Cancel). A new result takes
+    // focus itself; anything else (a failure, text that is not a job description) is said under the buttons, so focus
+    // goes back to "Analyse the match" rather than fall to the page (WCAG 2.4.3).
+    const newResult = reply.ok && reply.value.outcome === "matched";
+    if (!newResult && progressRef.current?.contains(document.activeElement) === true) {
+      analyseRef.current?.focus();
+    }
     dispatch({ type: "replied", requestId, reply });
   }
 
@@ -78,12 +84,7 @@ export function JobMatchPanel() {
   const resultMayTakeFocus = () => {
     if (restored) return false;
     const active = document.activeElement;
-    return (
-      active === null ||
-      active === document.body ||
-      active === analyseRef.current ||
-      active === cancelRef.current
-    );
+    return active === null || active === document.body || active === analyseRef.current;
   };
 
   return (
@@ -117,7 +118,7 @@ export function JobMatchPanel() {
         </p>
 
         <div className="flex flex-col gap-2 pt-2">
-          <div className="grid grid-cols-2 gap-3 sm:flex">
+          <div className="flex">
             <Button
               ref={analyseRef}
               type="submit"
@@ -127,30 +128,12 @@ export function JobMatchPanel() {
             >
               Analyse the match
             </Button>
-            {analysing && (
-              <Button
-                ref={cancelRef}
-                type="button"
-                variant="outline"
-                className="h-11 px-5"
-                onClick={cancel}
-              >
-                Cancel
-              </Button>
-            )}
           </div>
           {blocker !== null && blocker !== "running" && (
             <p id={reasonId} className="text-sm text-muted-foreground">
               {blockerLines[blocker]}
             </p>
           )}
-
-          <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground sm:justify-start">
-            {/* Always in the page, so each line is announced when it changes: the route's real stages, never a guess. */}
-            <p role="status">{analysing ? stageLines[state.stage ?? "sending"] : ""}</p>
-            {/* Outside the status region: inside it, every tick would be read aloud. */}
-            {analysing && <ElapsedTime key={state.requestId} />}
-          </div>
 
           {state.status === "failed" && (
             <p role="alert" className="rounded-xl border border-input px-3.5 py-3 text-sm">
@@ -164,6 +147,17 @@ export function JobMatchPanel() {
           )}
         </div>
       </form>
+      {/* Where the result will be, with the stage and Cancel; it takes focus, so the page scrolls to it. */}
+      <div ref={progressRef} className="empty:hidden">
+        {analysing && (
+          <AnalysisProgress
+            key={state.requestId}
+            stageLine={stageLines[state.stage ?? "sending"]}
+            cancelRef={cancelRef}
+            onCancel={cancel}
+          />
+        )}
+      </div>
       {/* Hidden while a new analysis runs, so it is never read as the new one's; back under the alert after a failure,
           a cancel or a text that is not a job description, saying which description it answered (ADR 0018). */}
       {state.shown !== null && !analysing && (
