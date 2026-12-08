@@ -27,8 +27,14 @@ export function AnalysisProgress({
   const statusId = `${ids}-status`;
   const headingRef = useRef<HTMLDivElement>(null);
 
+  // `focus()` alone scrolls only as far as the heading needs to be visible: below the field it landed at the bottom
+  // of the screen, the skeleton and Cancel under it (seen at 874×700, 2026-12-08). The heading goes to the top instead,
+  // under the sticky header (`scroll-padding-top`), smoothly only when motion is allowed (the page's CSS decides).
   useEffect(() => {
-    headingRef.current?.focus();
+    const heading = headingRef.current;
+    if (heading === null) return;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "start" });
   }, []);
 
   return (

@@ -451,8 +451,9 @@ checks accessibility.
   empty, under 200 characters, over 10 000 or unchanged since the last analysis (each reason one line, its
   `aria-describedby`, from `blockerLines` in `messages.ts`; the button stays focusable); a character count, like the
   limits, on `cleanDescription`'s text; while it runs, the page moves to where the result will be
-  (`components/analysis-progress.tsx`, mounted per request: focus on its "Requirements and evidence" heading, which the
-  browser scrolls to, described by the status line), with one `role="status"` line that follows the route's real
+  (`components/analysis-progress.tsx`, mounted per request: focus on its "Requirements and evidence" heading without the
+  browser's scroll, then `scrollIntoView({ block: "start" })` to the top under the header, since `focus()` alone left
+  it at the bottom of a short screen; described by the status line), with one `role="status"` line that follows the route's real
   stages (`stageLines`: "Analysing the description…" until the first, then "Step 1 of 2: reading the requirements in
   the description…", "Step 2 of 2: matching them against the CV…"), the seconds outside it, "Cancel" (focus back to
   the button) and an `aria-hidden` skeleton (`motion-safe:animate-pulse`); a request that ends without a new result

@@ -135,6 +135,8 @@ test("sends the description and says it is running, then cancels back to the for
   page,
 }) => {
   const { sent } = await fakeJobMatch(page, "hold");
+  // A short screen, so the area starts below the fold.
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 874, height: 600 });
   await field(page).fill(description);
   await expect(analyse(page)).not.toHaveAttribute("aria-disabled", "true");
   await analyse(page).click();
@@ -144,9 +146,22 @@ test("sends the description and says it is running, then cancels back to the for
   await expect(main(page).getByRole("status")).toHaveText("Analysing the description…");
   await expect(page.locator(":focus")).toHaveText("Requirements and evidence");
   await expect(page.locator(":focus")).toHaveAccessibleDescription("Analysing the description…");
-  await expect(
-    progress.getByRole("heading", { name: "Requirements and evidence" }),
-  ).toBeInViewport();
+  // At the top, under the header, not just in view: `focus()` alone left it at the bottom of a short screen, the
+  // stage line, Cancel and the skeleton below it (seen at 874×700, 2026-12-08).
+  const heading = progress.getByRole("heading", { name: "Requirements and evidence" });
+  await expect
+    .poll(async () => {
+      const [box, header] = await Promise.all([
+        heading.boundingBox(),
+        page.getByRole("banner").boundingBox(),
+      ]);
+      return (
+        box !== null && header !== null && box.y >= header.height && box.y < header.height + 80
+      );
+    })
+    .toBe(true);
+  await expect(main(page).getByRole("status")).toBeInViewport();
+  await expect(progress.getByRole("button", { name: "Cancel" })).toBeInViewport();
   await expect(progress.getByRole("button", { name: "Cancel" })).toBeVisible();
   expect(sent).toEqual([{ description }]);
   await expectNoViolations(page);
