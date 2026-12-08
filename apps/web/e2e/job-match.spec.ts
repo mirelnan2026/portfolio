@@ -455,8 +455,11 @@ test.describe("a matched result", () => {
 
     await field(page).fill(`${description} Remote.`);
     await analyse(page).click();
-    await expect(results).toHaveCount(0);
+    // Only the progress area's heading: the old result, its summary and its importances are gone.
+    await expect(page.getByTestId("analysis-progress")).toBeVisible();
+    await expect(results).toHaveCount(1);
     await expect(page.getByRole("heading", { name: "Summary" })).toHaveCount(0);
+    await expect(importanceSelects(page)).toHaveCount(0);
 
     release();
     await expect(main(page).getByRole("alert")).toHaveText(jobMatchMessages.unavailable);
