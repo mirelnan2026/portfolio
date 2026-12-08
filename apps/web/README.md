@@ -61,6 +61,10 @@ src/
 │                          the importance per row and a request id so a late reply is ignored;
 │                          components/job-match-panel.tsx is the form (guide, counter, the reason the button
 │                          cannot run, Cancel, the status line, the alerts), sending through client.ts;
+│                          components/job-match-result.tsx is a matched result (focus to its heading,
+│                          aria-busy while a new one runs, the 40-requirement note, the summary and its
+│                          caution) and components/coverage-meter.tsx the band's sentence, the bar, its
+│                          legend and "How it is calculated" with each requirement's points;
 │                          contract.ts is everything that leaves the pipeline (the response, the error body,
 │                          the failures by name, the analysis as counted), so the handler, the page and
 │                          stats.ts (the fields an analysis adds to jobmatch:stats) never import each other

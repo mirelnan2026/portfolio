@@ -200,3 +200,158 @@ test("the sitemap lists the page while job match is on", async ({ request }) => 
     "https://mirelnan.dev/job-match",
   );
 });
+
+/** A requirement as the route returns it; evidence comes with the table (step 7b). */
+const requirement = (
+  text: string,
+  match: "strong" | "partial" | "missing",
+  importance: "required" | "nice-to-have" = "required",
+  years: { asked: number; shown: number | null } | null = null,
+) => ({
+  text,
+  kind: "technology",
+  importance,
+  minMonths: years?.asked ?? null,
+  match,
+  years,
+  evidence: [],
+});
+
+/** The mock's example: 14 of 17 points, Most. */
+const mockResult = {
+  outcome: "matched",
+  atLimit: false,
+  rows: [
+    requirement("Building and maintaining a design system", "strong"),
+    requirement("5+ years of TypeScript", "strong", "required", { asked: 60, shown: 96 }),
+    requirement("CI/CD", "strong"),
+    requirement("5+ years of React", "partial", "required", { asked: 60, shown: 48 }),
+    requirement("Kubernetes", "missing", "nice-to-have"),
+  ],
+  forInterview: [
+    { text: "Authorisation to work in the EU", kind: "logistics", importance: "required" },
+  ],
+};
+
+async function analyseWith(page: Page, json: unknown) {
+  await fakeJobMatch(page, { status: 200, json });
+  await field(page).fill(description);
+  await analyse(page).click();
+}
+
+test.describe("a matched result", () => {
+  test("shows the coverage and the summary, and moves focus to the results", async ({ page }) => {
+    await analyseWith(page, mockResult);
+    const results = page.getByRole("heading", { name: "Requirements and evidence" });
+    await expect(page.locator(":focus")).toContainText("Requirements and evidence");
+    await expect(results).toBeVisible();
+    await expect(main(page).getByText("of what matters to you is in the CV")).toHaveText(
+      "Most of what matters to you is in the CV",
+    );
+    await expect(page.getByTestId("coverage-bar").locator("[data-segment]")).toHaveCount(2);
+    await expect(
+      page.getByRole("heading", { name: "Summary" }).locator("xpath=../following-sibling::p[1]"),
+    ).toHaveText(
+      "The CV strongly covers 3 of the 4 most important requirements: Building and maintaining a design system, 5+ years of TypeScript and CI/CD. It falls short on 5+ years of React, showing fewer than the 5 years asked. Kubernetes is not in the CV, but marked as less important. Authorisation to work in the EU is left for the interview, since a CV cannot show it.",
+    );
+  });
+
+  test("explains the calculation with each requirement's points and the total", async ({
+    page,
+  }) => {
+    await analyseWith(page, mockResult);
+    await main(page).locator("summary", { hasText: "How it is calculated" }).click();
+    const table = main(page).getByRole("table", { name: "Points per requirement" });
+    await expect(table.getByRole("row", { name: "5+ years of React" })).toHaveText(
+      "5+ years of React42",
+    );
+    await expect(table.getByRole("row", { name: "Total" })).toHaveText("Total1714");
+    await expectNoViolations(page);
+  });
+
+  test("keeps the result, marked busy, while a new analysis runs and after it fails", async ({
+    page,
+  }) => {
+    let calls = 0;
+    await page.route("**/api/job-match", async (route) => {
+      calls += 1;
+      await route.fulfill(
+        calls === 1
+          ? { status: 200, json: mockResult }
+          : { status: 503, json: { error: jobMatchMessages.unavailable } },
+      );
+    });
+    await field(page).fill(description);
+    await analyse(page).click();
+    await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
+
+    await field(page).fill(`${description} Remote.`);
+    await analyse(page).click();
+    await expect(main(page).getByRole("alert")).toHaveText(jobMatchMessages.unavailable);
+    await expect(page.getByRole("heading", { name: "Requirements and evidence" })).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test("marks the old result busy while the new one runs", async ({ page }) => {
+    let calls = 0;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/job-match", async (route) => {
+      calls += 1;
+      if (calls > 1) await held;
+      await route.fulfill({ status: 200, json: mockResult });
+    });
+    await field(page).fill(description);
+    await analyse(page).click();
+    await expect(page.locator("[aria-busy]")).toHaveAttribute("aria-busy", "false");
+    await field(page).fill(`${description} Remote.`);
+    await analyse(page).click();
+    await expect(page.locator("[aria-busy]")).toHaveAttribute("aria-busy", "true");
+    release();
+    await expect(page.locator("[aria-busy]")).toHaveAttribute("aria-busy", "false");
+  });
+
+  test("says when only the first 40 requirements were analysed", async ({ page }) => {
+    await analyseWith(page, { ...mockResult, atLimit: true });
+    await expect(
+      main(page).getByText(/^Only the first 40 requirements were analysed/),
+    ).toBeVisible();
+  });
+
+  test("draws a small Partial segment at least 4px wide", async ({ page }) => {
+    const rows = [
+      ...Array.from({ length: 39 }, (_, index) => requirement(`Skill ${String(index)}`, "strong")),
+      requirement("GraphQL", "partial", "nice-to-have"),
+    ];
+    await analyseWith(page, { ...mockResult, rows });
+    const partial = page.getByTestId("coverage-bar").locator('[data-segment="partial"]');
+    expect((await partial.boundingBox())?.width).toBeGreaterThanOrEqual(4);
+  });
+
+  test("has no coverage when nothing can be checked, only the summary", async ({ page }) => {
+    await analyseWith(page, { ...mockResult, rows: [] });
+    await expect(page.locator(":focus")).toContainText("Summary");
+    await expect(page.getByRole("heading", { name: "Requirements and evidence" })).toHaveCount(0);
+    await expect(page.getByTestId("coverage-bar")).toHaveCount(0);
+    await expect(main(page).getByText(/^Nothing in this description can be checked/)).toHaveText(
+      "Nothing in this description can be checked against a CV. Authorisation to work in the EU is left for the interview, since a CV cannot show it.",
+    );
+  });
+
+  test("fits a 320px screen with a long requirement and the calculation open", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    const long =
+      `Experience ${"designing accessible, reusable component libraries ".repeat(3)}`.slice(0, 160);
+    await analyseWith(page, {
+      ...mockResult,
+      rows: [requirement(long, "partial"), ...mockResult.rows],
+    });
+    await main(page).locator("summary", { hasText: "How it is calculated" }).click();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  });
+});
