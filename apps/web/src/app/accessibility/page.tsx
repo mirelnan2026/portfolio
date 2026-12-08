@@ -39,6 +39,11 @@ export default async function AccessibilityPage() {
             Everything works with the keyboard alone, and the focus outline is always visible.
           </li>
           <li>A test checks that the page fits a 320px-wide screen without scrolling sideways.</li>
+          <li>
+            A test applies the text spacing WCAG allows a reader to set and checks that no text is
+            cut; another tabs through each page, forward and back, and checks that the focus is
+            never hidden under the sticky header.
+          </li>
           {/* Behind job match's flag, compared here (ADR 0013): until launch the live site does not mention it. */}
           {process.env.JOB_MATCH_ENABLED === "true" ? (
             <li>

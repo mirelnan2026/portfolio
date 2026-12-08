@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { focusHiddenOrUnmarked, textCutBySpacing } from "./a11y-checks";
 
 /** The chat's own button: in the header from `sm` up, floating at the bottom right on phones (variant F). */
 function chatButton(page: Page) {
@@ -41,6 +42,19 @@ for (const path of pages) {
       ).toEqual([]);
     });
   }
+}
+
+// What axe cannot see: text spacing (1.4.12) and focus under the sticky header or without an outline (2.4.11, 2.4.7).
+for (const path of ["/", "/accessibility", "/job-match"]) {
+  test(`${path} keeps every text whole with WCAG text spacing`, async ({ page }) => {
+    await page.goto(path);
+    expect(await textCutBySpacing(page)).toEqual([]);
+  });
+
+  test(`${path} never hides the focus under the header`, async ({ page }) => {
+    await page.goto(path);
+    expect(await focusHiddenOrUnmarked(page)).toEqual([]);
+  });
 }
 
 /** The answer the faked `/api/chat` gives, with its source chips (ADR 0016), so axe checks the list and its links. */

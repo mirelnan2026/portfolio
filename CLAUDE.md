@@ -270,7 +270,7 @@ checks accessibility.
   2.0/2.1/2.2 A and AA tags on `/`, `/?skill=php` (hidden content opened), `/accessibility` and a 404, in light and
   dark, and lists any violation by rule and element. `page.spec.ts` covers the h1, the section navigation (the sheet on
   phones), `?skill=`, the security headers, the SEO tags and JSON-LD, `robots.txt`/`sitemap.xml`/`llms.txt`, the 404, the alternating full-width sections (light and dark), no
-  sideways scroll at 320px and 1440px (longest skill selected, every disclosure open), the current section in the
+  sideways scroll at 320px and 1440px (longest skill selected, every disclosure open), WCAG's text spacing with no text cut (1.4.12) and the focus never under the sticky header, Tab then Shift+Tab with reduced motion (2.4.11; `e2e/a11y-checks.ts`, also run on a job match result), the current section in the
   header and a focused section's whole outline on screen, every card's surface and padding, every disclosure's labels,
   nesting and target, and every new-tab link's `rel` and name. CI installs Chromium (`playwright install --with-deps chromium`) and runs the web `test:e2e` script after the
   build; Vitest excludes `e2e/**`. Versions pinned exact (`@playwright/test`,
@@ -286,7 +286,8 @@ checks accessibility.
   element one focus style (`:focus-visible` → 2px solid `outline-ring`, offset 2px); the root layout renders `SkipLink`
   (first Tab stop, `href="#main"`), the sticky `SiteHeader` and `<main id="main">`; the header height is the
   `--header-height` token, reused as `scroll-padding-top` on `<html>`. Smooth scrolling only under
-  `prefers-reduced-motion: no-preference`; the translucent header turns solid under `prefers-contrast: more`.
+  `prefers-reduced-motion: no-preference`, and only inside a page: `<html data-scroll-behavior="smooth">` lets Next
+  turn it off for a change of page (Next 16 no longer does it by default), so a new page starts at its top at once; the translucent header turns solid under `prefers-contrast: more`.
 - Contrast ≥ 4.5:1 for text (≥ 3:1 for large text and UI parts); targets ≥ 24×24px; reflow at 320px / 400% zoom.
   Colour tokens live only in `apps/web/src/app/globals.css` (OKLCH, `:root` + `.dark`). shadcn's defaults failed four
   pairs (muted text on muted, light ring, both inputs), so those tokens are corrected there. Two tokens of our own
@@ -361,7 +362,9 @@ checks accessibility.
   source).
 - **Section navigation:** one indicator of the current section, in the header, no progress line. The client
   `SectionNav` renders the links inline from `md` and in a shadcn `Sheet` (focus trap, Esc, focus back to the trigger)
-  below it; links are `/#<id>` (they work from the 404). A page of its own comes after the sections (`pages`, from
+  below it; links are `/#<id>` (they work from the 404). A section is marked current only on the home page (`usePathname`):
+  elsewhere the footer alone marked the last one, and after a navigation the hidden home page keeps its sections in the
+  document. A page of its own comes after the sections (`pages`, from
   the root layout behind its flag: job match's "Job match"), a Next `Link` with `aria-current="page"` while it is open
   and the same underline; in the sheet it is last, after a rule, and the sheet's title becomes "Menu". With a page link
   the inline row starts at `lg` (at 768px it scrolled sideways, measured 2026-12-08; an e2e test checks 768, 1023 and
@@ -388,7 +391,10 @@ checks accessibility.
   3.2.4), as in variant F of the design canvas: the header's button with the ⌘K hint (from `sm`), the hero's (outline,
   second after Download CV; side by side with it on phones) and, on phones only, a floating round button at the
   bottom right (`ChatFab`: 56px, over the safe area, solid background; the panel's overlay covers it while open, and a spacer under the footer keeps it off the
-  footer's links); ⌘K / Ctrl+K anywhere toggles it. The panel is a 460px side sheet on desktop and full screen on
+  footer's links), and below `sm`, where the header has no room for its button, as the last item of the menu sheet,
+  plain text like the links after the rule (`ChatMenuItem`, passed by the root layout through `SiteHeader`'s
+  `menuActions` slot; it opens the panel through `useAfterMenuCloses` once the sheet has closed and focus is back on the
+  menu's trigger, so closing the panel returns it there); ⌘K / Ctrl+K anywhere toggles it. The panel is a 460px side sheet on desktop and full screen on
   phones. Under the hero's two buttons, the ways to get in touch are a line of links ("Get in touch: Email ·
   LinkedIn ↗"). Teal stays for information: no button is teal. One panel, in the header; whether it is open lives in `ChatOpenProvider` (`features/chat/chat-open.tsx`, a
   context, like an Angular service holding a `BehaviorSubject`), which the root layout puts around the header and
@@ -416,7 +422,8 @@ checks accessibility.
   Low for nice to have (one fixed rule, never chosen per result); the computation reads only the importance, never the label (a wrong label is corrected by
   the importance). The **weighted coverage** is computed in the browser by a pure, tested function (High 4 · Medium 2
   · Low 1 · Not counted 0, each level twice the one below; Strong 1 · Partial ½ · Missing 0; `Σ(w·v)/Σw`), shown as
-  a segmented bar (solid Strong, hatched Partial, empty the rest; outlined, `aria-hidden`) and a sentence naming its
+  a segmented bar (solid Strong, hatched Partial, empty the rest; outlined, `aria-hidden`; in forced colours Strong
+  is filled and Partial outlined in `CanvasText`, since the browser drops the backgrounds) and a sentence naming its
   band, rounded down ("Most of what matters to you is in the CV", the band's word bold and uppercase in the
   text colour, no pill or colour per band; the ADR has the bands), announced through
   `aria-live="polite"`, with a legend. **Never a percentage in figures** (it anchors and can be quoted out of

@@ -10,6 +10,15 @@ import {
   rowPoints,
 } from "../coverage";
 
+/*
+ * In forced colours the browser replaces every background, which left the bar empty under a sentence saying "Most"
+ * (found 2026-12-08). The fills keep their shape there instead, in the system's text colour: Strong solid, Partial
+ * an outline, so they still differ without colour.
+ */
+const strongFill = "bg-brand forced-colors:bg-[CanvasText] forced-colors:forced-color-adjust-none";
+const partialFill =
+  "bg-hatched forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-none forced-colors:forced-color-adjust-none";
+
 /**
  * The weighted coverage (ADR 0018): a sentence naming its band, never a number, announced when an importance changes;
  * a segmented bar for the eye (solid Strong, hatched Partial, empty the rest), hidden from assistive technology since
@@ -51,7 +60,7 @@ export function CoverageMeter({
             {points.strong > 0 && (
               <span
                 data-segment="strong"
-                className="min-w-1 rounded-l-full bg-brand motion-safe:transition-[width]"
+                className={cn("min-w-1 rounded-l-full motion-safe:transition-[width]", strongFill)}
                 style={{ width: `${String((100 * points.strong) / points.total)}%` }}
               />
             )}
@@ -59,7 +68,8 @@ export function CoverageMeter({
               <span
                 data-segment="partial"
                 className={cn(
-                  "min-w-1 bg-hatched motion-safe:transition-[width]",
+                  "min-w-1 motion-safe:transition-[width]",
+                  partialFill,
                   points.strong === 0 && "rounded-l-full",
                 )}
                 style={{ width: `${String((100 * points.partial) / points.total)}%` }}
@@ -71,11 +81,11 @@ export function CoverageMeter({
             className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-muted-foreground"
           >
             <li className="inline-flex items-center gap-1.5">
-              <span className="size-3 rounded-sm bg-brand" />
+              <span className={cn("size-3 rounded-sm", strongFill)} />
               Strong
             </li>
             <li className="inline-flex items-center gap-1.5">
-              <span className="size-3 rounded-sm bg-hatched" />
+              <span className={cn("size-3 rounded-sm", partialFill)} />
               Partial, counts half
             </li>
             <li className="inline-flex items-center gap-1.5">

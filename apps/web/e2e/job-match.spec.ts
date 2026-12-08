@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { jobMatchMessages } from "@/features/job-match/messages";
+import { focusHiddenOrUnmarked, textCutBySpacing } from "./a11y-checks";
 
 /**
  * The job match page, against the production build with JOB_MATCH_ENABLED=true (CI and previews). `/api/job-match`
@@ -509,6 +510,39 @@ test.describe("a matched result", () => {
           document.activeElement?.querySelector(":scope > #job-match-results") instanceof Element,
       ),
     ).toBe(false);
+  });
+
+  test("keeps every text whole with WCAG text spacing, the calculation open", async ({ page }) => {
+    await analyseWith(page, mockResult);
+    await main(page).locator("summary", { hasText: "How it is calculated" }).click();
+    expect(await textCutBySpacing(page)).toEqual([]);
+  });
+
+  test("never hides the focus under the header, through the whole result", async ({ page }) => {
+    await analyseWith(page, mockResult);
+    await main(page).locator("summary", { hasText: "How it is calculated" }).click();
+    expect(await focusHiddenOrUnmarked(page)).toEqual([]);
+  });
+
+  test("keeps the bar's segments apart in forced colours", async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await analyseWith(page, mockResult);
+    const look = (segment: string) =>
+      page
+        .getByTestId("coverage-bar")
+        .locator(`[data-segment="${segment}"]`)
+        .evaluate((element) => {
+          const style = getComputedStyle(element);
+          return { fill: style.backgroundColor, border: style.borderTopStyle };
+        });
+    const background = await page
+      .getByTestId("coverage-bar")
+      .evaluate((bar) => getComputedStyle(bar).backgroundColor);
+    // Strong is filled (not the page's colour, not transparent); Partial is an outline, so the two differ by shape.
+    const strong = await look("strong");
+    expect(strong.fill).not.toBe(background);
+    expect(strong.fill).not.toBe("rgba(0, 0, 0, 0)");
+    expect((await look("partial")).border).toBe("solid");
   });
 
   test("fits the table at 768px with a long requirement", async ({ page }) => {
