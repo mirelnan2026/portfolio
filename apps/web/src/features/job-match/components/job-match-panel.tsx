@@ -6,8 +6,20 @@ import { ElapsedTime } from "@/components/elapsed-time";
 import { Button } from "@/components/ui/button";
 import { requestJobMatch } from "../client";
 import { JobMatchResult } from "./job-match-result";
-import { blockerLines, jobMatchMessages, pageFailureLines } from "../messages";
-import { analyseBlocker, characterCount, initialJobMatchState, jobMatchReducer } from "../reducer";
+import {
+  blockerLines,
+  earlierResultLine,
+  jobMatchMessages,
+  pageFailureLines,
+  stageLines,
+} from "../messages";
+import {
+  analyseBlocker,
+  characterCount,
+  initialJobMatchState,
+  jobMatchReducer,
+  showsEarlierResult,
+} from "../reducer";
 
 const maxLength = descriptionLimits.maxLength.toLocaleString("en-US");
 
@@ -41,7 +53,11 @@ export function JobMatchPanel() {
     const controller = new AbortController();
     controllerRef.current = controller;
     dispatch({ type: "started", requestId });
-    const reply = await requestJobMatch(state.text, controller.signal);
+    const reply = await requestJobMatch(state.text, controller.signal, {
+      onStage: (stage) => {
+        dispatch({ type: "stage-reached", requestId, stage });
+      },
+    });
     // Cancel disappears with the request: a keyboard user on it would be left on the page itself (WCAG 2.4.3).
     if (document.activeElement === cancelRef.current) analyseRef.current?.focus();
     dispatch({ type: "replied", requestId, reply });
@@ -56,9 +72,11 @@ export function JobMatchPanel() {
 
   const notAJobDescription = state.status === "idle" && state.rejected !== null;
 
-  // A result takes focus only from where the request left it (the buttons, or the page once Cancel went away), never
-  // from the field or an importance the visitor went back to while waiting.
+  // A new result takes focus only from where the request left it (the buttons, or the page once Cancel went away),
+  // never from the field. A result that came back is not news: focus stays where the cancel or the alert left it.
+  const restored = state.restored;
   const resultMayTakeFocus = () => {
+    if (restored) return false;
     const active = document.activeElement;
     return (
       active === null ||
@@ -128,8 +146,8 @@ export function JobMatchPanel() {
           )}
 
           <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground sm:justify-start">
-            {/* Always in the page, so the line is announced when it appears; one line, since the route is one request. */}
-            <p role="status">{analysing ? "Analysing the description…" : ""}</p>
+            {/* Always in the page, so each line is announced when it changes: the route's real stages, never a guess. */}
+            <p role="status">{analysing ? stageLines[state.stage ?? "sending"] : ""}</p>
             {/* Outside the status region: inside it, every tick would be read aloud. */}
             {analysing && <ElapsedTime key={state.requestId} />}
           </div>
@@ -146,12 +164,14 @@ export function JobMatchPanel() {
           )}
         </div>
       </form>
-      {/* Kept while a new analysis runs (marked busy), and under the alert after a failure or a text that is not a job
-          description (ADR 0018). */}
-      {state.shown !== null && (
+      {/* Hidden while a new analysis runs, so it is never read as the new one's; back under the alert after a failure,
+          a cancel or a text that is not a job description, saying which description it answered (ADR 0018). */}
+      {state.shown !== null && !analysing && (
         <JobMatchResult
           result={state.shown}
-          busy={analysing}
+          earlierLine={
+            showsEarlierResult(state) ? earlierResultLine(state.shown.analysedText) : null
+          }
           mayTakeFocus={resultMayTakeFocus}
           onImportance={(index, importance) => {
             dispatch({ type: "importance-set", index, importance });

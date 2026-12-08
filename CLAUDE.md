@@ -450,11 +450,17 @@ checks accessibility.
   match" calls the model: it is `aria-disabled` with its reason while the field is
   empty, under 200 characters, over 10 000 or unchanged since the last analysis (each reason one line, its
   `aria-describedby`, from `blockerLines` in `messages.ts`; the button stays focusable); a character count, like the
-  limits, on `cleanDescription`'s text; while it runs one `role="status"` line, "Analysing the description…", the
-  seconds outside it and "Cancel" (focus back to the button); a failure or a not-a-job-description reply is a
-  `role="alert"` under the buttons, an earlier result kept under it (the rejected text is remembered apart, so it is
-  not sent again); a reply that removes Cancel while it has focus gives focus to "Analyse the match", and a result
-  takes focus only from the buttons or the page, never from the field; leaving the page does not cancel a request
+  limits, on `cleanDescription`'s text; while it runs one `role="status"` line that follows the route's real stages
+  (`stageLines`: "Analysing the description…" until the first, then "Step 1 of 2: reading the requirements in the
+  description…", "Step 2 of 2: matching them against the CV…"), the seconds outside it and "Cancel" (focus back to
+  the button); the earlier result is hidden while a new analysis runs (it would be read as the new one's) and comes
+  back, importances included, after a failure, a cancel or a not-a-job-description reply, with "This result is for the
+  previous description, which starts: “…”" under its first heading (`earlierResultLine`, about 60 characters cut at a
+  word; not shown while the field holds the text it answered) and without taking focus; only a new result replaces it
+  (ADR 0018's 2026-12-08 amendment); a failure or a not-a-job-description reply is a `role="alert"` under the buttons
+  (the rejected text is remembered apart, so it is not sent again); a reply that removes Cancel while it has focus
+  gives focus to "Analyse the match", and a new result takes focus only from the buttons or the page, never from the
+  field; leaving the page does not cancel a request
   (the page is kept hidden, so Back finds the reply); the panel's state is `features/job-match/reducer.ts`
   (one union, a request id so a late reply is ignored; ADR 0018's 2026-12-07 page amendment); the last result kept in
   memory, never `localStorage`. Each piece of evidence is the data's own words: a highlight as its sentence with

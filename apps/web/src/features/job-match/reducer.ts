@@ -1,6 +1,6 @@
 import { cleanDescription, descriptionLimits } from "@mirelnan/ai";
 import type { JobMatchReply } from "./client";
-import type { InterviewItem, ResultRow } from "./contract";
+import type { AnalysisStage, InterviewItem, ResultRow } from "./contract";
 import { type PageImportance, startingImportance } from "./coverage";
 import { groupRows, type MatchGroup } from "./groups";
 import type { JobMatchPageFailure } from "./messages";
@@ -21,10 +21,13 @@ interface Shared {
   /** The field, as typed. */
   text: string;
   /**
-   * The last result, kept while a new analysis runs, after one fails and after a text that is not a job description
-   * (the visitor's reading, importances included, is not lost).
+   * The last result. Kept while a new analysis runs, though the page hides it then (it would be read as the new one's),
+   * and shown again after a failure, a cancel or a text that is not a job description: the visitor's reading,
+   * importances included, is not lost. Only a new result replaces it (ADR 0018, 2026-12-08).
    */
   shown: ShownResult | null;
+  /** The result came back after a request that gave none: the page says which description it answered. */
+  restored: boolean;
   /**
    * The cleaned text the last reply answered as not a job description, until the next request starts: it is not sent
    * again (its answer would be the same fixed reply), and while it stands the page says so above the earlier result.
@@ -35,13 +38,20 @@ interface Shared {
 /** The panel's state: one union, so a failure and a running request can never be on the page at once. */
 export type JobMatchState =
   | (Shared & { status: "idle" })
-  | (Shared & { status: "analysing"; requestId: number; sentText: string })
+  | (Shared & {
+      status: "analysing";
+      requestId: number;
+      sentText: string;
+      /** What the route said it is doing; null until its first line arrives. */
+      stage: AnalysisStage | null;
+    })
   | (Shared & { status: "failed"; failure: JobMatchPageFailure });
 
 export type JobMatchAction =
   | { type: "edited"; text: string }
   /** The caller gives each request a new id, so a late reply to an older one is ignored. */
   | { type: "started"; requestId: number }
+  | { type: "stage-reached"; requestId: number; stage: AnalysisStage }
   | { type: "cancelled" }
   | { type: "replied"; requestId: number; reply: JobMatchReply }
   | { type: "importance-set"; index: number; importance: PageImportance };
@@ -50,6 +60,7 @@ export const initialJobMatchState: JobMatchState = {
   status: "idle",
   text: "",
   shown: null,
+  restored: false,
   rejected: null,
 };
 
@@ -72,6 +83,16 @@ export function analyseBlocker(state: JobMatchState): AnalyseBlocker | null {
   if (cleaned.length > descriptionLimits.maxLength) return "too-long";
   if (cleaned === state.shown?.analysedText || cleaned === state.rejected) return "unchanged";
   return null;
+}
+
+/**
+ * Whether the page says that the result on it answered an earlier description: it came back after a request that gave
+ * none, and the field no longer holds the text it answered. Never while an analysis runs: starting one clears
+ * `restored` (and the page hides the result then).
+ */
+export function showsEarlierResult(state: JobMatchState): boolean {
+  if (!state.restored || state.shown === null) return false;
+  return cleanDescription(state.text) !== state.shown.analysedText;
 }
 
 function shownFrom(
@@ -99,26 +120,50 @@ export function jobMatchReducer(state: JobMatchState, action: JobMatchAction): J
         status: "analysing",
         text: state.text,
         shown: state.shown,
+        restored: false,
+        stage: null,
         // The rejection answered the text sent before: it is not this request's, so a cancel does not bring it back.
         rejected: null,
         requestId: action.requestId,
         sentText: cleanDescription(state.text),
       };
 
+    case "stage-reached":
+      if (state.status !== "analysing" || state.requestId !== action.requestId) return state;
+      return { ...state, stage: action.stage };
+
     case "cancelled":
       if (state.status !== "analysing") return state;
-      return { status: "idle", text: state.text, shown: state.shown, rejected: state.rejected };
+      return {
+        status: "idle",
+        text: state.text,
+        shown: state.shown,
+        restored: state.shown !== null,
+        rejected: state.rejected,
+      };
 
     case "replied": {
       if (state.status !== "analysing" || state.requestId !== action.requestId) return state;
       const { reply } = action;
-      const base = { text: state.text, shown: state.shown, rejected: state.rejected };
+      // No new result: the earlier one comes back, marked as answering an earlier description.
+      const base = {
+        text: state.text,
+        shown: state.shown,
+        restored: state.shown !== null,
+        rejected: state.rejected,
+      };
       if (reply.ok) {
         const { value } = reply;
-        // Not a job description: the earlier result stays under the alert, as after a failure.
+        // Not a job description: the earlier result comes back under the alert, as after a failure.
         if (value.outcome === "not-a-job-description")
           return { status: "idle", ...base, rejected: state.sentText };
-        return { status: "idle", ...base, shown: shownFrom(value, state.sentText), rejected: null };
+        return {
+          status: "idle",
+          ...base,
+          shown: shownFrom(value, state.sentText),
+          restored: false,
+          rejected: null,
+        };
       }
       if (reply.failure === "aborted") return { status: "idle", ...base };
       return { status: "failed", ...base, failure: reply.failure };

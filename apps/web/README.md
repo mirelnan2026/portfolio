@@ -62,7 +62,8 @@ src/
 │                          components/job-match-panel.tsx is the form (guide, counter, the reason the button
 │                          cannot run, Cancel, the status line, the alerts), sending through client.ts;
 │                          components/job-match-result.tsx is a matched result (focus to its heading,
-│                          aria-busy while a new one runs, the 40-requirement note, the summary and its
+│                          hidden while a new one runs, the line naming the description of a result that
+│                          came back, the 40-requirement note, the summary and its
 │                          caution) and components/coverage-meter.tsx the band's sentence, the bar, its
 │                          legend and "How it is calculated" with each requirement's points;
 │                          components/requirements.tsx the rows grouped by match, a table from md and cards

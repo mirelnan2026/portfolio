@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { jobMatchMessages } from "@/features/job-match/messages";
+import { earlierResultLine, jobMatchMessages, stageLines } from "@/features/job-match/messages";
 import { focusHiddenOrUnmarked, textCutBySpacing } from "./a11y-checks";
 
 /**
@@ -223,6 +223,62 @@ test("works with the keyboard alone", async ({ page }) => {
   expect(sent).toHaveLength(1);
 });
 
+/**
+ * Replaces `fetch` for the analysis with a stream the test writes to (`window.jobMatchStream.send(line)`), so the
+ * page can be seen between the route's lines; `page.route` can only answer a request whole.
+ */
+async function streamJobMatch(page: Page) {
+  await page.addInitScript(() => {
+    const encoder = new TextEncoder();
+    const original = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (!url.endsWith("/api/job-match")) return original(input, init);
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          Object.assign(window, {
+            jobMatchStream: {
+              send: (line: unknown) => {
+                controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`));
+              },
+              end: () => {
+                controller.close();
+              },
+            },
+          });
+        },
+      });
+      return Promise.resolve(
+        new Response(body, { headers: { "Content-Type": "application/x-ndjson" } }),
+      );
+    };
+  });
+  const send = (line: unknown) =>
+    page.evaluate((value) => {
+      (
+        window as unknown as { jobMatchStream: { send: (line: unknown) => void } }
+      ).jobMatchStream.send(value);
+    }, line);
+  return { send };
+}
+
+test("says each stage the route reports while it runs", async ({ page }) => {
+  const { send } = await streamJobMatch(page);
+  await page.goto("/job-match");
+  await field(page).fill(description);
+  await analyse(page).click();
+  const status = main(page).getByRole("status");
+  await expect(status).toHaveText(stageLines.sending);
+  await send({ stage: "extracting" });
+  await expect(status).toHaveText(stageLines.extracting);
+  await send({ stage: "matching" });
+  await expect(status).toHaveText(stageLines.matching);
+  await expectNoViolations(page);
+  await send({ result: { outcome: "matched", atLimit: false, rows: [], forInterview: [] } });
+  await expect(status).toHaveText("");
+  await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
+});
+
 test("the sitemap lists the page while job match is on", async ({ request }) => {
   expect(await (await request.get("/sitemap.xml")).text()).toContain(
     "https://mirelnan.dev/job-match",
@@ -342,12 +398,18 @@ test.describe("a matched result", () => {
     await expectNoViolations(page);
   });
 
-  test("keeps the result, marked busy, while a new analysis runs and after it fails", async ({
+  // Owner decision, 2026-12-08 (ADR 0018, the stages): a result left on the page was read as the new one's.
+  test("hides the result while a new analysis runs, and brings it back, named, after it fails", async ({
     page,
   }) => {
     let calls = 0;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     await page.route("**/api/job-match", async (route) => {
       calls += 1;
+      if (calls > 1) await held;
       await route.fulfill(
         fulfilment(
           calls === 1
@@ -358,13 +420,49 @@ test.describe("a matched result", () => {
     });
     await field(page).fill(description);
     await analyse(page).click();
-    await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
+    const results = page.getByRole("heading", { name: "Requirements and evidence" });
+    await expect(results).toBeVisible();
+    await expect(main(page).getByText(/^This result is for the previous description/)).toHaveCount(
+      0,
+    );
 
     await field(page).fill(`${description} Remote.`);
     await analyse(page).click();
+    await expect(results).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Summary" })).toHaveCount(0);
+
+    release();
     await expect(main(page).getByRole("alert")).toHaveText(jobMatchMessages.unavailable);
-    await expect(page.getByRole("heading", { name: "Requirements and evidence" })).toBeVisible();
+    await expect(results).toBeVisible();
+    await expect(main(page).getByText(earlierResultLine(description))).toBeVisible();
+    // Not news: focus stays on the button, under the alert, instead of moving to the result.
+    await page.waitForTimeout(300);
+    await expect(analyse(page)).toBeFocused();
     await expectNoViolations(page);
+  });
+
+  test("brings the result back, named, after Cancel, and drops the line once the field holds its text again", async ({
+    page,
+  }) => {
+    let calls = 0;
+    await page.route("**/api/job-match", async (route) => {
+      calls += 1;
+      // The second request is never answered: Cancel ends it.
+      if (calls === 1) await route.fulfill(fulfilment({ status: 200, json: mockResult }));
+    });
+    await field(page).fill(description);
+    await analyse(page).click();
+    await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
+    await field(page).fill(`${description} Remote.`);
+    await analyse(page).click();
+    await page.getByRole("button", { name: "Cancel" }).click();
+
+    const line = main(page).getByText(earlierResultLine(description));
+    await expect(line).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(analyse(page)).toBeFocused();
+    await field(page).fill(description);
+    await expect(line).toHaveCount(0);
   });
 
   // Code review, 2026-12-08: the reply replaced the result, so the table and the importances set were lost.
@@ -390,6 +488,7 @@ test.describe("a matched result", () => {
     await analyse(page).click();
     await expect(main(page).getByRole("alert")).toHaveText(jobMatchMessages.notAJobDescription);
     await expect(page.getByRole("heading", { name: "Requirements and evidence" })).toBeVisible();
+    await expect(main(page).getByText(earlierResultLine(description))).toBeVisible();
     await expect(kubernetes).toHaveValue("medium");
     await expect(analyse(page)).toHaveAccessibleDescription(
       "Already analysed: change the text to analyse it again.",
@@ -411,18 +510,14 @@ test.describe("a matched result", () => {
   });
 
   // Code review, 2026-12-08: hiding the page (Next keeps it in an Activity) aborted the request, silently.
-  test("lets a running analysis finish while the visitor follows an evidence link", async ({
-    page,
-  }) => {
-    let calls = 0;
+  test("lets a running analysis finish while the visitor leaves the page", async ({ page }) => {
     let release: () => void = () => undefined;
     const held = new Promise<void>((resolve) => {
       release = resolve;
     });
     let answered = false;
     await page.route("**/api/job-match", async (route) => {
-      calls += 1;
-      if (calls > 1) await held;
+      await held;
       answered = await route
         .fulfill(fulfilment({ status: 200, json: mockResult }))
         .then(() => true)
@@ -430,18 +525,16 @@ test.describe("a matched result", () => {
     });
     await field(page).fill(description);
     await analyse(page).click();
-    await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
-    await field(page).fill(`${description} Remote.`);
-    await analyse(page).click();
-    await expect(page.locator("[aria-busy]")).toHaveAttribute("aria-busy", "true");
+    await expect(main(page).getByRole("status")).toHaveText(stageLines.sending);
 
-    await main(page).getByRole("link", { name: "TypeScript", exact: true }).click();
-    await expect(page).toHaveURL(/\/\?skill=typescript#skills$/);
+    // The header's name, a Next link home: the page is kept hidden, not unloaded.
+    await page.getByRole("banner").getByRole("link", { name: "Mirel Nan" }).click();
+    await expect(page).toHaveURL(/\/$/);
     release();
     await expect.poll(() => answered).toBe(true);
 
     await page.goBack();
-    await expect(page.locator("[aria-busy]")).toHaveAttribute("aria-busy", "false");
+    await expect(page.getByRole("heading", { name: "Requirements and evidence" })).toBeVisible();
     await expect(analyse(page)).toHaveAccessibleDescription(
       "Already analysed: change the text to analyse it again.",
     );
@@ -453,27 +546,6 @@ test.describe("a matched result", () => {
     const strong = page.getByTestId("coverage-bar").locator('[data-segment="strong"]');
     await expect(strong).not.toHaveCSS("border-top-right-radius", "0px");
     await expect(strong).not.toHaveCSS("border-top-left-radius", "0px");
-  });
-
-  test("marks the old result busy while the new one runs", async ({ page }) => {
-    let calls = 0;
-    let release: () => void = () => undefined;
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    await page.route("**/api/job-match", async (route) => {
-      calls += 1;
-      if (calls > 1) await held;
-      await route.fulfill(fulfilment({ status: 200, json: mockResult }));
-    });
-    await field(page).fill(description);
-    await analyse(page).click();
-    await expect(page.locator("[aria-busy]")).toHaveAttribute("aria-busy", "false");
-    await field(page).fill(`${description} Remote.`);
-    await analyse(page).click();
-    await expect(page.locator("[aria-busy]")).toHaveAttribute("aria-busy", "true");
-    release();
-    await expect(page.locator("[aria-busy]")).toHaveAttribute("aria-busy", "false");
   });
 
   test("says when only the first 40 requirements were analysed", async ({ page }) => {

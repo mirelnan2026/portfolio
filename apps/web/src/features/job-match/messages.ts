@@ -51,3 +51,31 @@ export const blockerLines = {
   "too-long": `Shorten it to ${maxLength} characters or fewer to analyse.`,
   unchanged: "Already analysed: change the text to analyse it again.",
 } as const satisfies Record<Exclude<AnalyseBlocker, "running">, string>;
+
+/** The status line while an analysis runs: the route's stage, or the request on its way before the first one. */
+export const stageLines = {
+  sending: "Analysing the description…",
+  extracting: "Step 1 of 2: reading the requirements in the description…",
+  matching: "Step 2 of 2: matching them against the CV…",
+} as const;
+
+/** About this many characters of a description name it in a line. */
+export const openingLength = 60;
+
+/**
+ * The opening of a description, to name it in a line: its first characters with the whitespace collapsed, cut at the
+ * last whole word within `openingLength` (or inside a first word longer than that), with "…" when it was cut.
+ */
+export function descriptionOpening(text: string): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= openingLength) return flat;
+  // The last space up to one character past the limit: a word that ends exactly at it is kept whole.
+  const lastSpace = flat.lastIndexOf(" ", openingLength);
+  const cut = flat.slice(0, lastSpace > 0 ? lastSpace : openingLength);
+  return `${cut.replace(/[\s,;:.\-–—]+$/u, "")}…`;
+}
+
+/** Under the heading of a result that came back after a request that gave none (ADR 0018, 2026-12-08). */
+export function earlierResultLine(analysedText: string): string {
+  return `This result is for the previous description, which starts: “${descriptionOpening(analysedText)}”`;
+}

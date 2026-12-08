@@ -17,12 +17,13 @@ import { Requirements } from "./requirements";
  */
 export function JobMatchResult({
   result,
-  busy,
+  earlierLine,
   mayTakeFocus,
   onImportance,
 }: {
   result: ShownResult;
-  busy: boolean;
+  /** Said under the first heading when the result answered an earlier description than the one in the field. */
+  earlierLine: string | null;
   /** Asked once per result, when it arrives. */
   mayTakeFocus: () => boolean;
   onImportance: (index: number, importance: PageImportance) => void;
@@ -41,12 +42,13 @@ export function JobMatchResult({
   }, [result.groups, mayTakeFocus]);
 
   return (
-    <div aria-busy={busy} className="flex flex-col gap-10 border-t pt-10">
+    <div className="flex flex-col gap-10 border-t pt-10">
       {hasRows && (
         <section aria-labelledby="job-match-results" className="flex flex-col gap-6">
           <div tabIndex={-1} ref={headingRef} className="w-fit outline-offset-4">
             <SectionHeading id="job-match-results">Requirements and evidence</SectionHeading>
           </div>
+          {earlierLine !== null && <EarlierResult line={earlierLine} />}
           {result.atLimit && (
             <p className="text-sm text-muted-foreground">
               Only the first {jobMatchLimits.maxRequirements} requirements were analysed: the
@@ -70,6 +72,7 @@ export function JobMatchResult({
         >
           <SectionHeading id="job-match-summary">Summary</SectionHeading>
         </div>
+        {!hasRows && earlierLine !== null && <EarlierResult line={earlierLine} />}
         <p className="text-prose">
           {summarySentences({
             rows: result.rows,
@@ -83,5 +86,14 @@ export function JobMatchResult({
         </p>
       </section>
     </div>
+  );
+}
+
+/** The line under a result that came back: which description it answered, so it is not read as the field's. */
+function EarlierResult({ line }: { line: string }) {
+  return (
+    <p className="max-w-3xl rounded-xl border border-dashed border-input px-3.5 py-3 text-sm">
+      {line}
+    </p>
   );
 }
