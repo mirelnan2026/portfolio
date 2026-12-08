@@ -7,7 +7,7 @@ import {
 import { fail, ok, ownershipSchema, type Result } from "@mirelnan/domain";
 import { z } from "zod";
 import { homePageHref } from "@/lib/home-page-href";
-import type { JobMatchResponse } from "./contract";
+import { type AnalysisStage, analysisStages, type JobMatchResponse } from "./contract";
 import { type JobMatchPageFailure, pageFailureLines } from "./messages";
 
 /** Why a request gave no analysis: a failure the visitor reads, or `aborted` when the visitor cancelled it. */
@@ -83,15 +83,70 @@ export function readJobMatchReply(status: number, body: unknown): JobMatchReply 
   return fail(known ?? "unavailable");
 }
 
+/** One line of the stream, read loosely: a field it does not know is dropped, a line it does not know is skipped. */
+const streamLineSchema = z.union([
+  z.object({ stage: z.enum(analysisStages) }),
+  z.object({ result: z.unknown() }),
+  z.object({ error: z.unknown() }),
+]);
+
+/** Far longer than any analysis the route sends (40 rows of evidence): a stream past it did not come from us. */
+export const maxStreamBytes = 1_000_000;
+
+/**
+ * Reads the route's stream: each stage as it begins goes to `onStage`, and the last line is the reply. A line that is
+ * not JSON, a stream that ends before its last line or grows past `maxStreamBytes` is `unavailable`. A line of a kind
+ * the page does not know yet is skipped, so the route can add one first.
+ */
+async function readStream(
+  body: ReadableStream<Uint8Array>,
+  onStage: (stage: AnalysisStage) => void,
+): Promise<JobMatchReply> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffered = "";
+  let received = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return fail("unavailable");
+      received += value.byteLength;
+      if (received > maxStreamBytes) return fail("unavailable");
+      buffered += decoder.decode(value, { stream: true });
+      let newline = buffered.indexOf("\n");
+      while (newline !== -1) {
+        const text = buffered.slice(0, newline).trim();
+        buffered = buffered.slice(newline + 1);
+        newline = buffered.indexOf("\n");
+        if (text === "") continue;
+        const line = streamLineSchema.safeParse(JSON.parse(text));
+        if (!line.success) continue;
+        if ("stage" in line.data) onStage(line.data.stage);
+        else if ("result" in line.data) return readJobMatchReply(200, line.data.result);
+        else return readJobMatchReply(500, line.data);
+      }
+    }
+  } finally {
+    // Nothing more is read: let the connection go (a no-op once the stream has ended).
+    void reader.cancel().catch(() => undefined);
+  }
+}
+
+export interface RequestJobMatchOptions {
+  /** Told each stage as the route begins it. */
+  onStage?: (stage: AnalysisStage) => void;
+  fetchImpl?: typeof fetch;
+}
+
 /**
  * Asks for an analysis of the description as typed (the route cleans and measures it). Never throws: a network
- * error or a body that is not JSON is `unavailable`, and a request the visitor cancelled through `signal`, while it
- * was sent or while its body was read, is `aborted`.
+ * error or a body it cannot read is `unavailable`, and a request the visitor cancelled through `signal`, while it was
+ * sent or while its answer was read, is `aborted`. A refusal is plain JSON; an analysis that started is a stream.
  */
 export async function requestJobMatch(
   description: string,
   signal: AbortSignal,
-  fetchImpl: typeof fetch = fetch,
+  { onStage = () => undefined, fetchImpl = fetch }: RequestJobMatchOptions = {},
 ): Promise<JobMatchReply> {
   try {
     const response = await fetchImpl("/api/job-match", {
@@ -101,8 +156,9 @@ export async function requestJobMatch(
       cache: "no-store",
       signal,
     });
-    const body: unknown = await response.json();
-    return readJobMatchReply(response.status, body);
+    if (response.status !== 200) return readJobMatchReply(response.status, await response.json());
+    if (response.body === null) return fail("unavailable");
+    return await readStream(response.body, onStage);
   } catch {
     return fail(signal.aborted ? "aborted" : "unavailable");
   }

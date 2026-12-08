@@ -7,7 +7,7 @@ import type {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { costMicroUsd } from "@/server/model-pricing";
 import { jobMatchModel, type ExtractedDescription } from "./extract";
-import type { AnalysisStats, JobMatchResponse } from "./contract";
+import type { AnalysisStats, JobMatchResponse, JobMatchStreamLine } from "./contract";
 import { evidenceTimeoutMs, handleJobMatchRequest, type JobMatchHandlerDeps } from "./handler";
 import { jobMatchMessages } from "./messages";
 import type { JobMatchModel, ModelOutcome } from "./model";
@@ -111,6 +111,30 @@ function deps(model: ReturnType<typeof fakeModel>, overrides: Partial<JobMatchHa
   return { deps: all, recorded };
 }
 
+/**
+ * Runs the handler and reads its answer to the end, as the page does: the stream's lines (the counters and the log
+ * line are written when it ends), or the plain JSON body of a refusal.
+ */
+async function handle(request: Request, all: JobMatchHandlerDeps) {
+  const response = await handleJobMatchRequest(request, all);
+  const text = await response.text();
+  const streamed =
+    response.headers.get("content-type")?.startsWith("application/x-ndjson") ?? false;
+  const lines = streamed
+    ? text
+        .split("\n")
+        .filter((line) => line !== "")
+        .map((line) => JSON.parse(line) as JobMatchStreamLine)
+    : [];
+  return {
+    status: response.status,
+    headers: response.headers,
+    lines,
+    last: lines.at(-1),
+    body: streamed ? undefined : (JSON.parse(text) as unknown),
+  };
+}
+
 let logged: string[] = [];
 beforeEach(() => {
   logged = [];
@@ -145,57 +169,61 @@ describe("handleJobMatchRequest, an analysis", () => {
 
   it("answers with the rows in the description's order, their evidence as the page shows it, and what is left for the interview", async () => {
     const { deps: all } = deps(model());
-    const response = await handleJobMatchRequest(post(), all);
+    const response = await handle(post(), all);
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(await response.json()).toEqual({
-      outcome: "matched",
-      atLimit: false,
-      rows: [
-        {
-          text: "React",
-          kind: "technology",
-          importance: "required",
-          minMonths: null,
-          match: "strong",
-          years: null,
-          evidence: [
-            {
-              id: "highlight:jwp-connatix:0",
-              label: "Built metering and billing.",
-              context: "JWP Connatix · 2023–2026",
-              ownership: "owned",
-              href: "/#experience-jwp-connatix",
-            },
-            {
-              id: "skill:react",
-              label: "React",
-              context: "4 years",
-              ownership: null,
-              href: "/?skill=react#skills",
-            },
-          ],
-        },
-        {
-          text: "GraphQL",
-          kind: "technology",
-          importance: "nice-to-have",
-          minMonths: null,
-          match: "missing",
-          years: null,
-          evidence: [],
-        },
-      ],
-      forInterview: [
-        { text: "Work authorisation in the EU", kind: "logistics", importance: "required" },
-      ],
-    } satisfies JobMatchResponse);
+    expect(response.headers.get("content-type")).toBe("application/x-ndjson; charset=utf-8");
+    expect(response.lines.slice(0, -1)).toEqual([{ stage: "extracting" }, { stage: "matching" }]);
+    expect(response.last).toEqual({
+      result: {
+        outcome: "matched",
+        atLimit: false,
+        rows: [
+          {
+            text: "React",
+            kind: "technology",
+            importance: "required",
+            minMonths: null,
+            match: "strong",
+            years: null,
+            evidence: [
+              {
+                id: "highlight:jwp-connatix:0",
+                label: "Built metering and billing.",
+                context: "JWP Connatix · 2023–2026",
+                ownership: "owned",
+                href: "/#experience-jwp-connatix",
+              },
+              {
+                id: "skill:react",
+                label: "React",
+                context: "4 years",
+                ownership: null,
+                href: "/?skill=react#skills",
+              },
+            ],
+          },
+          {
+            text: "GraphQL",
+            kind: "technology",
+            importance: "nice-to-have",
+            minMonths: null,
+            match: "missing",
+            years: null,
+            evidence: [],
+          },
+        ],
+        forInterview: [
+          { text: "Work authorisation in the EU", kind: "logistics", importance: "required" },
+        ],
+      } satisfies JobMatchResponse,
+    });
   });
 
   it("gives extract the cleaned description and the visitor's signal", async () => {
     const fake = model();
     const controller = new AbortController();
-    await handleJobMatchRequest(post(undefined, controller.signal), deps(fake).deps);
+    await handle(post(undefined, controller.signal), deps(fake).deps);
     expect(fake.extract).toHaveBeenCalledOnce();
     const [sentDescription, signal] = fake.extract.mock.calls[0] ?? [];
     expect(sentDescription).toBe(description.trim());
@@ -205,7 +233,7 @@ describe("handleJobMatchRequest, an analysis", () => {
   it("sends match only the checkable requirements, with ids, and the evidence for the current month", async () => {
     const fake = model();
     const { deps: all } = deps(fake);
-    await handleJobMatchRequest(post(), all);
+    await handle(post(), all);
     expect(all.loadEvidence).toHaveBeenCalledExactlyOnceWith("2026-12");
     const [sent, sentEvidence] = fake.match.mock.calls[0] ?? [];
     expect(sent).toEqual([
@@ -217,12 +245,14 @@ describe("handleJobMatchRequest, an analysis", () => {
 
   it("counts the analysis: its requirements by kind, label and match, its evidence, both calls' cost and its time", async () => {
     const { deps: all, recorded } = deps(model());
-    await handleJobMatchRequest(post(), all);
+    await handle(post(), all);
     expect(recorded).toEqual([
       {
         outcome: "matched",
         inputChars: description.trim().length,
         durationMs: 1_200,
+        extractMs: 0,
+        matchMs: 0,
         atLimit: false,
         requirements: [
           {
@@ -254,7 +284,7 @@ describe("handleJobMatchRequest, an analysis", () => {
   });
 
   it("logs one line with counts, time and cost, and none of the description's words", async () => {
-    await handleJobMatchRequest(post(), deps(model()).deps);
+    await handle(post(), deps(model()).deps);
     expect(logged).toHaveLength(1);
     expect(JSON.parse(logged[0] ?? "")).toEqual({
       event: "job_match",
@@ -263,6 +293,8 @@ describe("handleJobMatchRequest, an analysis", () => {
       requirements: 3,
       atLimit: false,
       durationMs: 1_200,
+      extractMs: 0,
+      matchMs: 0,
       ...bothCost,
       costMicroUsd: costMicroUsd(jobMatchModel, bothCost),
     });
@@ -275,8 +307,8 @@ describe("handleJobMatchRequest, an analysis", () => {
       matched([{ requirementId: "r1", match: "missing", evidenceIds: [], years: null }]),
     );
     const { deps: all, recorded } = deps(fake);
-    const body = (await (await handleJobMatchRequest(post(), all)).json()) as JobMatchResponse;
-    expect(body).toMatchObject({ outcome: "matched", atLimit: true });
+    const { last } = await handle(post(), all);
+    expect(last).toMatchObject({ result: { outcome: "matched", atLimit: true } });
     expect(recorded[0]).toMatchObject({ outcome: "matched", atLimit: true });
   });
 });
@@ -285,15 +317,21 @@ describe("handleJobMatchRequest, no second call", () => {
   it("answers text that is not a job description without reading the evidence or calling match", async () => {
     const fake = fakeModel(extracted([], { isJobDescription: false }));
     const { deps: all, recorded } = deps(fake);
-    const response = await handleJobMatchRequest(post(), all);
+    const response = await handle(post(), all);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ outcome: "not-a-job-description" });
+    // No second call, so no matching stage.
+    expect(response.lines).toEqual([
+      { stage: "extracting" },
+      { result: { outcome: "not-a-job-description" } },
+    ]);
     expect(all.loadEvidence).not.toHaveBeenCalled();
     expect(fake.match).not.toHaveBeenCalled();
     expect(recorded[0]).toEqual({
       outcome: "not-a-job-description",
       inputChars: description.trim().length,
       durationMs: 1_200,
+      extractMs: 0,
+      matchMs: null,
       ...extractUsage,
       costMicroUsd: costMicroUsd(jobMatchModel, extractUsage),
     });
@@ -302,25 +340,27 @@ describe("handleJobMatchRequest, no second call", () => {
   it("leaves every requirement for the interview when none is checkable, with no evidence read and no match", async () => {
     const fake = fakeModel(extracted([authorisation]));
     const { deps: all } = deps(fake);
-    expect(await (await handleJobMatchRequest(post(), all)).json()).toEqual({
-      outcome: "matched",
-      atLimit: false,
-      rows: [],
-      forInterview: [
-        { text: "Work authorisation in the EU", kind: "logistics", importance: "required" },
-      ],
-    });
+    expect((await handle(post(), all)).lines).toEqual([
+      { stage: "extracting" },
+      {
+        result: {
+          outcome: "matched",
+          atLimit: false,
+          rows: [],
+          forInterview: [
+            { text: "Work authorisation in the EU", kind: "logistics", importance: "required" },
+          ],
+        },
+      },
+    ]);
     expect(all.loadEvidence).not.toHaveBeenCalled();
     expect(fake.match).not.toHaveBeenCalled();
   });
 
   it("answers a job description with no requirements with an empty result", async () => {
     const fake = fakeModel(extracted([]));
-    expect(await (await handleJobMatchRequest(post(), deps(fake).deps)).json()).toEqual({
-      outcome: "matched",
-      atLimit: false,
-      rows: [],
-      forInterview: [],
+    expect((await handle(post(), deps(fake).deps)).last).toEqual({
+      result: { outcome: "matched", atLimit: false, rows: [], forInterview: [] },
     });
   });
 });
@@ -335,9 +375,10 @@ describe("handleJobMatchRequest, a refused request", () => {
     async (_name, body, status, failure) => {
       const fake = fakeModel(extracted([react]));
       const { deps: all, recorded } = deps(fake);
-      const response = await handleJobMatchRequest(post(body), all);
+      const response = await handle(post(body), all);
       expect(response.status).toBe(status);
-      expect(await response.json()).toEqual({ error: jobMatchMessages.invalid });
+      // A refusal is plain JSON, never a stream: the page reads it as before.
+      expect(response.body).toEqual({ error: jobMatchMessages.invalid });
       expect(fake.extract).not.toHaveBeenCalled();
       expect(recorded[0]).toMatchObject({
         outcome: "failed",
@@ -349,7 +390,7 @@ describe("handleJobMatchRequest, a refused request", () => {
   );
 
   it("refuses a body over 48 KB with 413", async () => {
-    const response = await handleJobMatchRequest(
+    const response = await handle(
       post({ description: "a".repeat(50 * 1024) }),
       deps(fakeModel(extracted([react]))).deps,
     );
@@ -359,7 +400,7 @@ describe("handleJobMatchRequest, a refused request", () => {
   it("answers a body whose upload broke off, instead of throwing, and counts it", async () => {
     const fake = fakeModel(extracted([react]));
     const { deps: all, recorded } = deps(fake);
-    const response = await handleJobMatchRequest(brokenUpload(), all);
+    const response = await handle(brokenUpload(), all);
     expect(response.status).toBe(400);
     expect(fake.extract).not.toHaveBeenCalled();
     expect(recorded).toEqual([
@@ -371,7 +412,7 @@ describe("handleJobMatchRequest, a refused request", () => {
     const controller = new AbortController();
     controller.abort();
     const { deps: all, recorded } = deps(fakeModel(extracted([react])));
-    await handleJobMatchRequest(brokenUpload(controller.signal), all);
+    await handle(brokenUpload(controller.signal), all);
     expect(recorded).toEqual([expect.objectContaining({ outcome: "abandoned" })]);
     expect(all.reportError).not.toHaveBeenCalled();
   });
@@ -394,9 +435,13 @@ describe("handleJobMatchRequest, a failed step", () => {
   it("names an extract failure, answers with one generic line, and still counts its cost", async () => {
     const fake = fakeModel({ usage: extractUsage, ok: false, failure: "max-tokens" });
     const { deps: all, recorded } = deps(fake);
-    const response = await handleJobMatchRequest(post(), all);
-    expect(response.status).toBe(502);
-    expect(await response.json()).toEqual({ error: jobMatchMessages.unavailable });
+    const response = await handle(post(), all);
+    // The status left with the first line; the failure is the last line, the same generic one.
+    expect(response.status).toBe(200);
+    expect(response.lines).toEqual([
+      { stage: "extracting" },
+      { error: jobMatchMessages.unavailable },
+    ]);
     expect(fake.match).not.toHaveBeenCalled();
     expect(recorded[0]).toMatchObject({
       outcome: "failed",
@@ -417,8 +462,8 @@ describe("handleJobMatchRequest, a failed step", () => {
       failure: "unknown-evidence",
     });
     const { deps: all, recorded } = deps(fake);
-    const response = await handleJobMatchRequest(post(), all);
-    expect(response.status).toBe(502);
+    const response = await handle(post(), all);
+    expect(response.last).toEqual({ error: jobMatchMessages.unavailable });
     expect(recorded[0]).toMatchObject({
       outcome: "failed",
       failure: "match:unknown-evidence",
@@ -430,8 +475,8 @@ describe("handleJobMatchRequest, a failed step", () => {
     const failure = new Error("connection refused");
     const fake = fakeModel(extracted([react]));
     const { deps: all, recorded } = deps(fake, { loadEvidence: () => Promise.reject(failure) });
-    const response = await handleJobMatchRequest(post(), all);
-    expect(response.status).toBe(502);
+    const response = await handle(post(), all);
+    expect(response.last).toEqual({ error: jobMatchMessages.unavailable });
     expect(all.reportError).toHaveBeenCalledExactlyOnceWith(failure);
     expect(fake.match).not.toHaveBeenCalled();
     expect(recorded[0]).toMatchObject({ outcome: "failed", failure: "evidence:unavailable" });
@@ -443,9 +488,9 @@ describe("handleJobMatchRequest, a failed step", () => {
     const { deps: all, recorded } = deps(fake, {
       loadEvidence: () => new Promise<never>(() => undefined),
     });
-    const pending = handleJobMatchRequest(post(), all);
+    const pending = handle(post(), all);
     await vi.advanceTimersByTimeAsync(evidenceTimeoutMs);
-    expect((await pending).status).toBe(502);
+    expect((await pending).last).toEqual({ error: jobMatchMessages.unavailable });
     expect(recorded[0]).toMatchObject({ outcome: "failed", failure: "evidence:unavailable" });
     expect(fake.match).not.toHaveBeenCalled();
   });
@@ -464,7 +509,7 @@ describe("handleJobMatchRequest, a visitor who leaves", () => {
       });
     });
     const { deps: all, recorded } = deps(fake);
-    await handleJobMatchRequest(post(undefined, controller.signal), all);
+    await handle(post(undefined, controller.signal), all);
     expect(recorded).toEqual([
       {
         outcome: "abandoned",
@@ -478,7 +523,7 @@ describe("handleJobMatchRequest, a visitor who leaves", () => {
   it("never counts a call's own aborted as a failure, even before the request's signal says so", async () => {
     const fake = fakeModel({ usage: extractUsage, ok: false, failure: "aborted" });
     const { deps: all, recorded } = deps(fake);
-    await handleJobMatchRequest(post(), all);
+    await handle(post(), all);
     expect(recorded[0]?.outcome).toBe("abandoned");
   });
 
@@ -490,7 +535,7 @@ describe("handleJobMatchRequest, a visitor who leaves", () => {
       return Promise.resolve(extracted([react]));
     });
     const { deps: all, recorded } = deps(fake);
-    await handleJobMatchRequest(post(undefined, controller.signal), all);
+    await handle(post(undefined, controller.signal), all);
     expect(all.loadEvidence).not.toHaveBeenCalled();
     expect(fake.match).not.toHaveBeenCalled();
     expect(recorded[0]?.outcome).toBe("abandoned");
@@ -505,7 +550,7 @@ describe("handleJobMatchRequest, a visitor who leaves", () => {
         return Promise.resolve(evidence);
       },
     });
-    await handleJobMatchRequest(post(undefined, controller.signal), all);
+    await handle(post(undefined, controller.signal), all);
     expect(fake.match).not.toHaveBeenCalled();
     expect(recorded[0]?.outcome).toBe("abandoned");
   });
@@ -518,7 +563,85 @@ describe("handleJobMatchRequest, a visitor who leaves", () => {
       return Promise.resolve(extracted([], { isJobDescription: false }));
     });
     const { deps: all, recorded } = deps(fake);
-    await handleJobMatchRequest(post(undefined, controller.signal), all);
+    await handle(post(undefined, controller.signal), all);
     expect(recorded[0]?.outcome).toBe("abandoned");
+  });
+});
+
+describe("handleJobMatchRequest, the stream", () => {
+  it("counts each call's time apart from the whole", async () => {
+    // Started at 0; extract runs from 100 to 4 100; the evidence and match from 4 100 to 13 100; ends at 13 200.
+    const readings = [0, 100, 4_100, 4_100, 4_100, 13_100, 13_200];
+    const now = () => new Date(Date.UTC(2026, 11, 7) + (readings.shift() ?? 13_200));
+    const fake = fakeModel(
+      extracted([react]),
+      matched([
+        { requirementId: "r1", match: "strong", evidenceIds: ["skill:react"], years: null },
+      ]),
+    );
+    const { deps: all, recorded } = deps(fake, { now });
+    await handle(post(), all);
+    expect(recorded[0]).toMatchObject({ durationMs: 13_200, extractMs: 4_000, matchMs: 9_000 });
+    expect(JSON.parse(logged[0] ?? "")).toMatchObject({
+      durationMs: 13_200,
+      extractMs: 4_000,
+      matchMs: 9_000,
+    });
+  });
+
+  it("sends the first stage before extract answers, so the page can show it while it waits", async () => {
+    let answer: (outcome: Awaited<ReturnType<JobMatchModel["extract"]>>) => void = () => undefined;
+    const fake = fakeModel(extracted([react]));
+    fake.extract.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const response = await handleJobMatchRequest(post(), deps(fake).deps);
+    const reader = response.body?.getReader();
+    const first = await reader?.read();
+    expect(new TextDecoder().decode(first?.value)).toBe('{"stage":"extracting"}\n');
+    expect(fake.extract).toHaveBeenCalledOnce();
+    answer(extracted([], { isJobDescription: false }));
+    await reader?.cancel();
+  });
+
+  it("reports a step that throws, answers the generic line and counts it as internal", async () => {
+    const failure = new Error("unexpected");
+    const fake = fakeModel(extracted([react]));
+    fake.extract.mockImplementation(() => Promise.reject(failure));
+    const { deps: all, recorded } = deps(fake);
+    const response = await handle(post(), all);
+    expect(response.last).toEqual({ error: jobMatchMessages.unavailable });
+    expect(all.reportError).toHaveBeenCalledExactlyOnceWith(failure);
+    expect(recorded[0]).toMatchObject({ outcome: "failed", failure: "internal" });
+  });
+
+  it("finishes and counts the analysis when the page stops reading in the middle", async () => {
+    let answer: (outcome: Awaited<ReturnType<JobMatchModel["extract"]>>) => void = () => undefined;
+    const fake = fakeModel(extracted([react]));
+    fake.extract.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    fake.match.mockResolvedValue(
+      matched([
+        { requirementId: "r1", match: "strong", evidenceIds: ["skill:react"], years: null },
+      ]),
+    );
+    const { deps: all, recorded } = deps(fake);
+    const response = await handleJobMatchRequest(post(), all);
+    await response.body?.cancel();
+    // The matching stage and the last line are sent to a stream nobody reads any more.
+    answer(extracted([react]));
+    await vi.waitFor(() => {
+      expect(recorded).toHaveLength(1);
+    });
+    expect(recorded[0]?.outcome).toBe("matched");
+    expect(all.reportError).not.toHaveBeenCalled();
+    expect(logged).toHaveLength(1);
   });
 });

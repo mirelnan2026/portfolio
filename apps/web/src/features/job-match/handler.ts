@@ -7,21 +7,25 @@ import {
 import { fail, ok, type Result, toYearMonth, type YearMonth } from "@mirelnan/domain";
 import { costMicroUsd, type TokenUsage } from "@/server/model-pricing";
 import { withinTime } from "@/server/within-time";
-import type {
-  Abandonment,
-  AnalysisCost,
-  AnalysisFailure,
-  AnalysisStats,
-  CountedRequirement,
-  JobMatchError,
-  JobMatchResponse,
-  ShownEvidence,
+import {
+  type Abandonment,
+  type AnalysisCost,
+  type AnalysisFailure,
+  type AnalysisStage,
+  type AnalysisStats,
+  type AnalysisTiming,
+  type CountedRequirement,
+  type JobMatchError,
+  type JobMatchResponse,
+  type JobMatchStreamLine,
+  type ShownEvidence,
+  streamContentType,
 } from "./contract";
 import { shownEvidence } from "./evidence-links";
 import { jobMatchModel } from "./extract";
 import { jobMatchMessages } from "./messages";
 import type { JobMatchModel } from "./model";
-import { parseJobMatchRequest } from "./request";
+import { parseJobMatchRequest, type RequestFailure } from "./request";
 
 /** A visitor who left, whatever step noticed it: counted as abandoned, never as failed. */
 function isAbandonment(failure: AnalysisFailure): failure is Abandonment {
@@ -62,19 +66,22 @@ type Analysis =
 interface Tally {
   usage: TokenUsage;
   inputChars: number;
+  extractMs: number | null;
+  matchMs: number | null;
 }
 
 /**
- * The pipeline (ADR 0019): each step returns a result, and the first failure leaves with its name. Read the request,
- * extract, stop for text that is not a job description, keep the checkable requirements, load the evidence, match.
- * Nothing is repaired, and no step throws for an expected outcome.
+ * The pipeline (ADR 0019): each step returns a result, and the first failure leaves with its name. Extract, stop for
+ * text that is not a job description, keep the checkable requirements, load the evidence, match. Nothing is repaired,
+ * and no step throws for an expected outcome. `onStage` is told when each call begins, for the page.
  */
 async function analyse(
-  request: Request,
+  description: string,
+  signal: AbortSignal,
   deps: JobMatchHandlerDeps,
   tally: Tally,
+  onStage: (stage: AnalysisStage) => void,
 ): Promise<Result<Analysis, AnalysisFailure>> {
-  const { signal } = request;
   // A function, not the property: TypeScript would keep `signal.aborted` false after the first check, but the
   // visitor can leave during any await.
   const visitorLeft = () => signal.aborted;
@@ -82,13 +89,12 @@ async function analyse(
     tally.usage.inputTokens += usage.inputTokens;
     tally.usage.outputTokens += usage.outputTokens;
   };
+  const since = (start: Date) => deps.now().getTime() - start.getTime();
 
-  const parsed = await parseJobMatchRequest(request);
-  if (!parsed.ok) return fail(`request:${parsed.failure}`);
-  const { description } = parsed.value;
-  tally.inputChars = description.length;
-
+  onStage("extracting");
+  const extractStarted = deps.now();
   const extracted = await deps.model.extract(description, signal);
+  tally.extractMs = since(extractStarted);
   add(extracted.usage);
   if (!extracted.ok) return fail(`extract:${extracted.failure}`);
   const { isJobDescription, requirements, atLimit } = extracted.value;
@@ -100,6 +106,24 @@ async function analyse(
   if (checkable.length === 0) return ok({ outcome: "matched", atLimit, judged: [], forInterview });
   if (visitorLeft()) return fail("aborted");
 
+  onStage("matching");
+  const matchStarted = deps.now();
+  const matched = await matchAgainstEvidence(checkable, signal, deps, add, visitorLeft);
+  tally.matchMs = since(matchStarted);
+  if (!matched.ok) return matched;
+  return ok({ outcome: "matched", atLimit, judged: matched.value, forInterview });
+}
+
+type Judged = (Analysis & { outcome: "matched" })["judged"];
+
+/** The second call's step: read the CV's evidence for this month, then match the checkable requirements against it. */
+async function matchAgainstEvidence(
+  checkable: ExtractedRequirement[],
+  signal: AbortSignal,
+  deps: JobMatchHandlerDeps,
+  add: (usage: TokenUsage) => void,
+  visitorLeft: () => boolean,
+): Promise<Result<Judged, AnalysisFailure>> {
   let evidence: BuiltEvidence;
   try {
     evidence = await withinTime(
@@ -120,13 +144,14 @@ async function analyse(
 
   // The check answered every requirement sent exactly once, so each finds its match.
   const checkedOf = new Map(matched.value.map((checked) => [checked.requirementId, checked]));
-  const judged = sent.flatMap(({ id, requirement }) => {
-    const checked = checkedOf.get(id);
-    return checked === undefined
-      ? []
-      : [{ requirement, checked, evidence: shownEvidence(checked.evidenceIds, evidence.views) }];
-  });
-  return ok({ outcome: "matched", atLimit, judged, forInterview });
+  return ok(
+    sent.flatMap(({ id, requirement }) => {
+      const checked = checkedOf.get(id);
+      return checked === undefined
+        ? []
+        : [{ requirement, checked, evidence: shownEvidence(checked.evidenceIds, evidence.views) }];
+    }),
+  );
 }
 
 /** The page's response: rows in the description's order, and what is left for the interview. */
@@ -172,11 +197,18 @@ function countedOf(analysis: Analysis & { outcome: "matched" }): CountedRequirem
   ];
 }
 
-/** A refused request is the visitor's to fix (413, 400); anything after it is ours (502). One line each, generic. */
-function failureResponse(failure: AnalysisFailure): Response {
-  const status = failure === "request:too-large" ? 413 : failure.startsWith("request:") ? 400 : 502;
-  const error = status === 502 ? jobMatchMessages.unavailable : jobMatchMessages.invalid;
-  return Response.json({ error } satisfies JobMatchError, { status, headers: noStore });
+/** A refused request is the visitor's to fix: 413 for a body too large, 400 otherwise, with one generic line. */
+function refusalResponse(failure: RequestFailure): Response {
+  const status = failure === "too-large" ? 413 : 400;
+  return Response.json({ error: jobMatchMessages.invalid } satisfies JobMatchError, {
+    status,
+    headers: noStore,
+  });
+}
+
+/** The last line of a stream: the result for the page, or the one generic line for any failure after the request. */
+function lastLine(result: Result<Analysis, AnalysisFailure>): JobMatchStreamLine {
+  return result.ok ? { result: responseOf(result.value) } : { error: jobMatchMessages.unavailable };
 }
 
 /**
@@ -187,7 +219,7 @@ function statsOf(
   result: Result<Analysis, AnalysisFailure>,
   visitorLeft: boolean,
   inputChars: number,
-  durationMs: number,
+  timing: AnalysisTiming,
   cost: AnalysisCost,
 ): AnalysisStats {
   const abandoned: AnalysisStats = { outcome: "abandoned", ...cost };
@@ -195,36 +227,103 @@ function statsOf(
   if (!result.ok) {
     const { failure } = result;
     if (isAbandonment(failure)) return abandoned;
-    return { outcome: "failed", failure, inputChars, durationMs, ...cost };
+    return { outcome: "failed", failure, inputChars, ...timing, ...cost };
   }
   if (result.value.outcome === "not-a-job-description") {
-    return { outcome: "not-a-job-description", inputChars, durationMs, ...cost };
+    return { outcome: "not-a-job-description", inputChars, ...timing, ...cost };
   }
   return {
     outcome: "matched",
     inputChars,
-    durationMs,
+    ...timing,
     atLimit: result.value.atLimit,
     requirements: countedOf(result.value),
     ...cost,
   };
 }
 
-/** One job match analysis over HTTP: the pipeline, then the counters and one log line, then the response. */
+/**
+ * One job match analysis over HTTP. The request is read first: a refused one is a plain 400 or 413. Then the answer
+ * is a stream (`JobMatchStreamLine`): a line when each call begins, so the page can say what is happening, and one
+ * last line with the result or the generic error. The counters and the one log line are written when it ends.
+ */
 export async function handleJobMatchRequest(
   request: Request,
   deps: JobMatchHandlerDeps,
 ): Promise<Response> {
   const started = deps.now();
-  const tally: Tally = { usage: { inputTokens: 0, outputTokens: 0 }, inputChars: 0 };
-  const result = await analyse(request, deps, tally);
-  const durationMs = deps.now().getTime() - started.getTime();
+  const tally: Tally = {
+    usage: { inputTokens: 0, outputTokens: 0 },
+    inputChars: 0,
+    extractMs: null,
+    matchMs: null,
+  };
+  const finish = (result: Result<Analysis, AnalysisFailure>) => {
+    countAndLog(
+      result,
+      request.signal.aborted,
+      tally,
+      deps,
+      deps.now().getTime() - started.getTime(),
+    );
+  };
+
+  const parsed = await parseJobMatchRequest(request);
+  if (!parsed.ok) {
+    finish(fail(`request:${parsed.failure}`));
+    return refusalResponse(parsed.failure);
+  }
+  const { description } = parsed.value;
+  tally.inputChars = description.length;
+
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      const send = (line: JobMatchStreamLine) => {
+        try {
+          controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`));
+        } catch {
+          // The visitor left and the stream is closed: nothing to send it to.
+        }
+      };
+      // Not awaited: `start` returns at once, so each line reaches the visitor as it is sent.
+      void (async () => {
+        let result: Result<Analysis, AnalysisFailure>;
+        try {
+          result = await analyse(description, request.signal, deps, tally, (stage) => {
+            send({ stage });
+          });
+        } catch (error) {
+          deps.reportError(error);
+          result = fail("internal");
+        }
+        finish(result);
+        send(lastLine(result));
+        try {
+          controller.close();
+        } catch {
+          // Already closed by a visitor who left.
+        }
+      })();
+    },
+  });
+  return new Response(body, { headers: { "Content-Type": streamContentType, ...noStore } });
+}
+
+/** The counters and the one log line for an analysis that ended, however it ended. */
+function countAndLog(
+  result: Result<Analysis, AnalysisFailure>,
+  visitorLeft: boolean,
+  tally: Tally,
+  deps: JobMatchHandlerDeps,
+  durationMs: number,
+): void {
   const cost: AnalysisCost = {
     ...tally.usage,
     costMicroUsd: costMicroUsd(jobMatchModel, tally.usage),
   };
-
-  const stats = statsOf(result, request.signal.aborted, tally.inputChars, durationMs, cost);
+  const timing: AnalysisTiming = { durationMs, extractMs: tally.extractMs, matchMs: tally.matchMs };
+  const stats = statsOf(result, visitorLeft, tally.inputChars, timing, cost);
   deps.record(stats);
 
   // The one info line per analysis the server keeps: outcome, failure, counts, time and cost, never the description,
@@ -237,11 +336,8 @@ export async function handleJobMatchRequest(
       failure: stats.outcome === "failed" ? stats.failure : null,
       requirements: stats.outcome === "matched" ? stats.requirements.length : 0,
       atLimit: stats.outcome === "matched" ? stats.atLimit : false,
-      durationMs,
+      ...timing,
       ...cost,
     }),
   );
-
-  if (!result.ok) return failureResponse(result.failure);
-  return Response.json(responseOf(result.value), { headers: noStore });
 }

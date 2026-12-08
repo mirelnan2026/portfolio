@@ -1,15 +1,38 @@
 import "server-only";
 import { createStatsCounter, type StatsCounterDeps } from "@/server/stats-store";
-import type { AnalysisStats } from "./contract";
+import type { AnalysisStats, AnalysisTiming } from "./contract";
 
 /** Adds `by` to a field, creating it at 0 first. */
 function bump(fields: Record<string, number>, field: string, by = 1): void {
   fields[field] = (fields[field] ?? 0) + by;
 }
 
+/** The bands an analysis's time is counted in: a sum gives the average, the bands show the slow ones. */
+export function durationBand(durationMs: number): string {
+  if (durationMs < 15_000) return "duration:<15s";
+  if (durationMs < 30_000) return "duration:15-30s";
+  if (durationMs < 45_000) return "duration:30-45s";
+  return "duration:45s+";
+}
+
+/** Each call's time and how many ran it, so each call's average is a division; a step that did not run adds none. */
+function timingFields(fields: Record<string, number>, timing: AnalysisTiming): void {
+  fields.durationMs = timing.durationMs;
+  fields[durationBand(timing.durationMs)] = 1;
+  if (timing.extractMs !== null) {
+    fields["extract:runs"] = 1;
+    fields["extract:ms"] = timing.extractMs;
+  }
+  if (timing.matchMs !== null) {
+    fields["match:runs"] = 1;
+    fields["match:ms"] = timing.matchMs;
+  }
+}
+
 /**
  * The fields one analysis adds to its day (ADR 0018): how it ended, its requirements by label and kind, how each was
- * matched, which records were cited, and its size, time and cost (summed, so an average is a division). A visitor
+ * matched, which records were cited, and its size, time (in all, per call, and its band) and cost (summed, so an average is a
+ * division). A visitor
  * who left adds only `outcome:abandoned` and its cost: it is not in `requests`, but its cost is in the day's. Numbers
  * and values from fixed lists only: never a word of the description or of a requirement.
  */
@@ -24,7 +47,7 @@ export function analysisFields(stats: AnalysisStats): Record<string, number> {
 
   fields.requests = 1;
   fields.inputChars = stats.inputChars;
-  fields.durationMs = stats.durationMs;
+  timingFields(fields, stats);
   if (stats.outcome === "failed") {
     fields[`failed:${stats.failure}`] = 1;
     return fields;

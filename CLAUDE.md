@@ -670,7 +670,11 @@ code review checks security.
   h) and `job-match-global` (all visitors, daily, its number only in `JOB_MATCH_GLOBAL_DAILY_LIMIT`, so an attack on job
   match cannot use up the workspace the chat spends from; an Upstash timeout denies), the body measured before it is
   read (48 KB), zod (200–10 000 characters), then the two calls with `max_tokens`, timeouts and the visitor's
-  cancellation (`app/api/job-match/route.ts` lists the checks for `firstRefusal` from `server/request-guards.ts`, which
+  cancellation; a request refused up to zod is plain JSON with its status, one that passes is a `200` NDJSON stream
+  (`JobMatchStreamLine` in `contract.ts`: `{"stage":"extracting"}`, `{"stage":"matching"}`, then one last line,
+  `{"result"}` or the generic `{"error"}`; ADR 0018's 2026-12-08 amendment), read by `requestJobMatch` (`onStage`,
+  lines split across chunks, at most 1 MB, a stream cut short is `unavailable`); each call's time is counted
+  (`extractMs`, `matchMs`, a band per analysis) (`app/api/job-match/route.ts` lists the checks for `firstRefusal` from `server/request-guards.ts`, which
   also holds `sameOrigin` and `jsonContentType`; tested with its dependencies faked, and `e2e/job-match-api.spec.ts`
   checks the two refusals on the build). Nothing the visitor wrote is stored (the runtime role stays read-only); only
   counters in `jobmatch:stats:<env>:<day>`, numbers and fixed-list values only (the ADR's table), never requirement

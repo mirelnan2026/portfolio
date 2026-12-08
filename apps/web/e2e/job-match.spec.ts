@@ -41,6 +41,20 @@ interface Reply {
 }
 
 /**
+ * What the route sends for a reply: a 200 is a stream (the stages, then the result as its last line), any other status
+ * a plain JSON error, as the route answers a refusal.
+ */
+function fulfilment({ status, json }: Reply) {
+  if (status !== 200) return { status, json };
+  const lines = [{ stage: "extracting" }, { stage: "matching" }, { result: json }];
+  return {
+    status,
+    contentType: "application/x-ndjson; charset=utf-8",
+    body: lines.map((line) => `${JSON.stringify(line)}\n`).join(""),
+  };
+}
+
+/**
  * Answers every analysis with `reply` (or holds it until `release` is called, for the running state), and records
  * the bodies the page sent.
  */
@@ -54,7 +68,7 @@ async function fakeJobMatch(page: Page, reply: Reply | "hold") {
     sent.push(route.request().postDataJSON());
     const answer = reply === "hold" ? await held : reply;
     // A cancelled request is gone by the time it is released: nothing left to answer.
-    await route.fulfill({ status: answer.status, json: answer.json }).catch(() => undefined);
+    await route.fulfill(fulfilment(answer)).catch(() => undefined);
   });
   return {
     sent,
@@ -335,9 +349,11 @@ test.describe("a matched result", () => {
     await page.route("**/api/job-match", async (route) => {
       calls += 1;
       await route.fulfill(
-        calls === 1
-          ? { status: 200, json: mockResult }
-          : { status: 503, json: { error: jobMatchMessages.unavailable } },
+        fulfilment(
+          calls === 1
+            ? { status: 200, json: mockResult }
+            : { status: 503, json: { error: jobMatchMessages.unavailable } },
+        ),
       );
     });
     await field(page).fill(description);
@@ -358,10 +374,12 @@ test.describe("a matched result", () => {
     let calls = 0;
     await page.route("**/api/job-match", async (route) => {
       calls += 1;
-      await route.fulfill({
-        status: 200,
-        json: calls === 1 ? mockResult : { outcome: "not-a-job-description" },
-      });
+      await route.fulfill(
+        fulfilment({
+          status: 200,
+          json: calls === 1 ? mockResult : { outcome: "not-a-job-description" },
+        }),
+      );
     });
     await field(page).fill(description);
     await analyse(page).click();
@@ -406,7 +424,7 @@ test.describe("a matched result", () => {
       calls += 1;
       if (calls > 1) await held;
       answered = await route
-        .fulfill({ status: 200, json: mockResult })
+        .fulfill(fulfilment({ status: 200, json: mockResult }))
         .then(() => true)
         .catch(() => false);
     });
@@ -446,7 +464,7 @@ test.describe("a matched result", () => {
     await page.route("**/api/job-match", async (route) => {
       calls += 1;
       if (calls > 1) await held;
-      await route.fulfill({ status: 200, json: mockResult });
+      await route.fulfill(fulfilment({ status: 200, json: mockResult }));
     });
     await field(page).fill(description);
     await analyse(page).click();
