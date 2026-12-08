@@ -81,8 +81,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {process.env.CHAT_ENABLED === "true" ? <ChatOpenProvider>{page}</ChatOpenProvider> : page}
         </ThemeProvider>
 
-        {/* Cookieless page views, served first-party from /_vercel/insights (no consent banner needed). */}
-        <Analytics />
+        {/* Cookieless page views, served first-party from /_vercel/insights (no consent banner needed). Not under
+            `next dev`: there the package loads a debug script from Vercel's CDN, which the CSP (`'self'`) blocks, and a
+            local run counts nothing anyway. */}
+        {process.env.NODE_ENV === "production" ? <Analytics /> : null}
       </body>
     </html>
   );
