@@ -67,12 +67,15 @@ export const openingLength = 60;
  * last whole word within `openingLength` (or inside a first word longer than that), with "…" when it was cut.
  */
 export function descriptionOpening(text: string): string {
-  const flat = text.replace(/\s+/g, " ").trim();
-  if (flat.length <= openingLength) return flat;
+  // By characters, not UTF-16 units, so an emoji at the cut is never split in half (code review, 2026-12-08).
+  const flat = Array.from(text.replace(/\s+/g, " ").trim());
+  if (flat.length <= openingLength) return flat.join("");
   // The last space up to one character past the limit: a word that ends exactly at it is kept whole.
   const lastSpace = flat.lastIndexOf(" ", openingLength);
-  const cut = flat.slice(0, lastSpace > 0 ? lastSpace : openingLength);
-  return `${cut.replace(/[\s,;:.\-–—]+$/u, "")}…`;
+  const cut = flat.slice(0, lastSpace > 0 ? lastSpace : openingLength).join("");
+  // Punctuation before the ellipsis goes, unless nothing else is left ("———— …" stays as typed).
+  const trimmed = cut.replace(/[\s,;:.\-–—]+$/u, "");
+  return `${trimmed === "" ? cut : trimmed}…`;
 }
 
 /** Under the heading of a result that came back after a request that gave none (ADR 0018, 2026-12-08). */

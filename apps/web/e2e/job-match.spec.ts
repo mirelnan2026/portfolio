@@ -200,6 +200,21 @@ test("shows the route's line for a failure, and lets the same text be analysed a
 });
 
 // Focus was on the progress area's heading, which goes with the request: it must not fall to the page (WCAG 2.4.3).
+// Code review, 2026-12-08: Next runs the page's effects again when Back shows it, and the progress area took focus
+// and scrolled to its heading a second time.
+test("takes focus for a running analysis once, not again on Back", async ({ page }) => {
+  await fakeJobMatch(page, "hold");
+  await field(page).fill(description);
+  await analyse(page).click();
+  await expect(page.locator(":focus")).toHaveText("Requirements and evidence");
+  await page.getByRole("banner").getByRole("link", { name: "Mirel Nan" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goBack();
+  await expect(page.getByTestId("analysis-progress")).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page.locator(":focus")).not.toHaveText("Requirements and evidence");
+});
+
 test("gives focus back to the button, above the alert, when a request ends without a result", async ({
   page,
 }) => {

@@ -140,7 +140,7 @@ describe("analysisFields", () => {
     });
   });
 
-  it("counts a request refused before any call with its time and band, and no call's time", () => {
+  it("counts a request refused before any call with its time, and no band nor call's time", () => {
     const fields = analysisFields({
       outcome: "failed",
       failure: "request:too-short",
@@ -150,8 +150,8 @@ describe("analysisFields", () => {
       matchMs: null,
       ...cost,
     });
-    expect(fields).toMatchObject({ durationMs: 3, "duration:<15s": 1 });
-    expect(Object.keys(fields).filter((key) => /^(extract|match):/.test(key))).toEqual([]);
+    expect(fields).toMatchObject({ durationMs: 3 });
+    expect(Object.keys(fields).filter((key) => /^(extract|match|duration):/.test(key))).toEqual([]);
   });
 
   it.each([

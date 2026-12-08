@@ -146,13 +146,14 @@ a requirement or the IP:
 `outcome` is `matched`, `not-a-job-description`, `failed` (with `failure`, `<step>:<reason>`, or `internal` for a step
 that threw) or `abandoned` (the visitor left). `extractMs` is the extract call, `matchMs` the evidence read and the
 match call, each `null` when the step did not run. It counts into its own hash, `jobmatch:stats:<env>:<YYYY-MM-DD>`, with the chat's rules (90 days,
-written after the response, numbers and fixed-list values only):
+written when the analysis ends, before the stream's last line and whether or not anyone still reads it, numbers and
+fixed-list values only):
 
 | Field                                                         | What it counts                                                                                                                    |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `requests`, `inputChars`, `durationMs`                        | analyses that ran to an end (not the abandoned ones), their total length and time: averages divide                                |
 | `extract:ms`, `extract:runs`, `match:ms`, `match:runs`        | each call's total time and how many analyses ran it: `extract:ms / extract:runs` is extract's average                             |
-| `duration:<band>`                                             | analyses by how long they took: `<15s`, `15-30s`, `30-45s`, `45s+`                                                                |
+| `duration:<band>`                                             | analyses where a call ran, by how long they took: `<15s`, `15-30s`, `30-45s`, `45s+` (a refused request has no band)              |
 | `outcome:<outcome>`                                           | each ending, `abandoned` included                                                                                                 |
 | `failed:<step>:<reason>`                                      | a failed analysis, by step (`request`, `extract`, `evidence`, `match`) and reason (`timeout`, `api-error`, `unknown-evidence`, …) |
 | `atLimit`                                                     | descriptions where extract stopped at 40 requirements (the visitor was told only 40 were analysed)                                |

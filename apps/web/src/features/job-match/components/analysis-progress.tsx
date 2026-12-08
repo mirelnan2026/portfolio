@@ -30,9 +30,13 @@ export function AnalysisProgress({
   // `focus()` alone scrolls only as far as the heading needs to be visible: below the field it landed at the bottom
   // of the screen, the skeleton and Cancel under it (seen at 874×700, 2026-12-08). The heading goes to the top instead,
   // under the sticky header (`scroll-padding-top`), smoothly only when motion is allowed (the page's CSS decides).
+  // Once per request: effects run again when Next shows the page after Back (it was kept hidden in an Activity), and
+  // a second focus there would pull the visitor away from where the browser put them (code review, 2026-12-08).
+  const focused = useRef(false);
   useEffect(() => {
     const heading = headingRef.current;
-    if (heading === null) return;
+    if (heading === null || focused.current) return;
+    focused.current = true;
     heading.focus({ preventScroll: true });
     heading.scrollIntoView({ block: "start" });
   }, []);

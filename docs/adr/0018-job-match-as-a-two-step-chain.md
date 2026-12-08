@@ -729,7 +729,7 @@ from the server, or no change):
   anyone still reads the stream; a step that throws, which none should, is reported and counted as `failed:internal`.
 - **Each call's time is counted:** `extractMs` (the extract call) and `matchMs` (the evidence read and the match
   call) in the log line, and in the day's hash `extract:ms`/`extract:runs`, `match:ms`/`match:runs` and one band per
-  analysis (`duration:<15s`, `15-30s`, `30-45s`, `45s+`): the averages say which call to make faster, the bands how
+  analysis where a call ran (`duration:<15s`, `15-30s`, `30-45s`, `45s+`): the averages say which call to make faster, the bands how
   many visitors waited long.
 - **The page shows the stages where the result will be.** "Analyse the match" moves focus and scroll to "Requirements
   and evidence", which shows a skeleton of the table and the current stage in a `role="status"`, with Cancel there.

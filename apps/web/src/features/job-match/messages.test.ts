@@ -38,6 +38,18 @@ describe("descriptionOpening", () => {
     );
   });
 
+  it("never splits an emoji at the cut", () => {
+    const opening = descriptionOpening(`${"x".repeat(openingLength - 1)}😀abc and more`);
+    expect(opening).toBe(`${"x".repeat(openingLength - 1)}😀…`);
+    expect(opening.isWellFormed()).toBe(true);
+  });
+
+  it("keeps an opening made only of punctuation rather than leave nothing", () => {
+    expect(descriptionOpening(`${"-".repeat(70)} Senior Engineer`)).toBe(
+      `${"-".repeat(openingLength)}…`,
+    );
+  });
+
   it("cuts inside a first word longer than the limit", () => {
     expect(descriptionOpening("x".repeat(200))).toBe(`${"x".repeat(openingLength)}…`);
   });

@@ -644,4 +644,46 @@ describe("handleJobMatchRequest, the stream", () => {
     expect(all.reportError).not.toHaveBeenCalled();
     expect(logged).toHaveLength(1);
   });
+
+  // Code review, 2026-12-08: a throw after the analysis left the stream open (the page waited until the function's
+  // time ran out) and was reported nowhere.
+  it("still sends the result when counting it throws, and reports the error", async () => {
+    const failure = new Error("counter broke");
+    const fake = fakeModel(
+      extracted([react]),
+      matched([
+        { requirementId: "r1", match: "strong", evidenceIds: ["skill:react"], years: null },
+      ]),
+    );
+    const { deps: all } = deps(fake, {
+      record: () => {
+        throw failure;
+      },
+    });
+    const response = await handle(post(), all);
+    expect(response.last).toMatchObject({ result: { outcome: "matched" } });
+    expect(all.reportError).toHaveBeenCalledExactlyOnceWith(failure);
+  });
+
+  it("ends the stream with the generic line when shaping the result throws, and reports it", async () => {
+    const failure = new Error("cannot shape");
+    // Read only by the response, once the analysis is over and counted.
+    const broken = {
+      ...react,
+      get minMonths(): never {
+        throw failure;
+      },
+    } as ExtractedRequirement;
+    const fake = fakeModel(
+      extracted([broken]),
+      matched([
+        { requirementId: "r1", match: "strong", evidenceIds: ["skill:react"], years: null },
+      ]),
+    );
+    const { deps: all, recorded } = deps(fake);
+    const response = await handle(post(), all);
+    expect(response.last).toEqual({ error: jobMatchMessages.unavailable });
+    expect(all.reportError).toHaveBeenCalledExactlyOnceWith(failure);
+    expect(recorded[0]?.outcome).toBe("matched");
+  });
 });

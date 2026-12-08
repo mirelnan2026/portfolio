@@ -15,11 +15,15 @@ export function durationBand(durationMs: number): string {
   return "duration:45s+";
 }
 
-/** Each call's time and how many ran it, so each call's average is a division; a step that did not run adds none. */
+/**
+ * Each call's time and how many ran it, so each call's average is a division; a step that did not run adds none. The
+ * band counts only analyses where a call ran: a request refused in a few milliseconds is not a visitor who waited
+ * (code review, 2026-12-08: refusals filled the fastest band).
+ */
 function timingFields(fields: Record<string, number>, timing: AnalysisTiming): void {
   fields.durationMs = timing.durationMs;
-  fields[durationBand(timing.durationMs)] = 1;
   if (timing.extractMs !== null) {
+    fields[durationBand(timing.durationMs)] = 1;
     fields["extract:runs"] = 1;
     fields["extract:ms"] = timing.extractMs;
   }

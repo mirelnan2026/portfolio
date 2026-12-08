@@ -286,23 +286,37 @@ export async function handleJobMatchRequest(
           // The visitor left and the stream is closed: nothing to send it to.
         }
       };
-      // Not awaited: `start` returns at once, so each line reaches the visitor as it is sent.
+      // Not awaited: `start` returns at once, so each line reaches the visitor as it is sent. Nothing in it may throw
+      // out of it: an unhandled rejection is reported nowhere, and a stream never closed keeps the page waiting until
+      // the function's time runs out (code review, 2026-12-08). Whatever happens, a last line goes and the stream ends.
       void (async () => {
-        let result: Result<Analysis, AnalysisFailure>;
+        let last: JobMatchStreamLine = { error: jobMatchMessages.unavailable };
         try {
-          result = await analyse(description, request.signal, deps, tally, (stage) => {
-            send({ stage });
-          });
+          let result: Result<Analysis, AnalysisFailure>;
+          try {
+            result = await analyse(description, request.signal, deps, tally, (stage) => {
+              send({ stage });
+            });
+          } catch (error) {
+            deps.reportError(error);
+            result = fail("internal");
+          }
+          // Counting that fails must not cost the visitor the result.
+          try {
+            finish(result);
+          } catch (error) {
+            deps.reportError(error);
+          }
+          last = lastLine(result);
         } catch (error) {
           deps.reportError(error);
-          result = fail("internal");
-        }
-        finish(result);
-        send(lastLine(result));
-        try {
-          controller.close();
-        } catch {
-          // Already closed by a visitor who left.
+        } finally {
+          send(last);
+          try {
+            controller.close();
+          } catch {
+            // Already closed by a visitor who left.
+          }
         }
       })();
     },
