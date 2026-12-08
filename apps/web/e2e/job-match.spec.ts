@@ -136,6 +136,19 @@ test("sends the description and says it is running, then cancels back to the for
   await expect(main(page).getByRole("alert")).toHaveCount(0);
 });
 
+// Code review, 2026-12-08: Cancel went away with the request while it had focus, which fell to the page (WCAG 2.4.3).
+test("gives focus to the button when a reply ends the request while Cancel has it", async ({
+  page,
+}) => {
+  const { release } = await fakeJobMatch(page, "hold");
+  await field(page).fill(description);
+  await analyse(page).click();
+  await page.getByRole("button", { name: "Cancel" }).focus();
+  release({ status: 429, json: { error: jobMatchMessages.tooFast } });
+  await expect(main(page).getByRole("alert")).toHaveText(jobMatchMessages.tooFast);
+  await expect(analyse(page)).toBeFocused();
+});
+
 test("shows the route's line for a failure, and lets the same text be analysed again", async ({
   page,
 }) => {
@@ -336,6 +349,92 @@ test.describe("a matched result", () => {
     await expect(main(page).getByRole("alert")).toHaveText(jobMatchMessages.unavailable);
     await expect(page.getByRole("heading", { name: "Requirements and evidence" })).toBeVisible();
     await expectNoViolations(page);
+  });
+
+  // Code review, 2026-12-08: the reply replaced the result, so the table and the importances set were lost.
+  test("keeps the result and its importances under the line for a text that is not a job description", async ({
+    page,
+  }) => {
+    let calls = 0;
+    await page.route("**/api/job-match", async (route) => {
+      calls += 1;
+      await route.fulfill({
+        status: 200,
+        json: calls === 1 ? mockResult : { outcome: "not-a-job-description" },
+      });
+    });
+    await field(page).fill(description);
+    await analyse(page).click();
+    const kubernetes = main(page).getByRole("combobox", { name: "Importance for Kubernetes" });
+    await kubernetes.selectOption("medium");
+
+    await field(page).fill(`${description} Remote.`);
+    await analyse(page).click();
+    await expect(main(page).getByRole("alert")).toHaveText(jobMatchMessages.notAJobDescription);
+    await expect(page.getByRole("heading", { name: "Requirements and evidence" })).toBeVisible();
+    await expect(kubernetes).toHaveValue("medium");
+    await expect(analyse(page)).toHaveAccessibleDescription(
+      "Already analysed: change the text to analyse it again.",
+    );
+    await expectNoViolations(page);
+  });
+
+  test("leaves focus in the field when the visitor went back to it while waiting", async ({
+    page,
+  }) => {
+    const { release } = await fakeJobMatch(page, "hold");
+    await field(page).fill(description);
+    await analyse(page).click();
+    await field(page).click();
+    release({ status: 200, json: mockResult });
+    await expect(page.getByRole("heading", { name: "Requirements and evidence" })).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(field(page)).toBeFocused();
+  });
+
+  // Code review, 2026-12-08: hiding the page (Next keeps it in an Activity) aborted the request, silently.
+  test("lets a running analysis finish while the visitor follows an evidence link", async ({
+    page,
+  }) => {
+    let calls = 0;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let answered = false;
+    await page.route("**/api/job-match", async (route) => {
+      calls += 1;
+      if (calls > 1) await held;
+      answered = await route
+        .fulfill({ status: 200, json: mockResult })
+        .then(() => true)
+        .catch(() => false);
+    });
+    await field(page).fill(description);
+    await analyse(page).click();
+    await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
+    await field(page).fill(`${description} Remote.`);
+    await analyse(page).click();
+    await expect(page.locator("[aria-busy]")).toHaveAttribute("aria-busy", "true");
+
+    await main(page).getByRole("link", { name: "TypeScript", exact: true }).click();
+    await expect(page).toHaveURL(/\/\?skill=typescript#skills$/);
+    release();
+    await expect.poll(() => answered).toBe(true);
+
+    await page.goBack();
+    await expect(page.locator("[aria-busy]")).toHaveAttribute("aria-busy", "false");
+    await expect(analyse(page)).toHaveAccessibleDescription(
+      "Already analysed: change the text to analyse it again.",
+    );
+  });
+
+  test("rounds the bar at both ends when everything is covered", async ({ page }) => {
+    const rows = ["React", "TypeScript"].map((text) => requirement(text, "strong"));
+    await analyseWith(page, { ...mockResult, rows });
+    const strong = page.getByTestId("coverage-bar").locator('[data-segment="strong"]');
+    await expect(strong).not.toHaveCSS("border-top-right-radius", "0px");
+    await expect(strong).not.toHaveCSS("border-top-left-radius", "0px");
   });
 
   test("marks the old result busy while the new one runs", async ({ page }) => {
@@ -565,6 +664,28 @@ test.describe("the ways in", () => {
   /** The navigation on screen: inline from `lg`, the sheet's below it. */
   const nav = (page: Page) =>
     page.getByRole("navigation", { name: "Sections" }).filter({ visible: true });
+
+  // Code review, 2026-12-08: the section links were plain anchors, so one from this page loaded the whole site again
+  // and lost what the visitor had typed (and the chat's conversation).
+  test("a section link from the page keeps it, so Back finds the field as it was", async ({
+    page,
+    isMobile,
+  }) => {
+    await field(page).fill(description);
+    await page.evaluate(() => {
+      (window as unknown as { stayed: boolean }).stayed = true;
+    });
+    if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
+    await nav(page).getByRole("link", { name: "Experience" }).click();
+    await expect(page).toHaveURL(/\/#experience$/);
+    await expect(page.getByRole("heading", { name: "Experience", level: 2 })).toBeInViewport();
+    expect(await page.evaluate(() => (window as unknown as { stayed?: boolean }).stayed)).toBe(
+      true,
+    );
+
+    await page.goBack();
+    await expect(field(page)).toHaveValue(description);
+  });
 
   test("the header links the page, last, and marks it while it is open", async ({
     page,

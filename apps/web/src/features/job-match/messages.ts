@@ -1,4 +1,9 @@
+import { descriptionLimits } from "@mirelnan/ai";
 import type { AnalyseBlocker } from "./reducer";
+
+/** The limits as the counter writes them ("10,000"), so a changed limit changes the lines too. */
+const minLength = descriptionLimits.minLength.toLocaleString("en-US");
+const maxLength = descriptionLimits.maxLength.toLocaleString("en-US");
 
 /**
  * The lines job match shows a visitor, shared by the route (which sends them) and the page (which shows them). No
@@ -42,7 +47,7 @@ export const pageFailureLines = {
  */
 export const blockerLines = {
   empty: "Paste a job description to analyse it.",
-  "too-short": "Paste at least 200 characters to analyse.",
-  "too-long": "Shorten it to 10,000 characters or fewer to analyse.",
+  "too-short": `Paste at least ${minLength} characters to analyse.`,
+  "too-long": `Shorten it to ${maxLength} characters or fewer to analyse.`,
   unchanged: "Already analysed: change the text to analyse it again.",
 } as const satisfies Record<Exclude<AnalyseBlocker, "running">, string>;

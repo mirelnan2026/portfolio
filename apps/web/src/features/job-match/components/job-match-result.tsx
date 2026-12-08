@@ -9,24 +9,26 @@ import { summarySentences } from "../summary";
 import { CoverageMeter } from "./coverage-meter";
 import { Requirements } from "./requirements";
 
-type MatchedResult = Extract<ShownResult, { outcome: "matched" }>;
-
 /**
  * A matched result (ADR 0018): the coverage, then the summary and its caution. A description with no checkable
  * requirement has no coverage, only the summary. When a result arrives, focus moves to its first heading, so a
- * keyboard or screen-reader user lands on what changed; a changed importance does not move it.
+ * keyboard or screen-reader user lands on what changed, unless `mayTakeFocus` says the visitor is busy elsewhere (the
+ * field); a changed importance does not move it.
  */
 export function JobMatchResult({
   result,
   busy,
+  mayTakeFocus,
   onImportance,
 }: {
-  result: MatchedResult;
+  result: ShownResult;
   busy: boolean;
+  /** Asked once per result, when it arrives. */
+  mayTakeFocus: () => boolean;
   onImportance: (index: number, importance: PageImportance) => void;
 }) {
   const headingRef = useRef<HTMLDivElement>(null);
-  const focusedFor = useRef<MatchedResult["groups"] | null>(null);
+  const focusedFor = useRef<ShownResult["groups"] | null>(null);
   const hasRows = result.rows.length > 0;
 
   // `groups` is new with every result and kept when an importance changes: it marks a result's arrival. Effects run
@@ -35,8 +37,8 @@ export function JobMatchResult({
   useEffect(() => {
     if (focusedFor.current === result.groups) return;
     focusedFor.current = result.groups;
-    headingRef.current?.focus();
-  }, [result.groups]);
+    if (mayTakeFocus()) headingRef.current?.focus();
+  }, [result.groups, mayTakeFocus]);
 
   return (
     <div aria-busy={busy} className="flex flex-col gap-10 border-t pt-10">

@@ -43,6 +43,10 @@ function run(...actions: JobMatchAction[]): JobMatchState {
   return actions.reduce(jobMatchReducer, initialJobMatchState);
 }
 
+function from(state: JobMatchState, ...actions: JobMatchAction[]): JobMatchState {
+  return actions.reduce(jobMatchReducer, state);
+}
+
 const typed = (text: string): JobMatchAction => ({ type: "edited", text });
 const started = (requestId: number): JobMatchAction => ({ type: "started", requestId });
 const reply = (requestId: number, value: JobMatchReply): JobMatchAction => ({
@@ -103,7 +107,7 @@ describe("analyseBlocker", () => {
 
 describe("jobMatchReducer", () => {
   it("starts with an empty field and nothing shown", () => {
-    expect(initialJobMatchState).toEqual({ status: "idle", text: "", shown: null });
+    expect(initialJobMatchState).toEqual({ status: "idle", text: "", shown: null, rejected: null });
   });
 
   it("does not start while the text cannot be analysed", () => {
@@ -116,8 +120,7 @@ describe("jobMatchReducer", () => {
   it("shows a result grouped once, with the starting importance at each row's index", () => {
     const state = run(typed(description), started(1), reply(1, matched));
     expect(state.status).toBe("idle");
-    expect(state.shown?.outcome).toBe("matched");
-    if (state.shown?.outcome !== "matched") return;
+    if (state.shown === null) throw new Error("no result");
     expect(state.shown.importances).toEqual(["low", "high", "high"]);
     expect(state.shown.groups.map(({ match }) => match)).toEqual(["strong", "partial", "missing"]);
   });
@@ -149,8 +152,52 @@ describe("jobMatchReducer", () => {
       status: "idle",
       text: description,
       shown: null,
+      rejected: null,
     });
     expect(run(typed(description), started(1), reply(1, fail("aborted"))).status).toBe("idle");
+  });
+
+  describe("a text that is not a job description", () => {
+    const notJob = reply(2, ok({ outcome: "not-a-job-description" }));
+    const done = run(typed(description), started(1), reply(1, matched));
+
+    // Code review, 2026-12-08: the reply replaced the result, so the table and the importances set were lost.
+    it("keeps the earlier result, importances included, and remembers the rejected text", () => {
+      const edited = jobMatchReducer(done, {
+        type: "importance-set",
+        index: 0,
+        importance: "high",
+      });
+      const state = from(edited, typed(otherDescription), started(2), notJob);
+      expect(state).toEqual({
+        status: "idle",
+        text: otherDescription,
+        shown: edited.shown,
+        rejected: otherDescription,
+      });
+    });
+
+    it("blocks the rejected text and the analysed one, but not a third", () => {
+      const state = from(done, typed(otherDescription), started(2), notJob);
+      expect(analyseBlocker(state)).toBe("unchanged");
+      expect(analyseBlocker(jobMatchReducer(state, typed(description)))).toBe("unchanged");
+      expect(analyseBlocker(jobMatchReducer(state, typed(`${otherDescription} More.`)))).toBeNull();
+    });
+
+    it("is forgotten once a new request starts, so a cancel does not bring its alert back", () => {
+      const rejected = from(done, typed(otherDescription), started(2), notJob);
+      const third = `${otherDescription} More.`;
+      const state = from(rejected, typed(third), started(3), { type: "cancelled" });
+      expect(state).toMatchObject({ status: "idle", rejected: null, shown: done.shown });
+    });
+
+    it("is forgotten when a result arrives", () => {
+      const rejected = from(done, typed(otherDescription), started(2), notJob);
+      const third = `${otherDescription} More.`;
+      const state = from(rejected, typed(third), started(3), reply(3, matched));
+      expect(state.rejected).toBeNull();
+      expect(state.shown?.analysedText).toBe(third);
+    });
   });
 
   it("ignores a reply to an older request, or one after a cancel", () => {
@@ -187,8 +234,7 @@ describe("jobMatchReducer", () => {
 
     it("changes one row's importance and never the order of the rows", () => {
       const state = jobMatchReducer(done, { type: "importance-set", index: 0, importance: "high" });
-      if (state.shown?.outcome !== "matched" || done.shown?.outcome !== "matched")
-        throw new Error("not matched");
+      if (state.shown === null || done.shown === null) throw new Error("no result");
       expect(state.shown.importances).toEqual(["high", "high", "high"]);
       expect(state.shown.groups).toBe(done.shown.groups);
       expect(done.shown.importances).toEqual(["low", "high", "high"]);

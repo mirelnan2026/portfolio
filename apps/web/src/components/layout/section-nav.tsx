@@ -42,7 +42,7 @@ export const navItemClass = cn(
  * The links to the page's sections: inline from `md` (from `lg` with a page link), in a sheet below it. The
  * current section is marked with `aria-current="location"`, a teal underline and the text colour, so it is not
  * shown by colour alone.
- * Links point at "/#id", so they also work from another page (the 404). A page of its own comes last (in the sheet,
+ * Links point at "/#id", so they also work from another page (job match, the 404). A page of its own comes last (in the sheet,
  * after a rule) and is marked `aria-current="page"` while it is open, with the same underline.
  */
 export function SectionNav({
@@ -126,10 +126,14 @@ export function SectionNav({
   // sections are still in the document and cannot tell.
   const current = pathname === "/" ? active : null;
 
+  // On the home page a section link is a plain anchor (the browser scrolls, smoothly when motion is allowed). Elsewhere
+  // it is a Next `Link`: a plain anchor to "/#id" loads the whole site again, and on job match that lost the result and
+  // the chat's conversation (code review, 2026-12-08).
+  const SectionLink = pathname === "/" ? "a" : Link;
   const links = (onNavigate?: () => void) =>
     sections.map(({ id, label }) => (
       <li key={id}>
-        <a
+        <SectionLink
           href={`/#${id}`}
           aria-current={current === id ? "location" : undefined}
           onClick={() => {
@@ -140,7 +144,7 @@ export function SectionNav({
           className={navItemClass}
         >
           {label}
-        </a>
+        </SectionLink>
       </li>
     ));
 

@@ -362,7 +362,8 @@ checks accessibility.
   source).
 - **Section navigation:** one indicator of the current section, in the header, no progress line. The client
   `SectionNav` renders the links inline from `md` and in a shadcn `Sheet` (focus trap, Esc, focus back to the trigger)
-  below it; links are `/#<id>` (they work from the 404). A section is marked current only on the home page (`usePathname`):
+  below it; links are `/#<id>`: plain anchors on the home page, Next `Link`s elsewhere (a plain anchor from job match
+  reloaded the site and lost its result and the chat's conversation). A section is marked current only on the home page (`usePathname`):
   elsewhere the footer alone marked the last one, and after a navigation the hidden home page keeps its sections in the
   document. A page of its own comes after the sections (`pages`, from
   the root layout behind its flag: job match's "Job match"), a Next `Link` with `aria-current="page"` while it is open
@@ -451,7 +452,10 @@ checks accessibility.
   `aria-describedby`, from `blockerLines` in `messages.ts`; the button stays focusable); a character count, like the
   limits, on `cleanDescription`'s text; while it runs one `role="status"` line, "Analysing the description…", the
   seconds outside it and "Cancel" (focus back to the button); a failure or a not-a-job-description reply is a
-  `role="alert"` under the buttons, an earlier result kept under it; the panel's state is `features/job-match/reducer.ts`
+  `role="alert"` under the buttons, an earlier result kept under it (the rejected text is remembered apart, so it is
+  not sent again); a reply that removes Cancel while it has focus gives focus to "Analyse the match", and a result
+  takes focus only from the buttons or the page, never from the field; leaving the page does not cancel a request
+  (the page is kept hidden, so Back finds the reply); the panel's state is `features/job-match/reducer.ts`
   (one union, a request id so a late reply is ignored; ADR 0018's 2026-12-07 page amendment); the last result kept in
   memory, never `localStorage`. Each piece of evidence is the data's own words: a highlight as its sentence with
   "Owned" when owned and its place as the link, any other record by its name as the link and what it adds ("TypeScript ·

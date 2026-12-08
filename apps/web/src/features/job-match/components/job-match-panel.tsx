@@ -1,7 +1,7 @@
 "use client";
 
 import { descriptionLimits } from "@mirelnan/ai";
-import { useEffect, useId, useReducer, useRef } from "react";
+import { useId, useReducer, useRef } from "react";
 import { ElapsedTime } from "@/components/elapsed-time";
 import { Button } from "@/components/ui/button";
 import { requestJobMatch } from "../client";
@@ -24,16 +24,13 @@ export function JobMatchPanel() {
   const countId = `${ids}-count`;
   const reasonId = `${ids}-reason`;
   const analyseRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const lastRequestId = useRef(0);
 
-  // Leaving the page cancels a request in flight: the route stops before the next model call.
-  useEffect(
-    () => () => {
-      controllerRef.current?.abort();
-    },
-    [],
-  );
+  // Leaving the page does not cancel a request: Next keeps the page hidden (an Activity, whose hiding runs effect
+  // cleanups), so the reply still lands and Back shows it; an abort there spent the call for nothing, silently.
+  // Closing or reloading the tab ends the request in the browser; Cancel is the one way to stop it here.
 
   const blocker = analyseBlocker(state);
   const analysing = state.status === "analysing";
@@ -45,6 +42,8 @@ export function JobMatchPanel() {
     controllerRef.current = controller;
     dispatch({ type: "started", requestId });
     const reply = await requestJobMatch(state.text, controller.signal);
+    // Cancel disappears with the request: a keyboard user on it would be left on the page itself (WCAG 2.4.3).
+    if (document.activeElement === cancelRef.current) analyseRef.current?.focus();
     dispatch({ type: "replied", requestId, reply });
   }
 
@@ -55,8 +54,19 @@ export function JobMatchPanel() {
     analyseRef.current?.focus();
   }
 
-  const notAJobDescription =
-    state.status === "idle" && state.shown?.outcome === "not-a-job-description";
+  const notAJobDescription = state.status === "idle" && state.rejected !== null;
+
+  // A result takes focus only from where the request left it (the buttons, or the page once Cancel went away), never
+  // from the field or an importance the visitor went back to while waiting.
+  const resultMayTakeFocus = () => {
+    const active = document.activeElement;
+    return (
+      active === null ||
+      active === document.body ||
+      active === analyseRef.current ||
+      active === cancelRef.current
+    );
+  };
 
   return (
     <div className="flex flex-col gap-10">
@@ -100,7 +110,13 @@ export function JobMatchPanel() {
               Analyse the match
             </Button>
             {analysing && (
-              <Button type="button" variant="outline" className="h-11 px-5" onClick={cancel}>
+              <Button
+                ref={cancelRef}
+                type="button"
+                variant="outline"
+                className="h-11 px-5"
+                onClick={cancel}
+              >
                 Cancel
               </Button>
             )}
@@ -130,11 +146,13 @@ export function JobMatchPanel() {
           )}
         </div>
       </form>
-      {/* Kept while a new analysis runs (marked busy) and under an alert after a failure (ADR 0018). */}
-      {state.shown?.outcome === "matched" && (
+      {/* Kept while a new analysis runs (marked busy), and under the alert after a failure or a text that is not a job
+          description (ADR 0018). */}
+      {state.shown !== null && (
         <JobMatchResult
           result={state.shown}
           busy={analysing}
+          mayTakeFocus={resultMayTakeFocus}
           onImportance={(index, importance) => {
             dispatch({ type: "importance-set", index, importance });
           }}

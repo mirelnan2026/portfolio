@@ -56,11 +56,16 @@ export function CoverageMeter({
             data-testid="coverage-bar"
             className="flex h-3.5 gap-0.5 rounded-full border border-input bg-background p-0.5"
           >
-            {/* A segment with no points is not drawn, so the gap only separates two drawn ones. */}
+            {/* A segment with no points is not drawn, so the gap only separates two drawn ones; the segment that reaches
+                the end of the track (Everything) is rounded there too. */}
             {points.strong > 0 && (
               <span
                 data-segment="strong"
-                className={cn("min-w-1 rounded-l-full motion-safe:transition-[width]", strongFill)}
+                className={cn(
+                  "min-w-1 rounded-l-full motion-safe:transition-[width]",
+                  strongFill,
+                  points.strong === points.total && "rounded-r-full",
+                )}
                 style={{ width: `${String((100 * points.strong) / points.total)}%` }}
               />
             )}
@@ -71,6 +76,7 @@ export function CoverageMeter({
                   "min-w-1 motion-safe:transition-[width]",
                   partialFill,
                   points.strong === 0 && "rounded-l-full",
+                  points.strong + points.partial === points.total && "rounded-r-full",
                 )}
                 style={{ width: `${String((100 * points.partial) / points.total)}%` }}
               />
