@@ -40,6 +40,18 @@ export default async function AccessibilityPage() {
           </li>
           <li>A test checks that the page fits a 320px-wide screen without scrolling sideways.</li>
           <li>
+            A test applies the text spacing WCAG allows a reader to set and checks that no text is
+            cut; another tabs through each page, forward and back, and checks that the focus is
+            never hidden under the sticky header.
+          </li>
+          {/* Behind job match's flag, compared here (ADR 0013): until launch the live site does not mention it. */}
+          {process.env.JOB_MATCH_ENABLED === "true" ? (
+            <li>
+              Job match is checked in each of its states (waiting, an error, a result, a changed
+              importance), as a table on wide screens and as cards on phones.
+            </li>
+          ) : null}
+          <li>
             A test checks that every link opening a new tab says so, and that every show or hide
             control is large enough to tap.
           </li>

@@ -1,3 +1,10 @@
+import { descriptionLimits } from "@mirelnan/ai";
+import type { AnalyseBlocker } from "./reducer";
+
+/** The limits as the counter writes them ("10,000"), so a changed limit changes the lines too. */
+const minLength = descriptionLimits.minLength.toLocaleString("en-US");
+const maxLength = descriptionLimits.maxLength.toLocaleString("en-US");
+
 /**
  * The lines job match shows a visitor, shared by the route (which sends them) and the page (which shows them). No
  * server-only code here, so the client can import it. One generic line for every failure after the request: the
@@ -33,3 +40,14 @@ export const pageFailureLines = {
   invalid: jobMatchMessages.invalid,
   unavailable: jobMatchMessages.unavailable,
 } as const satisfies Record<JobMatchPageFailure, string>;
+
+/**
+ * Why "Analyse the match" cannot run, said next to it (it stays focusable, `aria-disabled`, with this line as its
+ * description). A running analysis has no line: the status line and Cancel say it.
+ */
+export const blockerLines = {
+  empty: "Paste a job description to analyse it.",
+  "too-short": `Paste at least ${minLength} characters to analyse.`,
+  "too-long": `Shorten it to ${maxLength} characters or fewer to analyse.`,
+  unchanged: "Already analysed: change the text to analyse it again.",
+} as const satisfies Record<Exclude<AnalyseBlocker, "running">, string>;

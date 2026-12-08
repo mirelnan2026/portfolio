@@ -5,6 +5,7 @@ import { EducationAndLanguages } from "@/features/portfolio/components/education
 import { Experience } from "@/features/portfolio/components/experience";
 import { E2eErrorTrigger } from "@/components/e2e-error-trigger";
 import { ChatButton } from "@/features/chat/components/chat-button";
+import { JobMatchCard } from "@/features/job-match/components/job-match-card";
 import { Hero } from "@/features/portfolio/components/hero";
 import { Highlights } from "@/features/portfolio/components/highlights";
 import { HowIWork } from "@/features/portfolio/components/how-i-work";
@@ -86,6 +87,7 @@ export default async function HomePage() {
         <Hero
           profile={profile}
           action={process.env.CHAT_ENABLED === "true" ? <ChatButton /> : null}
+          aside={process.env.JOB_MATCH_ENABLED === "true" ? <JobMatchCard /> : null}
         />
       </PageSection>
       <PageSection tone="band">

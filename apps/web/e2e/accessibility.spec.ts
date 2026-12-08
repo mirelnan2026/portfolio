@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { focusHiddenOrUnmarked, textCutBySpacing } from "./a11y-checks";
 
 /** The chat's own button: in the header from `sm` up, floating at the bottom right on phones (variant F). */
 function chatButton(page: Page) {
@@ -17,12 +18,22 @@ const wcagAA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
  * Every page, plus states that show hidden content: a selected skill opens its panel and "Earlier experience";
  * one used only in a personal project (`nextjs`) opens "Show all" and lists the project.
  */
-const pages = ["/", "/?skill=php", "/?skill=nextjs", "/accessibility", "/no-such-page"];
+const pages = [
+  "/",
+  "/?skill=php",
+  "/?skill=nextjs",
+  "/accessibility",
+  "/job-match",
+  "/no-such-page",
+];
 
 for (const path of pages) {
   for (const colorScheme of ["light", "dark"] as const) {
     test(`${path} meets WCAG 2.2 AA in ${colorScheme}`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme });
+      // Reduced motion: axe reads the page at rest. `?skill=` scrolls smoothly to the skill and the header's current
+      // link fades its colour over 300ms; a colour read mid-transition failed `/?skill=php` in dark twice in full
+      // runs (2026-12-08), never when the test ran alone.
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       await page.goto(path);
       const { violations } = await new AxeBuilder({ page }).withTags(wcagAA).analyze();
       // Rule ids and the elements they hit, so a failure says what to fix.
@@ -34,6 +45,19 @@ for (const path of pages) {
       ).toEqual([]);
     });
   }
+}
+
+// What axe cannot see: text spacing (1.4.12) and focus under the sticky header or without an outline (2.4.11, 2.4.7).
+for (const path of ["/", "/accessibility", "/job-match"]) {
+  test(`${path} keeps every text whole with WCAG text spacing`, async ({ page }) => {
+    await page.goto(path);
+    expect(await textCutBySpacing(page)).toEqual([]);
+  });
+
+  test(`${path} never hides the focus under the header`, async ({ page }) => {
+    await page.goto(path);
+    expect(await focusHiddenOrUnmarked(page)).toEqual([]);
+  });
 }
 
 /** The answer the faked `/api/chat` gives, with its source chips (ADR 0016), so axe checks the list and its links. */

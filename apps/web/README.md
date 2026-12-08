@@ -12,7 +12,8 @@ src/
 ├─ app/                    routing only: layout, page, 404, the error pages (error.tsx inside the site,
 │                          global-error.tsx when the root layout fails), /accessibility, robots, sitemap,
 │                          the share image, /llms.txt, /api/health; /api/job-match is a composition root
-│                          (flag, guards in order, the evidence's six ports, the model, the counters)
+│                          (flag, guards in order, the evidence's six ports, the model, the counters);
+│                          /job-match is the page, behind the same flag (a ternary: off, `notFound()`)
 ├─ features/portfolio/     the portfolio feature
 │  ├─ queries.ts           every read, cached ("use cache" + cacheLife("max")), server-only
 │  ├─ *.ts                 pure, tested helpers: highlights, timeline, skills, case studies, metadata,
@@ -58,13 +59,24 @@ src/
 │                          and the last result (kept while a new analysis runs and after one fails), why
 │                          "Analyse the match" cannot run (counted on the cleaned text, as the route counts),
 │                          the importance per row and a request id so a late reply is ignored;
+│                          components/job-match-panel.tsx is the form (guide, counter, the reason the button
+│                          cannot run, Cancel, the status line, the alerts), sending through client.ts;
+│                          components/job-match-result.tsx is a matched result (focus to its heading,
+│                          aria-busy while a new one runs, the 40-requirement note, the summary and its
+│                          caution) and components/coverage-meter.tsx the band's sentence, the bar, its
+│                          legend and "How it is calculated" with each requirement's points;
+│                          components/requirements.tsx the rows grouped by match, a table from md and cards
+│                          below it, with importance-select.tsx (the native <select>), evidence-list.tsx (each
+│                          cited record, linked in the same tab, the years asked after a skill's) and
+│                          match-pill.tsx (the word and three SVG dots);
 │                          contract.ts is everything that leaves the pipeline (the response, the error body,
 │                          the failures by name, the analysis as counted), so the handler, the page and
 │                          stats.ts (the fields an analysis adds to jobmatch:stats) never import each other
 ├─ components/             shared pieces of content (take one away and an object disappears): card.tsx (the
 │                          one card surface), disclosure.tsx (every "Show all / Show fewer" toggle),
 │                          external-link.tsx (every link to a new tab), error-notice.tsx (what both error
-│                          pages show), section-heading.tsx (every section title), elapsed-time.tsx (the
+│                          pages show), section-heading.tsx (every section title), owned-badge.tsx (the
+│                          "Owned" pill of the highlights, the timeline and job match), elapsed-time.tsx (the
 │                          seconds shown while the chat or job match waits), e2e-error-trigger.tsx (the
 │                          error pages' test hook, built only with E2E_ERROR_PAGES)
 ├─ components/layout/      what places content (take one away and the placement breaks): the frame (header,
@@ -111,6 +123,12 @@ none of the chat's JavaScript. Keep the comparison in the layout: behind a helpe
 The panel keeps the conversation in the browser and sends the signed answers back unchanged (ADR 0010); answers are
 rendered as text, never as HTML.
 
+Job match follows the same rule with `JOB_MATCH_ENABLED`: the root layout passes the "Job match" link to the
+section navigation (inline from `lg` then, last in the menu below it), `app/page.tsx` passes the card beside the
+hero, and `/job-match` itself, its metadata included, is behind the comparison. `package.json` declares
+`"sideEffects": ["**/*.css"]`, so the bundler also drops the modules a dropped component imports (without it, job
+match's messages stayed in a chunk); none of our modules may rely on a side-effect-only import.
+
 ## Environment
 
 | Variable                   | Where                            | What                                                                                                                                                     |
@@ -145,6 +163,8 @@ shows whether it crosses a boundary. `evals/` and `e2e/` reach `src/` through `@
 ## Design rules
 
 - **Colours** are tokens in `src/app/globals.css` (OKLCH, `:root` and `.dark`); components never use raw colours.
+  A visual pattern used in more than one place is an `@utility` there too (`bg-hatched`, job match's Partial),
+  never an arbitrary `bg-[…]` value repeated in components.
   `theme-contrast.test.ts` checks every text pair (4.5:1) and the focus ring and inputs (3:1) in both themes.
   One accent, teal (`brand`), for information only. Text meant to be read uses `prose`; `muted-foreground` is for
   labels, periods and meta lines. Every other section sits on a full-width `band`, and cards on it use `background`.

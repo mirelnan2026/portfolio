@@ -9,6 +9,7 @@ import { getProfile } from "@/features/portfolio/queries";
 import { pageSections } from "@/features/portfolio/sections";
 import { ChatOpenProvider } from "@/features/chat/chat-open";
 import { ChatFab } from "@/features/chat/components/chat-fab";
+import { ChatMenuItem } from "@/features/chat/components/chat-menu-item";
 import { ChatPanel } from "@/features/chat/components/chat-panel";
 import { geistMono, geistSans } from "@/lib/fonts";
 import { siteUrl } from "@/lib/site";
@@ -31,7 +32,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <>
       <SiteHeader
         sections={pageSections}
+        // The flag compared here, as for the chat (ADR 0013): a build with it off has no link to the page.
+        pages={
+          process.env.JOB_MATCH_ENABLED === "true"
+            ? [{ href: "/job-match", label: "Job match" }]
+            : []
+        }
         actions={process.env.CHAT_ENABLED === "true" ? <ChatPanel /> : null}
+        menuActions={process.env.CHAT_ENABLED === "true" ? <ChatMenuItem /> : undefined}
       />
       <main id="main">{children}</main>
       <SiteFooter name={profile.name} email={profile.email} linkedinUrl={profile.linkedinUrl} />
@@ -51,9 +59,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // next-themes sets the `dark` class on <html> before React hydrates, so the server HTML and the
     // browser DOM differ there on purpose: suppressHydrationWarning silences that one attribute only.
+    // `data-scroll-behavior="smooth"`: globals.css scrolls smoothly (reduced motion aside), which Next 16 no longer
+    // turns off for a change of page; with it, a new page starts at its top at once and anchors stay smooth.
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <body className="min-h-dvh">
@@ -70,8 +81,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {process.env.CHAT_ENABLED === "true" ? <ChatOpenProvider>{page}</ChatOpenProvider> : page}
         </ThemeProvider>
 
-        {/* Cookieless page views, served first-party from /_vercel/insights (no consent banner needed). */}
-        <Analytics />
+        {/* Cookieless page views, served first-party from /_vercel/insights (no consent banner needed). Not under
+            `next dev`: there the package loads a debug script from Vercel's CDN, which the CSP (`'self'`) blocks, and a
+            local run counts nothing anyway. */}
+        {process.env.NODE_ENV === "production" ? <Analytics /> : null}
       </body>
     </html>
   );

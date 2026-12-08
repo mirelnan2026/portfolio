@@ -1,6 +1,6 @@
 import { Card } from "@/components/card";
 import type { HighlightCard } from "../highlights";
-import { OwnedBadge } from "./owned-badge";
+import { OwnedBadge } from "@/components/owned-badge";
 import { SectionHeading } from "@/components/section-heading";
 
 /** The four featured achievements, in the order their rank sets in the data. */

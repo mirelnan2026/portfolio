@@ -12,16 +12,18 @@ interface HeroProps {
   profile: Profile;
   /** A second action beside the CV (the chat's button), passed by the page so this component imports no feature. */
   action?: ReactNode;
+  /** A card beside the hero from `lg`, under it below (job match's), passed by the page for the same reason. */
+  aside?: ReactNode;
 }
 
 /**
  * The first screen: who, what, where, and the ways to get in touch. Every word comes from the profile;
  * the headline's part after " · " is the differentiator, so it gets the accent.
  */
-export function Hero({ profile, action }: HeroProps) {
+export function Hero({ profile, action, aside }: HeroProps) {
   const [role, ...focus] = profile.headline.split(" · ");
 
-  return (
+  const hero = (
     <section aria-labelledby="hero-title" className="flex max-w-3xl flex-col gap-5">
       <p className="inline-flex items-center gap-2 self-start rounded-full bg-brand-soft px-3 py-1 text-xs font-medium text-brand">
         <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />
@@ -69,5 +71,15 @@ export function Hero({ profile, action }: HeroProps) {
         </p>
       </div>
     </section>
+  );
+
+  // Without a card the hero is exactly as it was: one column at the reading width.
+  return aside === undefined || aside === null ? (
+    hero
+  ) : (
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:items-center lg:gap-10">
+      {hero}
+      {aside}
+    </div>
   );
 }

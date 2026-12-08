@@ -9,20 +9,27 @@ import { ThemeToggle } from "./theme-toggle";
  */
 export function SiteHeader({
   sections,
+  pages,
+  menuActions,
   actions,
 }: {
   sections: readonly { id: string; label: string }[];
+  /** Pages a feature adds to the navigation (job match), passed in by the root layout. */
+  pages?: readonly { href: string; label: string }[];
+  /** Controls a feature adds at the end of the phone menu (the chat's), passed in by the root layout. */
+  menuActions?: ReactNode;
   /** Controls a feature adds to the header (the chat's button), passed in by the root layout. */
   actions?: ReactNode;
 }) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur contrast-more:bg-background">
-      <div className="mx-auto flex h-(--header-height) max-w-5xl items-center justify-between px-4">
+      {/* The page sections' container (`PageSection`), padding included, so the name lines up with the content. */}
+      <div className="mx-auto flex h-(--header-height) max-w-5xl items-center justify-between px-4 sm:px-6">
         <Link href="/" className="rounded-sm font-semibold tracking-tight">
           Mirel Nan
         </Link>
         <div className="flex items-center gap-2 md:gap-6">
-          <SectionNav sections={sections} />
+          <SectionNav sections={sections} pages={pages} menuActions={menuActions} />
           {actions}
           <ThemeToggle />
         </div>

@@ -2,7 +2,7 @@
 
 - Status: Accepted, amended 2026-12-06 (see [Amendment](#amendment-2026-12-06-31-descriptions-read) and
   [the second](#amendment-2026-12-06-50-descriptions-read)) and 2026-12-07
-  ([the route](#amendment-2026-12-07-the-route))
+  ([the route](#amendment-2026-12-07-the-route), [the page](#amendment-2026-12-07-the-page))
 - Date: 2026-12-05
 
 ## Context
@@ -694,3 +694,16 @@ what is written above:
 
 Each call has a 30 s timeout and one retry (the evaluations measured a p95 of 4.5 s and at most 11 s over 753 calls),
 so the route's `maxDuration` is 150 s.
+
+## Amendment (2026-12-07): the page
+
+- **One status line while it runs:** "Analysing the description…", not one line per step. The route answers once,
+  without streaming, so the page cannot know which call is running, and a line that guessed would be wrong half the
+  time. Next to it the elapsed seconds (the chat's `ElapsedTime`), outside the status region so they are not read
+  aloud on every tick, and Cancel, which aborts the request and gives focus back to "Analyse the match".
+- **After a failure the earlier result stays** under the alert (owner decision, 2026-12-07): the visitor's reading
+  of it, importances included, is not lost to a rate limit or a network error.
+- **Text that is not a job description counts as analysed:** the same text is not sent again (its answer would be
+  the same fixed reply, for another extract call); a changed text is.
+- **The counter and the limits read the cleaned text** (`cleanDescription`, as the route measures it), so the page
+  never accepts what the route refuses, and an unchanged text with other spacing is still unchanged.

@@ -52,7 +52,7 @@ for every claim, and accessibility, security and SEO rules enforced by tooling a
   (a value, or the name of why there is none), and every AI feature has the same files, so reading one teaches the
   other.
 - **Unreleased features ship nothing.** A feature that is not launched is behind a build-time flag
-  (`CHAT_ENABLED`), inlined at compile time, so a production build without it contains none of the feature's HTML or
+  (`CHAT_ENABLED`, `JOB_MATCH_ENABLED`), inlined at compile time, so a production build without it contains none of the feature's HTML or
   JavaScript; previews and CI build it and test it end to end
   ([ADR 0013](docs/adr/0013-build-time-feature-flags.md)).
 
