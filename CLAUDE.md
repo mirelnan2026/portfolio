@@ -175,7 +175,8 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   flagged page's `metadata` goes behind the same ternary (`flag ? { … } : {}`), or the 404 keeps its title. At launch add it for Production (the chat first passes the manual pass in
   `docs/chat-preview-test.md` on a preview); once the feature stays, remove the flag, except the flag of a feature that calls a paid model,
   which stays as its kill switch, one per feature ([ADR 0017](docs/adr/0017-ai-feature-flags-as-kill-switches.md)):
-  `CHAT_ENABLED`, and `JOB_MATCH_ENABLED` (declared, on in CI and Preview, off in Production until launch). Each of the
+  `CHAT_ENABLED`, and `JOB_MATCH_ENABLED` (on in CI, Preview and Production since its launch; its manual pass
+  is `docs/job-match-preview-test.md`). Each of the
   feature's routes checks its flag first (an API route answers `404` before the rate limits and the model, a page
   returns `flag ? <Page /> : notFound()`: an early `if (…) notFound()` before the JSX left the client code in
   `.next/static`), so turning it off (Production variable + redeploy) takes the entry points and the routes away. Other
@@ -475,8 +476,8 @@ checks accessibility.
   personal project; "Not in the CV." for a requirement with none. The links are Next `Link`s in the same tab: with
   Cache Components the page is kept hidden in an `Activity`, so Back finds the result and the importances as they
   were; its effects run again when it is shown, so focus moves to the results only once per result (a ref). No score chosen by the model, no interview questions,
-  no chart of the counts, no separate gaps list, no summary from the model. Until launch the flag is off in Production, so
-  nothing on the live site mentions it (the accessibility statement's line about it is behind the flag too). The chat is hidden by the feature flag `CHAT_ENABLED` (see
+  no chart of the counts, no separate gaps list, no summary from the model. Its flag is its kill switch: off, nothing on
+  the site mentions it (the accessibility statement's line about it is behind the flag too). The chat is hidden by the feature flag `CHAT_ENABLED` (see
   "Feature flags" under Architecture): CI, Vercel Preview and Production set it (launched 2026-12-01; turning it off is the kill switch). The root layout
   passes `<ChatPanel />` to `SiteHeader` through its `actions` slot (layout components never import from
   `features/`), behind `process.env.CHAT_ENABLED === "true"` written in the layout itself; the check is that a build

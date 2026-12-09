@@ -107,8 +107,10 @@ The chat was built the same way, with one addition: its behaviour is measured, n
 - **What worked, and what it costs:** the techniques that improved the answers are in
   [`answer-quality.md`](answer-quality.md), and how the cost of the chat, job match and the evaluations is kept low
   in [`ai-costs.md`](ai-costs.md).
-- **A manual pass on a preview** before launch ([`chat-preview-test.md`](chat-preview-test.md)): real questions on the
-  preview deployment, each finding turned into a test, a rule or an evaluation case.
+- **A manual pass on a preview** before each AI feature's launch ([`chat-preview-test.md`](chat-preview-test.md),
+  [`job-match-preview-test.md`](job-match-preview-test.md)): real use of the preview deployment, each finding turned
+  into a test, a rule or an evaluation case. Job match launched only once every finding of its first pass (what it
+  extracted, how it matched, how the result read) was resolved.
 - **After launch,** the [monitoring guide](monitoring.md) turns what the logs and counters show into the same loop:
   reproduce, add a case, fix one layer, measure.
 
