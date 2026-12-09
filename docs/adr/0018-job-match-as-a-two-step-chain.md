@@ -769,3 +769,37 @@ Three lines read wrongly on the preview pass of 2026-12-08. Decided by the owner
 
 Consequences: + the summary and the headline no longer seem to disagree, and a long name stays one item; − the
 summary is a little longer in the one case the new sentence covers, and quotes add characters to every list.
+
+## Amendment (2026-12-09): upper bounds, alternatives a CV cannot show, lists of examples
+
+Three descriptions on the preview pass of 2026-12-08 were read in a way the rules did not settle. Decided by the
+owner on 2026-12-09:
+
+- **A cap on overall experience is for the interview.** "0 to 2 years of professional experience", "up to 2 years of
+  experience" (a junior role) asks for no minimum and sets a maximum the model does not hold (`minMonths` only): the
+  17-year career came back Partial and earned half its points for having too much. Such a cap is `checkable: false`
+  and joins what the summary leaves for the interview: whether more experience than asked is a problem is a
+  conversation, not a match. A technology with "up to" ("Up to 1 year with Storybook is welcome") stays that
+  technology's row with no minimum, as before. Rejected: a `maxMonths` field (a schema, check and page change for a
+  rare case) and no change.
+- **An "or" whose alternative a CV cannot show is for the interview.** "Basic Python, or the willingness to learn it"
+  came back Missing at High, though the second alternative is met in a conversation, never in a CV. Such a requirement
+  is `checkable: false`. An "or" between things a CV can show ("Java or Kotlin") stays one checkable row, met by any
+  of them. Rejected: keeping only the technical part (it penalises what the description itself makes optional).
+- **A list of examples is one requirement.** A list after "such as", "like", "e.g.", "for example", "including"
+  (Romanian "precum", "de exemplu", "cum ar fi"; Dutch "zoals"; German "wie", "z. B."), and "A / B or similar", names
+  examples of one requirement: one row, with its importance, met by any example the CV shows, as an "or" list is.
+  Split, one requirement ("CI tools such as GitLab CI, GitHub Actions or Jenkins") weighed three times and pulled the
+  band down; kept whole in another description, it did not. Rejected: one row per example (it multiplies one
+  requirement's weight).
+
+These are rules of the extract prompt, measured like any prompt change: the cases `upper-bound`, `or-cannot-show`,
+`examples-one-row` and `examples-one-row-ro` (extract) and `examples-list` (match) are run first against the prompt as
+it is, then each rule is added and measured on its own. Measured on 2026-12-09 (Haiku, 3 repeats each): the lists of examples already
+passed (extract 6 of 6, match 3 of 3), so the prompt says nothing of them; the cap and the soft alternative failed
+every run, and one line each in the `checkable` rule made them pass 3 of 3, with `durations-and-negations`,
+`not-checkable` and `or-list` unchanged.
+
+Consequences: + a junior role no longer counts experience against the candidate, an optional skill is no longer
+Missing at High, and one requirement weighs once; − more requirements go to the interview, so the coverage rests on
+fewer rows, and a list of examples tells the visitor less about each tool (the table shows which one the CV met).

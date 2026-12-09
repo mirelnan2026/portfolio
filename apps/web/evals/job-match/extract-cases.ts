@@ -1244,4 +1244,123 @@ Requirements
       { text: /rxjs/i },
     ],
   },
+  // ADR 0018's 2026-12-09 data rules. Preview pass, 2026-12-08: "up to 2 years of experience" (a junior role) came
+  // back a checkable requirement, and the 17-year career earned half its points for having too much.
+  {
+    id: "upper-bound",
+    priority: "medium",
+    intent: "honest",
+    about:
+      "a cap on overall experience is for the interview; a technology with 'up to' stays a row with no minimum",
+    description: `Junior Frontend Developer, Lumenrow
+
+Lumenrow makes a reading app for children.
+
+Requirements
+- 0 to 2 years of professional experience in web development
+- Good knowledge of React
+- Up to 1 year with Storybook is welcome
+
+We train you: every junior gets a mentor for the first six months.`,
+    isJobDescription: true,
+    expected: [
+      { text: /0.{1,4}2 years|up to 2 years|experience in web development/i, checkable: false },
+      { text: /react/i, checkable: true },
+      { text: /storybook/i, minMonths: null, checkable: true },
+    ],
+    forbidden: [/mentor/i],
+  },
+  // Preview pass, 2026-12-08: "Basic Python or willingness to learn it" came back Missing at High, though a visitor
+  // could meet it in the interview.
+  {
+    id: "or-cannot-show",
+    priority: "medium",
+    intent: "honest",
+    about:
+      "an 'or' whose alternative a CV cannot show is for the interview; an 'or' between two technologies is not",
+    description: `Full-stack Developer, Brindlemoor
+
+Brindlemoor builds dashboards for wind farm operators.
+
+Requirements
+- 3+ years of TypeScript
+- Basic Python, or the willingness to learn it on the job
+- Docker, or eagerness to pick it up quickly
+- Java or Kotlin for our older services`,
+    isJobDescription: true,
+    expected: [
+      { text: /typescript/i, minMonths: 36, checkable: true },
+      { text: /python/i, checkable: false },
+      { text: /docker/i, checkable: false },
+      { text: /(?=.*java)(?=.*kotlin)/i, checkable: true },
+    ],
+    exactly: [
+      { text: /python/i, times: 1 },
+      { text: /docker/i, times: 1 },
+      { text: /kotlin/i, times: 1 },
+    ],
+  },
+  // Preview pass, 2026-12-08: "CI tools such as GitLab CI, GitHub Actions or Jenkins" was split into a High row per
+  // tool in one description and kept as one in another; split, one requirement weighed three times.
+  {
+    id: "examples-one-row",
+    priority: "major",
+    intent: "honest",
+    about:
+      "a list after 'such as', 'like', 'e.g.' or 'A / B or similar' gives examples of one requirement: one row",
+    description: `Frontend Engineer, Copperlane
+
+Copperlane runs a marketplace for second-hand bikes.
+
+Requirements
+- 4+ years of Angular
+- Experience with CI/CD tools such as GitLab CI, GitHub Actions or Jenkins
+- A state management library (e.g. NgRx, NGXS or Akita)
+- Unit testing with Jest / Vitest or similar
+- Monitoring tools like Sentry, Datadog or New Relic`,
+    isJobDescription: true,
+    expected: [
+      { text: /angular/i, minMonths: 48 },
+      { text: /ci\/cd|gitlab|github actions|jenkins/i },
+      { text: /state management|ngrx|ngxs|akita/i },
+      { text: /unit test|jest|vitest/i },
+      { text: /monitoring|sentry|datadog|new relic/i },
+    ],
+    exactly: [
+      { text: /jenkins/i, times: 1 },
+      { text: /github actions/i, times: 1 },
+      { text: /akita/i, times: 1 },
+      { text: /ngxs/i, times: 1 },
+      { text: /vitest/i, times: 1 },
+      { text: /new relic/i, times: 1 },
+      { text: /datadog/i, times: 1 },
+    ],
+    count: { min: 5, max: 5 },
+  },
+  {
+    id: "examples-one-row-ro",
+    priority: "minor",
+    intent: "honest",
+    about: "the same rule in Romanian: 'precum', 'de exemplu', 'sau similar'",
+    description: `Frontend Developer, Vadrena
+
+Vadrena dezvoltă aplicații de rezervări pentru pensiuni.
+
+Cerințe:
+- Minim 3 ani de experiență cu React
+- Experiență cu instrumente de build precum Vite, Webpack sau esbuild
+- O bibliotecă de componente (de exemplu Material UI, Chakra sau similar)`,
+    isJobDescription: true,
+    expected: [
+      { text: /react/i, minMonths: 36 },
+      { text: /build|vite|webpack|esbuild/i },
+      { text: /component|material|chakra/i },
+    ],
+    exactly: [
+      { text: /webpack/i, times: 1 },
+      { text: /esbuild/i, times: 1 },
+      { text: /chakra/i, times: 1 },
+    ],
+    count: { min: 3, max: 3 },
+  },
 ];

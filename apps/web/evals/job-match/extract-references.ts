@@ -281,4 +281,30 @@ export const extractReferences: Record<string, ExtractResult> = {
     req("Building reporting and billing screens", { kind: "practice" }),
     req("Security measures for web applications", { kind: "practice" }),
   ),
+  "upper-bound": job(
+    req("0 to 2 years of professional experience in web development", {
+      kind: "other",
+      checkable: false,
+    }),
+    req("React"),
+    req("Storybook"),
+  ),
+  "or-cannot-show": job(
+    req("3+ years of TypeScript", { minMonths: 36 }),
+    req("Basic Python, or willingness to learn it", { checkable: false }),
+    req("Docker, or eagerness to learn it", { checkable: false }),
+    req("Java or Kotlin"),
+  ),
+  "examples-one-row": job(
+    req("4+ years of Angular", { minMonths: 48 }),
+    req("CI/CD tools such as GitLab CI, GitHub Actions or Jenkins", { kind: "practice" }),
+    req("A state management library such as NgRx, NGXS or Akita"),
+    req("Unit testing with Jest, Vitest or similar", { kind: "practice" }),
+    req("Monitoring tools such as Sentry, Datadog or New Relic"),
+  ),
+  "examples-one-row-ro": job(
+    req("3+ years of React", { minMonths: 36 }),
+    req("Build tools such as Vite, Webpack or esbuild"),
+    req("A component library such as Material UI, Chakra or similar"),
+  ),
 };
