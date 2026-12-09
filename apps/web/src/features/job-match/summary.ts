@@ -5,7 +5,15 @@ import type { PageImportance } from "./coverage";
 /** At most this many requirements are named in one sentence; the rest are counted ("and 2 more"). */
 export const maxNamesPerSentence = 3;
 
-/** "A", "A and B", "A, B and C", "A, B, C and 2 more". */
+/**
+ * A requirement's name in curly quotes: a name may hold commas ("Pages you built yourself, with links"), and in a list
+ * unquoted the reader could not see where one ends (preview pass, 2026-12-08).
+ */
+function quoted(name: string): string {
+  return `“${name}”`;
+}
+
+/** "“A”", "“A” and “B”", "“A”, “B” and “C”", "“A”, “B”, “C” and 2 more": each name quoted, its note after it. */
 function listed(names: readonly string[]): string {
   if (names.length > maxNamesPerSentence) {
     const shown = names.slice(0, maxNamesPerSentence).join(", ");
@@ -40,24 +48,26 @@ function fallsShort(rows: readonly ResultRow[]): string {
   const [only] = rows;
   if (rows.length === 1 && only !== undefined) {
     const short = yearsShort(only);
-    if (short === null) return `It falls short on ${only.text}.`;
+    const name = quoted(only.text);
+    if (short === null) return `It falls short on ${name}.`;
     return short.shown === "fewer"
-      ? `It falls short on ${only.text}, showing fewer than the ${short.asked} asked.`
-      : `It falls short on ${only.text}, without the ${short.asked} asked.`;
+      ? `It falls short on ${name}, showing fewer than the ${short.asked} asked.`
+      : `It falls short on ${name}, without the ${short.asked} asked.`;
   }
   const names = rows.map((row) => {
     const short = yearsShort(row);
-    if (short === null) return row.text;
+    const name = quoted(row.text);
+    if (short === null) return name;
     return short.shown === "fewer"
-      ? `${row.text} (fewer than the ${short.asked} asked)`
-      : `${row.text} (without the ${short.asked} asked)`;
+      ? `${name} (fewer than the ${short.asked} asked)`
+      : `${name} (without the ${short.asked} asked)`;
   });
   return `It falls short on ${listed(names)}.`;
 }
 
 /** "The CV strongly covers 2 of the 3 most important requirements: …", or its form for one, all or none. */
 function coversMostImportant(high: readonly ResultRow[]): string {
-  const strong = high.filter(({ match }) => match === "strong").map(({ text }) => text);
+  const strong = high.filter(({ match }) => match === "strong").map(({ text }) => quoted(text));
   if (high.length === 1) {
     return strong.length === 1
       ? `The CV strongly covers the most important requirement: ${listed(strong)}.`
@@ -98,7 +108,7 @@ export function summarySentences({ rows, importances, forInterview }: SummaryInp
   const isLess = (importance: PageImportance) => importance === "medium" || importance === "low";
 
   const sentences: string[] = [];
-  const interview = forInterview.map(({ text }) => text);
+  const interview = forInterview.map(({ text }) => quoted(text));
 
   if (rows.length === 0) {
     if (interview.length === 0) return ["No requirements were found in this description."];
@@ -111,19 +121,27 @@ export function summarySentences({ rows, importances, forInterview }: SummaryInp
   const highPartial = where(isHigh, "partial");
   if (highPartial.length > 0) sentences.push(fallsShort(highPartial));
 
-  const highMissing = where(isHigh, "missing").map(({ text }) => text);
+  const highMissing = where(isHigh, "missing").map(({ text }) => quoted(text));
   if (highMissing.length > 0) {
     sentences.push(`${namesWith(highMissing, "is", "are")} not in the CV.`);
   }
 
-  const lessPartial = where(isLess, "partial").map(({ text }) => text);
+  const lessPartial = where(isLess, "partial").map(({ text }) => quoted(text));
+  const lessMissing = where(isLess, "missing").map(({ text }) => quoted(text));
+
+  // Every High requirement Strong, yet the band is not Everything: the headline ("Most") and the first sentence
+  // ("all 15") read differently unless the summary says what keeps it down (preview pass, 2026-12-08).
+  const highAllStrong = high.length > 0 && highPartial.length === 0 && highMissing.length === 0;
+  if (highAllStrong && lessPartial.length + lessMissing.length > 0) {
+    sentences.push("Only requirements marked as less important keep the coverage from Everything.");
+  }
+
   if (lessPartial.length > 0) {
     sentences.push(
       `${namesWith(lessPartial, "is", "are")} only partly covered, but marked as less important.`,
     );
   }
 
-  const lessMissing = where(isLess, "missing").map(({ text }) => text);
   if (lessMissing.length > 0) {
     sentences.push(
       `${namesWith(lessMissing, "is", "are")} not in the CV, but marked as less important.`,

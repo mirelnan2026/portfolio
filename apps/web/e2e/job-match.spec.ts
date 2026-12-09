@@ -244,7 +244,7 @@ test("says when the text is not a job description, and does not analyse it twice
 
   await expect(main(page).getByRole("alert")).toHaveText(jobMatchMessages.notAJobDescription);
   await expect(analyse(page)).toHaveAccessibleDescription(
-    "Already analysed: change the text to analyse it again.",
+    "Change the description to analyse it again.",
   );
   await expectNoViolations(page);
 
@@ -259,7 +259,7 @@ test("a matched result blocks the same text, whatever the spacing", async ({ pag
   await analyse(page).click();
 
   await expect(analyse(page)).toHaveAccessibleDescription(
-    "Already analysed: change the text to analyse it again.",
+    "Change the description to analyse it again.",
   );
   await field(page).fill(`\n${description}   `);
   await expect(analyse(page)).toHaveAttribute("aria-disabled", "true");
@@ -438,7 +438,7 @@ test.describe("a matched result", () => {
     await expect(
       page.getByRole("heading", { name: "Summary" }).locator("xpath=../following-sibling::p[1]"),
     ).toHaveText(
-      "The CV strongly covers 3 of the 4 most important requirements: Building and maintaining a design system, 5+ years of TypeScript and CI/CD. It falls short on 5+ years of React, showing fewer than the 5 years asked. Kubernetes is not in the CV, but marked as less important. Authorisation to work in the EU is left for the interview, since a CV cannot show it.",
+      "The CV strongly covers 3 of the 4 most important requirements: “Building and maintaining a design system”, “5+ years of TypeScript” and “CI/CD”. It falls short on “5+ years of React”, showing fewer than the 5 years asked. “Kubernetes” is not in the CV, but marked as less important. “Authorisation to work in the EU” is left for the interview, since a CV cannot show it.",
     );
   });
 
@@ -551,7 +551,7 @@ test.describe("a matched result", () => {
     await expect(main(page).getByText(earlierResultLine(description))).toBeVisible();
     await expect(kubernetes).toHaveValue("medium");
     await expect(analyse(page)).toHaveAccessibleDescription(
-      "Already analysed: change the text to analyse it again.",
+      "Change the description to analyse it again.",
     );
     await expectNoViolations(page);
   });
@@ -596,7 +596,7 @@ test.describe("a matched result", () => {
     await page.goBack();
     await expect(page.getByRole("heading", { name: "Requirements and evidence" })).toBeVisible();
     await expect(analyse(page)).toHaveAccessibleDescription(
-      "Already analysed: change the text to analyse it again.",
+      "Change the description to analyse it again.",
     );
   });
 
@@ -633,7 +633,7 @@ test.describe("a matched result", () => {
     await expect(page.getByRole("heading", { name: "Requirements and evidence" })).toHaveCount(0);
     await expect(page.getByTestId("coverage-bar")).toHaveCount(0);
     await expect(main(page).getByText(/^Nothing in this description can be checked/)).toHaveText(
-      "Nothing in this description can be checked against a CV. Authorisation to work in the EU is left for the interview, since a CV cannot show it.",
+      "Nothing in this description can be checked against a CV. “Authorisation to work in the EU” is left for the interview, since a CV cannot show it.",
     );
   });
 
