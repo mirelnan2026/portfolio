@@ -162,16 +162,18 @@ The "Ask about me" panel is built only when `CHAT_ENABLED` is exactly `true`.
 ### Job match (`JOB_MATCH_ENABLED`)
 
 `/api/job-match` answers only when `JOB_MATCH_ENABLED` is exactly `true`; off, it answers `404` before any other
-check. Not launched: no page links to it yet.
+check. The page `/job-match` (linked from the header and from a card beside the hero) is behind the same flag, so
+turning it off takes the links, the page and the route away together.
 
-- **Where it is set:** CI sets it in `ci.yml`. On Vercel, add `JOB_MATCH_ENABLED` = `true` for **Preview** only
-  (plain), and `JOB_MATCH_GLOBAL_DAILY_LIMIT` for **Preview** (and **Production** at launch): a whole number, every
+- **Where it is set:** CI sets it in `ci.yml`. On Vercel, `JOB_MATCH_ENABLED` = `true` (plain) for **Preview** and
+  **Production**, and `JOB_MATCH_GLOBAL_DAILY_LIMIT` for both: a whole number, every
   visitor's analyses together in a day, counted per environment. It is not a secret, but the number stays out of the
   repository (it says how many analyses take the feature offline); keep it in the password manager with the spend
   limits. Missing or invalid, job match is closed: a generic `503` before any limit, reported to Sentry once per
   instance.
-- **Launching:** both variables for **Production**, then redeploy. **To turn it off:** set `JOB_MATCH_ENABLED` for
-  Production to empty, then redeploy; then
+- **Launching** (done once, before the merge that marks it live): both variables for **Production**; the merge's
+  deploy picks them up. Then run one check analysis on the live site (see [monitoring](monitoring.md#how-often)).
+  **To turn it off:** set `JOB_MATCH_ENABLED` for Production to empty, then redeploy; then
   `curl -s -o /dev/null -w "%{http_code}" -X POST https://mirelnan.dev/api/job-match` prints `404`. To stop spending
   at once, revoke the production key as for the chat (they share it).
 - **Raising everyone's daily limit:** change `JOB_MATCH_GLOBAL_DAILY_LIMIT` and redeploy; the counter itself

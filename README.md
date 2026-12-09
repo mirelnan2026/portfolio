@@ -17,7 +17,7 @@ for every claim, and accessibility, security and SEO rules enforced by tooling a
 | Experience timeline, skills with years from roles and projects, case studies                                    | ✅ live    |
 | A skill filter with shareable links (`?skill=react`), section navigation, a share image                         | ✅ live    |
 | **Ask about me** — a Claude chat grounded in the CV through tool use, with source links                         | ✅ live    |
-| **Job match** — paste a job description, get requirement → evidence → match, weighted by the importance you set | 🚧 planned |
+| **Job match** — paste a job description, get requirement → evidence → match, weighted by the importance you set | ✅ live    |
 | **MCP server** — the same CV tools for Claude Desktop, Claude Code and other MCP clients                        | 🚧 planned |
 
 ## Architecture highlights
@@ -30,13 +30,13 @@ for every claim, and accessibility, security and SEO rules enforced by tooling a
   import a feature, checked by a tested ESLint rule
   ([ADR 0020](docs/adr/0020-feature-slices-and-one-way-dependencies.md)).
 - **Every claim has a source.** Each record about me points to a registered source (the CV, a brief, a skills
-  matrix), and the AI features will answer only from that data
+  matrix), and the AI features answer only from that data
   ([ADR 0006](docs/adr/0006-content-sources-and-projects.md), [ADR 0008](docs/adr/0008-skills-matrix-source.md),
   [ADR 0009](docs/adr/0009-personal-projects-in-skill-years.md)).
 - **Data is generated and tested, not hand-edited.** Skills and their links to roles are generated from the CV;
   content tests reject unknown references, unlinked skills and anything that looks like a phone number.
 - **Static by default.** The page is prerendered at build time from the database and served from the CDN; at run
-  time only the dynamic AI routes will query it.
+  time only the dynamic AI routes query it.
 - **One set of AI tools.** The chat and the MCP server will share the same tool definitions (zod schema + handler).
 - **Job match as a fixed two-step chain, not an agent.** One call extracts the requirements from the pasted job
   description; a second judges them against the CV's evidence without ever seeing the description, so instructions
@@ -51,9 +51,10 @@ for every claim, and accessibility, security and SEO rules enforced by tooling a
   ([ADR 0019](docs/adr/0019-application-patterns-for-the-ai-features.md)). Every step returns the same `Result`
   (a value, or the name of why there is none), and every AI feature has the same files, so reading one teaches the
   other.
-- **Unreleased features ship nothing.** A feature that is not launched is behind a build-time flag
-  (`CHAT_ENABLED`, `JOB_MATCH_ENABLED`), inlined at compile time, so a production build without it contains none of the feature's HTML or
-  JavaScript; previews and CI build it and test it end to end
+- **Unreleased features ship nothing.** A feature that is not launched is behind a build-time flag, inlined at
+  compile time, so a production build without it contains none of the feature's HTML or JavaScript; previews and CI
+  build it and test it end to end. The AI features keep theirs (`CHAT_ENABLED`, `JOB_MATCH_ENABLED`) as kill
+  switches
   ([ADR 0013](docs/adr/0013-build-time-feature-flags.md)).
 
 ```
@@ -130,8 +131,8 @@ how their cost is kept low and bounded is in [`docs/ai-costs.md`](docs/ai-costs.
 - ✅ Rate limiting on the API routes, per client address (Upstash).
 - ✅ Server error monitoring with Sentry, server side only and with no visitor data: no script in the page, no
   question, answer or address in any event ([ADR 0014](docs/adr/0014-error-monitoring-sentry.md)).
-- ✅ Prompt-injection evaluations for the live chat, in English and Romanian, in every full evaluation run; job
-  match and the MCP server get their own when they ship.
+- ✅ Prompt-injection evaluations for the chat and job match, in English and Romanian, in every full evaluation run;
+  the MCP server gets its own when it ships.
 
 **SEO**
 
@@ -145,9 +146,12 @@ how their cost is kept low and bounded is in [`docs/ai-costs.md`](docs/ai-costs.
 The live site is watched without keeping any conversation: no question, answer or IP address is stored or logged.
 
 - **Server log:** one line per chat question, with the tools that answered, the chips shown, the model requests,
-  the time, the tokens and the cost.
-- **Daily counters** in Redis, per environment: the kind of each answer, how far conversations go, which records
-  the chips link to, visitors who left before the answer, rate limits reached, and the summed time and cost.
+  the time, the tokens and the cost; one line per job match analysis, with its outcome, the number of requirements,
+  each call's time, the tokens and the cost (never the description).
+- **Daily counters** in Redis, per environment: for the chat, the kind of each answer, how far conversations go,
+  which records the chips link to; for job match, how requirements were matched, by importance and kind, and which
+  records were cited; for both, visitors who left before the answer, rate limits reached, and the summed time and
+  cost.
 - **Errors** in Sentry (server side only), **real spending** in the Anthropic Console, **visits** in Vercel Web
   Analytics and **search** in Google Search Console.
 

@@ -10,18 +10,19 @@ count, a time or an error. What visitors actually asked cannot be read back, on 
 
 ## Where the signals are
 
-| Source                           | What it shows                                                                  | Kept                               |
-| -------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------- |
-| Vercel → Logs                    | one `chat_turn` line per chat question; server errors (`chat turn failed: …`)  | short (the plan's log retention)   |
-| Upstash → Data Browser           | the chat's daily counters, `chat:stats:<env>:<YYYY-MM-DD>`                     | 90 days after the day's last write |
-| Sentry (`portfolio-web`)         | server errors, tagged `feature: chat` or `feature: chat-stats`, by environment | the free plan's retention          |
-| Anthropic Console → Usage / Cost | what each workspace really spent (production key: `portfolio-production`)      | the console's history              |
-| Vercel → Web Analytics           | page views, referrers, countries, devices (cookieless)                         | the plan's retention               |
-| Google Search Console            | indexing, search queries, Core Web Vitals from real visitors                   | 16 months                          |
+| Source                           | What it shows                                                                                                    | Kept                               |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Vercel → Logs                    | one `chat_turn` line per chat question, one `job_match` line per analysis; server errors (`chat turn failed: …`) | short (the plan's log retention)   |
+| Upstash → Data Browser           | the daily counters, `chat:stats:<env>:<YYYY-MM-DD>` and `jobmatch:stats:<env>:<YYYY-MM-DD>`                      | 90 days after the day's last write |
+| Sentry (`portfolio-web`)         | server errors, tagged `feature: chat`, `chat-stats`, `job-match` or `job-match-stats`, by environment            | the free plan's retention          |
+| Anthropic Console → Usage / Cost | what each workspace really spent (production key: `portfolio-production`)                                        | the console's history              |
+| Vercel → Web Analytics           | page views, referrers, countries, devices (cookieless)                                                           | the plan's retention               |
+| Google Search Console            | indexing, search queries, Core Web Vitals from real visitors                                                     | 16 months                          |
 
 Environments are kept apart everywhere: production, `preview` (pull requests) and `development` (local runs) have
 their own Redis keys, their own Sentry environment and their own Vercel log filter. Test on a preview: on
-production, ask only the one check question after a deploy, so the production numbers stay the visitors' own.
+production, ask only the one check question and run the one check analysis after a deploy, so the production
+numbers stay the visitors' own.
 
 ## The chat's log line
 
@@ -124,7 +125,7 @@ Anthropic Console's usage page; `costMicroUsd` is an estimate from the price tab
 
 ## Job match's log line and counters
 
-`/api/job-match` (behind `JOB_MATCH_ENABLED`, not launched yet) logs one line per analysis, never the description,
+`/api/job-match` (behind `JOB_MATCH_ENABLED`, its kill switch) logs one line per analysis, never the description,
 a requirement or the IP:
 
 ```json
@@ -167,7 +168,7 @@ The cost fields undercount in one case: a call that ends in a timeout, an API er
 reports no tokens, although Anthropic may bill the input it already received (and a timed-out call is retried once).
 The Console's usage page stays the bill; a gap that grows with `failed:*:timeout` or `outcome:abandoned` is this.
 
-Signals to watch once it ships: `failed:match:*` for a structural reason above about 2% of `requests` (ADR 0018's
+Signals to watch: `failed:match:*` for a structural reason above about 2% of `requests` (ADR 0018's
 threshold for adding a retry); any `limited:global` (everyone's allowance ran out: check Sentry and the minute and day
 counters for one visitor at work before raising it); `atLimit` growing (descriptions longer than the cap); a
 `missingKind` that keeps coming back (a skill the CV may be missing, or a matching rule to check); `duration:30-45s`
@@ -175,26 +176,34 @@ and `duration:45s+` growing, or `outcome:abandoned` with them (the call whose av
 
 ## What to look for
 
-| Signal                                                | Likely meaning                                                       | First thing to check                                                      |
-| ----------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `outcome:failed` > 0, or `ok: false` lines            | the model, a tool or the database failed                             | Sentry (`feature: chat`) and the `chat turn failed` log lines             |
-| a new Sentry issue with `feature: chat-stats`         | the counters could not be written                                    | Upstash status and token; the chat itself is unaffected                   |
-| a high `outcome:not-in-cv` share                      | visitors ask for what the CV does not hold, or the tools miss it     | the same day's chips; then ask the likely questions yourself on a preview |
-| `tools: []` lines on CV questions                     | the model answered without reading the data                          | the prompt rule and an evaluation case for that kind of question          |
-| average `steps` or `durationMs` rising                | questions need more tool rounds, or the model or the database slowed | `steps` per line; a run of the evaluations to compare with the baseline   |
-| `abandoned` rising                                    | visitors give up while waiting                                       | `durationMs` on the same days                                             |
-| `limited:minute` / `limited:day` from more than a few | limits too tight for real use, or someone scripting the chat         | the share of `outcome:off-topic` and `not-a-question` on the same days    |
-| average cost per question rising                      | longer answers, more steps, or a model or prompt change              | the evaluations' cost per case for the same change                        |
-| a high `question:2 / question:1`                      | first answers lead to follow-ups                                     | which chips appear: they show what visitors went on to read               |
-| a skill or role that never appears in `source:*`      | nobody asks, or answers never name it                                | ask about it on a preview; check the answer names the record              |
-| the Anthropic workspace alert email                   | spending is near the workspace's monthly limit                       | counters for unusual volume; `CHAT_ENABLED` is the kill switch (runbook)  |
+| Signal                                                | Likely meaning                                                                                          | First thing to check                                                                                                      |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `outcome:failed` > 0, or `ok: false` lines            | the model, a tool or the database failed                                                                | Sentry (`feature: chat`) and the `chat turn failed` log lines                                                             |
+| a new Sentry issue with `feature: chat-stats`         | the counters could not be written                                                                       | Upstash status and token; the chat itself is unaffected                                                                   |
+| a high `outcome:not-in-cv` share                      | visitors ask for what the CV does not hold, or the tools miss it                                        | the same day's chips; then ask the likely questions yourself on a preview                                                 |
+| `tools: []` lines on CV questions                     | the model answered without reading the data                                                             | the prompt rule and an evaluation case for that kind of question                                                          |
+| average `steps` or `durationMs` rising                | questions need more tool rounds, or the model or the database slowed                                    | `steps` per line; a run of the evaluations to compare with the baseline                                                   |
+| `abandoned` rising                                    | visitors give up while waiting                                                                          | `durationMs` on the same days                                                                                             |
+| `limited:minute` / `limited:day` from more than a few | limits too tight for real use, or someone scripting the chat                                            | the share of `outcome:off-topic` and `not-a-question` on the same days                                                    |
+| average cost per question rising                      | longer answers, more steps, or a model or prompt change                                                 | the evaluations' cost per case for the same change                                                                        |
+| a high `question:2 / question:1`                      | first answers lead to follow-ups                                                                        | which chips appear: they show what visitors went on to read                                                               |
+| a skill or role that never appears in `source:*`      | nobody asks, or answers never name it                                                                   | ask about it on a preview; check the answer names the record                                                              |
+| a new Sentry issue with `feature: job-match`          | a model call timed out or failed, the evidence could not be read, or job match's daily limit is missing | the `job_match` line's `failure` on the same minute; the runbook for the limit                                            |
+| a new Sentry issue with `feature: job-match-stats`    | job match's counters could not be written                                                               | Upstash status and token; the analyses themselves are unaffected                                                          |
+| `outcome:failed` in `jobmatch:stats:*`                | an analysis gave the visitor the generic error                                                          | `failed:<step>:<reason>`: a timeout or API error is in Sentry, a structural reason (`unknown-evidence`, …) is the model's |
+| a high `outcome:not-a-job-description` share          | visitors paste what is not a job ad, or extract rejects real ones                                       | paste a real-looking description on a preview; the extract evaluations                                                    |
+| the Anthropic workspace alert email                   | spending is near the workspace's monthly limit                                                          | counters for unusual volume (both features); `CHAT_ENABLED` and `JOB_MATCH_ENABLED` are the kill switches (runbook)       |
 
 ## How often
 
 - **After each production deploy:** ask one question on the live site, then check its `chat_turn` line (`ok: true`,
-  the expected `tools`, a cost) and that the day's hash grew.
-- **Weekly (five minutes):** the last seven production hashes (turns, outcomes, abandoned, limited, cost), open
-  Sentry issues, the Anthropic usage page against the counters' cost.
+  the expected `tools`, a cost) and that the day's hash grew; after a deploy that touches job match, run one analysis
+  (a short synthetic description, never a real ad) and check its `job_match` line (`outcome: matched`, a cost) and
+  `jobmatch:stats:production:<day>`.
+- **Daily for the first seven days after a feature launches,** then weekly: its hash, Sentry, and the Console's usage
+  against its `costMicroUsd`.
+- **Weekly (five minutes):** the last seven production hashes of both features (turns or analyses, outcomes,
+  abandoned, limited, cost), open Sentry issues, the Anthropic usage page against the counters' cost.
 - **Monthly:** Web Analytics (visits, referrers) next to the chat's `question:1` (how many conversations are started),
   Search Console (queries, indexing, Core Web Vitals).
 
@@ -205,8 +214,9 @@ Counters say **that** something happens, not **what** was asked. A change follow
 1. **Note it.** Write the signal down with the day it was seen, as a quality note in the working plan or an issue,
    with the numbers that show it (fields and days, never a visitor's text).
 2. **Reproduce it on a preview.** Ask the questions that could cause it, as a visitor would, and read the answers
-   and their `chat_turn` lines. The manual pass in [`chat-preview-test.md`](chat-preview-test.md) lists the questions
-   already covered.
+   and their `chat_turn` lines (for job match, paste synthetic descriptions with the same shape and read the
+   `job_match` lines). The manual passes in [`chat-preview-test.md`](chat-preview-test.md) and
+   [`job-match-preview-test.md`](job-match-preview-test.md) list what is already covered.
 3. **Turn it into an evaluation case** before changing anything: the question, what a good answer must and must not
    do, and the CV facts it depends on (`dataFact`). The evaluations are described in `apps/web/README.md`
    ("Evaluations").
@@ -231,7 +241,8 @@ A finding that changes a rule changes its documentation in the same pull request
 - an ADR in `adr/` when the decision is significant (a new ADR, never an edited one);
 - this file, when a log field, a counter, a signal or a check changes; the [runbook](runbook.md), when a procedure
   changes;
-- [`chat-preview-test.md`](chat-preview-test.md), when a new question belongs in the manual pass.
+- [`chat-preview-test.md`](chat-preview-test.md) or [`job-match-preview-test.md`](job-match-preview-test.md), when a
+  new question or description belongs in the manual pass.
 
 Spending limits are never written in this repository, here included: the console holds them, and a public figure
 would tell an attacker how much spending takes the chat offline.

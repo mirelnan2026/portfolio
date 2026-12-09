@@ -65,7 +65,7 @@ function fallsShort(rows: readonly ResultRow[]): string {
   return `It falls short on ${listed(names)}.`;
 }
 
-/** "The CV strongly covers 2 of the 3 most important requirements: …", or its form for one, all or none. */
+/** "The CV strongly covers 2 of the 3 most important requirements: …", or its form for one, two, all or none. */
 function coversMostImportant(high: readonly ResultRow[]): string {
   const strong = high.filter(({ match }) => match === "strong").map(({ text }) => quoted(text));
   if (high.length === 1) {
@@ -74,10 +74,19 @@ function coversMostImportant(high: readonly ResultRow[]): string {
       : "The CV does not strongly cover the most important requirement.";
   }
   const total = String(high.length);
-  if (strong.length === 0)
-    return `The CV strongly covers none of the ${total} most important requirements.`;
+  // Two read as "both" and "neither": "all 2" read as written by code (preview pass, 2026-12-09).
+  const two = high.length === 2;
+  if (strong.length === 0) {
+    return two
+      ? "The CV strongly covers neither of the two most important requirements."
+      : `The CV strongly covers none of the ${total} most important requirements.`;
+  }
   const share =
-    strong.length === high.length ? `all ${total}` : `${String(strong.length)} of the ${total}`;
+    strong.length === high.length
+      ? two
+        ? "both"
+        : `all ${total}`
+      : `${String(strong.length)} of the ${total}`;
   return `The CV strongly covers ${share} most important requirements: ${listed(strong)}.`;
 }
 
