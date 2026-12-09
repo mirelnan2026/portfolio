@@ -91,7 +91,7 @@ export default async function HomePage() {
         />
       </PageSection>
       <PageSection tone="band">
-        <Highlights cards={highlightCards(experiences)} />
+        <Highlights cards={highlightCards(experiences, projects, caseStudies)} />
       </PageSection>
       <PageSection tone="plain">
         <Experience
