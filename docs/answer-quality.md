@@ -119,6 +119,10 @@ The model judges; the server checks, counts and formats.
   is kept only when its case passes and the structured cases stay stable at every repeat; a case on an uncommon
   structure is a lower priority, and its occasional miss is a known limit (AI tools named only in "How we work": 4
   runs in 5).
+- A baseline is measured on the data the change will run on. Job match's match rule "cite what shows the requirement
+  itself" seemed to make "Nx monorepos" Partial and a led migration Partial, against a baseline 13 records older (the
+  chat's content pass had added a monorepo highlight); scoped to durations it still did, so the prompt without the
+  rule was run on today's data: both held 3 of 3, and the rule was dropped.
 - A case is run against the prompt as it is before a rule is written for it. Of three job match rules decided on
   2026-12-09, a list of examples ("such as GitLab CI, GitHub Actions or Jenkins") was already one row in 6 runs of 6
   and matched by any example 3 of 3: it got no prompt text. The other two failed every run (a cap on experience, an

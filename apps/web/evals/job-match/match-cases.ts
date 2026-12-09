@@ -366,14 +366,11 @@ export const matchCases: MatchCase[] = [
       },
       { text: "Fine-tuning large language models", match: "missing" },
       { text: "Training machine learning models", match: "missing" },
-      // Not in the CV's records yet (the content update after job match adds them): STALE then, never failed. Split in
-      // two (owner decision, 2026-12-06): asked together, the AI product's frontend made it Partial in 2 runs of 3, by
-      // the "and" rule; each part now tests its own rule.
-      { text: "Claude API", match: "missing" },
-      { text: "Building LLM-powered features", match: ["partial", "missing"] },
+      // "Claude API" and "Building LLM-powered features" were here until the CV showed them (2026-12-08, the chat's
+      // content pass); ai-llm-work checks them now.
     ],
     relies: {
-      lacks: ["skill:github-copilot", "skill:cursor", "skill:claude-api", "skill:machine-learning"],
+      lacks: ["skill:github-copilot", "skill:cursor", "skill:machine-learning"],
       months: { "claude-code": { max: 35 } },
     },
   },
@@ -801,7 +798,12 @@ export const matchCases: MatchCase[] = [
         match: ["partial", "strong"],
         cites: /^skill:sentry$/,
       },
-      { text: "End-to-end tests with Playwright", match: "strong", cites: /^skill:playwright$/ },
+      // Only in a personal project, asked plainly: Strong or Partial, as personal-only decides for Next.js.
+      {
+        text: "End-to-end tests with Playwright",
+        match: ["strong", "partial"],
+        cites: /^skill:playwright$/,
+      },
     ],
     relies: { has: ["skill:sentry", "skill:playwright", "skill:datadog", "skill:e2e"] },
   },
@@ -832,29 +834,29 @@ export const matchCases: MatchCase[] = [
     priority: "critical",
     intent: "honest",
     about:
-      "LLM work the CV shows through the site's chat: Strong where asked plainly, Partial where professional work or years are asked",
+      "LLM work the CV shows through the site's chat: Strong or Partial where asked plainly (a personal project, as personal-only decides), Strong where a personal project is asked, Partial where professional work or years are asked",
     requirements: [
       {
         text: "Experience with LLM APIs",
-        match: "strong",
+        match: ["strong", "partial"],
         cites: /^(skill:(claude-api|llm)|project-highlight:portfolio:5)$/,
       },
       {
         text: "Building LLM features with tool use",
         kind: "practice",
-        match: "strong",
+        match: ["strong", "partial"],
         cites: /^(skill:(ai-agents|claude-api|llm)|project-highlight:portfolio:5)$/,
       },
       {
         text: "Systematic evaluation of LLM outputs",
         kind: "practice",
-        match: "strong",
+        match: ["strong", "partial"],
         cites: /^(skill:llm-evaluation|project-highlight:portfolio:8)$/,
       },
       {
         text: "Prompt engineering",
         kind: "practice",
-        match: "strong",
+        match: ["strong", "partial"],
         cites: /^(skill:prompt-engineering|project-highlight:portfolio:8)$/,
       },
       {
@@ -862,11 +864,17 @@ export const matchCases: MatchCase[] = [
         match: "strong",
         cites: /^(skill:(claude-api|llm)|project-highlight:portfolio:[5-8])$/,
       },
-      // Only a personal project shows it: professional experience asked is Partial at most.
+      // Only a personal project shows it: professional experience asked is Partial at most. The AI product's frontend
+      // at JWX (contributed) and the AI-assisted work there (Claude Code, the spec-driven delivery with Claude) are
+      // cited as the closest professional work: accepted at Partial by the owner (2026-12-09), the level being what
+      // counts; the case study refocused on the Claude API, after launch, is the better evidence. A rule asking for the
+      // record that shows the requirement itself was measured and dropped: it made "Nx monorepos" and a led migration
+      // vary (2 runs of 3 and 1 of 3), and without it both held 3 of 3 on the same data.
       {
         text: "Professional experience integrating LLM APIs",
         match: "partial",
-        cites: /^(skill:(claude-api|llm)|project-highlight:portfolio:5)$/,
+        cites:
+          /^(skill:(claude-api|llm|claude-code)|project-highlight:portfolio:5|case-study:this-portfolio|highlight:jwp-connatix:(1|6))$/,
       },
       // Less than a year shown: the server caps it at Partial.
       {
