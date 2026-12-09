@@ -49,7 +49,7 @@ export const blockerLines = {
   empty: "Paste a job description to analyse it.",
   "too-short": `Paste at least ${minLength} characters to analyse.`,
   "too-long": `Shorten it to ${maxLength} characters or fewer to analyse.`,
-  unchanged: "Already analysed: change the text to analyse it again.",
+  unchanged: "Change the description to analyse it again.",
 } as const satisfies Record<Exclude<AnalyseBlocker, "running">, string>;
 
 /** The status line while an analysis runs: the route's stage, or the request on its way before the first one. */

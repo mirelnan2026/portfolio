@@ -748,3 +748,24 @@ Consequences: + the visitor sees real progress, and the counters say which call 
 to what is stored. − A failure after the stages began is a `200` with an error line, so a proxy's log no longer shows
 it as a `502` (the counters and the log line still do); − the page needs a stream reader, tested for lines split
 across chunks and a stream cut short.
+
+## Amendment (2026-12-09): the summary's wording
+
+Three lines read wrongly on the preview pass of 2026-12-08. Decided by the owner on 2026-12-09:
+
+- **Each requirement's name is in curly quotes** in every sentence of the summary (“Angular”, “Pages you built
+  yourself, with links to show it” and “TypeScript”). A name may hold commas, and in an unquoted list the reader could
+  not see where one ended. A note in brackets stays after its quoted name (“5+ years of React” (fewer than the 5 years
+  asked)). Rejected: one name per line (up to five sentences would each become a list) and semicolons (a comma inside
+  a name still reads as a separator).
+- **When every High requirement is Strong and a Medium or Low one is not**, a sentence follows the first: "Only
+  requirements marked as less important keep the coverage from Everything." Without it, "MOST of what matters to you is
+  in the CV" above "The CV strongly covers all 15 most important requirements" read as a contradiction, though both
+  were true. A Not counted requirement does not trigger it (it is not in the coverage). Rejected: a band from the High
+  requirements alone (it would change the formula and hide the less important ones from the headline) and no change.
+- **The button's reason for an unchanged text** reads "Change the description to analyse it again." instead of
+  "Already analysed: change the text to analyse it again.", which, right after a first result, read as if the same
+  description had been run before.
+
+Consequences: + the summary and the headline no longer seem to disagree, and a long name stays one item; − the
+summary is a little longer in the one case the new sentence covers, and quotes add characters to every list.

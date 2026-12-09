@@ -432,7 +432,7 @@ checks accessibility.
   earned) sits in a closed `Disclosure`, "How it is calculated". The **summary** under the table (its own `h2` section)
   is written by a pure, tested function in the browser from the requirements' text, matches, importance, the years
   check and the requirements left for the interview (the match call writes no text at all); it follows the importance and is
-  not a live region (the ADR has its sentences; at most 3 names each, then "and N more"). A changed importance never
+  not a live region (the ADR has its sentences; at most 3 names each, then "and N more"; each name in curly quotes, since a name may hold commas; when every High requirement is Strong and a less important one is not, "Only requirements marked as less important keep the coverage from Everything." follows the first sentence; ADR 0018's 2026-12-09 amendment). A changed importance never
   calls the model, is never sent and never moves a row. The table is grouped by match (a `<tbody>` each with a
   `<th scope="rowgroup">` and its count), required before nice to have, then the description's order, fixed when the
   result arrives (WCAG 3.2.2). Requirements a CV cannot show (`checkable: false`) are not rows: the summary leaves
