@@ -831,3 +831,11 @@ Consequences: + the responsibilities a CV answers are listed, and a product task
 candidate; + every structured case is stable at five repeats. − Billing or reporting work named only as a product
 task is not matched, though the CV has it; − AI tools named only outside the requirements and responsibilities are
 missed about one time in five.
+
+Match, measured the same day: a rule "cite what shows the requirement itself, even when it falls short; never a
+neighbour to raise the level" made "2+ years of experience with LLMs" cite the LLM skill instead of Claude Code, but
+turned "Nx monorepos" Partial (2 runs of 3) and an owned migration Partial (1 of 3); scoped to durations it did the
+same. Without it, on the same evidence, both held 3 of 3 and the years row stayed Partial 3 of 3 (the server only ever
+lowers a level), so the match prompt is unchanged. "Professional experience integrating LLM APIs" stays Partial,
+citing the JWX AI work rather than the site's chat: accepted by the owner, since the level is what counts; the better
+evidence is a case study on the Claude API, in the content pass after launch.
