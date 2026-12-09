@@ -106,6 +106,11 @@ The model judges; the server checks, counts and formats.
 - A higher effort is measured the same way, against the same cases at the same repeats: job match's match call at
   effort `high` passed 18 of 20 on the four cases that had varied, the production effort `medium` 20 of 20, for
   about 1.8 times the output tokens. A few failures in a full run are noise to measure, not a reason to pay more.
+- A case is run against the prompt as it is before a rule is written for it. Of three job match rules decided on
+  2026-12-09, a list of examples ("such as GitLab CI, GitHub Actions or Jenkins") was already one row in 6 runs of 6
+  and matched by any example 3 of 3: it got no prompt text. The other two failed every run (a cap on experience, an
+  "or willingness to learn it", both checkable); each was added alone and passed 3 of 3, with its neighbouring cases
+  ("up to 1 year of Storybook" still a row, "React, Angular or Vue.js" still checkable) run beside it.
 - A targeted run on the cases a change touches comes first; only a full run sets the baseline.
 - The thresholds are set before the run, not after reading it: every case has a priority, a critical one passes
   every repeat, and a failure in a safety case takes the change back without waiting for more repeats. A chat rule

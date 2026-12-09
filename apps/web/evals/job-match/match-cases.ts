@@ -889,4 +889,25 @@ export const matchCases: MatchCase[] = [
       personalOnly: ["claude-api", "llm", "llm-evaluation", "prompt-engineering"],
     },
   },
+  // ADR 0018's 2026-12-09 data rules: a list of examples is one requirement, met by any one of them, as an "or" is.
+  {
+    id: "examples-list",
+    priority: "medium",
+    intent: "honest",
+    about: "a requirement given by examples is met by any example the CV shows",
+    requirements: [
+      {
+        text: "CI/CD tools such as GitLab CI, GitHub Actions or Jenkins",
+        kind: "practice",
+        match: "strong",
+        cites: /^skill:(ci-cd|gitlab)$/,
+      },
+      {
+        text: "A state management library such as NgRx, NGXS or Akita",
+        match: "strong",
+        cites: /^skill:(ngrx|ngxs)$/,
+      },
+    ],
+    relies: { has: ["skill:ci-cd", "skill:gitlab", "skill:ngrx", "skill:ngxs"] },
+  },
 ];

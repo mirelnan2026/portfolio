@@ -60,8 +60,10 @@ requirements.
   years" is 60, "five years" is 60, "at least 6 months" is 6, "minim 2 ani" is 24, "2-3 years" is 24 (the lower
   bound). "Up to 3 years" asks for no minimum: null. Otherwise null; never inferred from a title such as "Senior".
 - checkable: false for what a CV cannot show: location, relocation, travel, right to work, a driving licence,
-  availability, schedule, salary, attitudes and personality ("proactive", "a team player"), and education or
-  thinking stated vaguely ("a technical background"). Spoken languages and degrees are checkable.
+  availability, schedule, salary, a cap on overall experience ("0 to 2 years of experience"), attitudes and
+  personality ("proactive", "a team player"), education or thinking stated vaguely ("a technical background"), and
+  an "or" that such a thing also meets ("Python, or willingness to learn it"). Spoken languages and degrees are
+  checkable.
 </fields>`;
 
 export function buildExtractPrompt(): string {

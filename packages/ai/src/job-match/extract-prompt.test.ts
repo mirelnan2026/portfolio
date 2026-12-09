@@ -103,6 +103,12 @@ describe("buildExtractPrompt", () => {
   it("marks what a CV cannot show as not checkable, but keeps languages and degrees checkable", () => {
     expect(flat).toMatch(/checkable: false for what a CV cannot show/);
     expect(flat).toMatch(/Spoken languages and degrees are checkable/);
+    // ADR 0018, 2026-12-09: a junior role's cap earned the career half its points for having too much.
+    expect(flat).toMatch(/a cap on overall experience \("0 to 2 years of experience"\)/);
+    // ADR 0018, 2026-12-09: "Basic Python or willingness to learn it" came back Missing at High.
+    expect(flat).toMatch(
+      /an "or" that such a thing also meets \("Python, or willingness to learn it"\)/,
+    );
   });
 });
 
