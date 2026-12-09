@@ -427,6 +427,22 @@ test("an owned highlight carries the Owned pill with a check mark; contributed w
   await expect(cards.first().getByRole("heading", { level: 3 })).toHaveCSS("font-size", "16px");
 });
 
+// Owner decision, 2026-12-09: a personal project's card names it as one, without the "Owned" pill, and leads to its
+// case study, which the link must reach.
+test("a personal project's highlight reads as one, without the Owned pill, and links to its case study", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const card = page.locator("#highlights article").filter({ hasText: "Personal project" });
+  await expect(card).toHaveCount(1);
+  await expect(card.getByText("Owned", { exact: true })).toHaveCount(0);
+  const link = card.getByRole("link", { name: /Personal project/ });
+  await expect(link).toHaveAttribute("href", /^#case-study-/);
+  await link.click();
+  const target = decodeURIComponent((await link.getAttribute("href")) ?? "");
+  await expect(page.locator(target)).toBeInViewport();
+});
+
 test("every skill's time stays on one line, even beside the longest name at 320px", async ({
   page,
 }) => {

@@ -21,6 +21,7 @@ export const skills: Skill[] = [
   skill("llm", "Large Language Models (LLM)", "ai-assisted-development"),
   skill("prompt-engineering", "Prompt Engineering", "ai-assisted-development"),
   skill("llm-evaluation", "LLM Evaluation", "ai-assisted-development"),
+  skill("structured-outputs", "Structured Outputs", "ai-assisted-development"),
   skill("claude-api", "Claude API", "ai-assisted-development"),
   skill("ai-driven-development", "AI-Driven Development", "ai-assisted-development"),
   skill("javascript", "JavaScript", "frontend"),

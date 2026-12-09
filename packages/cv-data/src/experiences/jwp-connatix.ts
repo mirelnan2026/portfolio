@@ -50,7 +50,7 @@ export const jwpConnatix = {
         "Built the frontend of a new AI media-transformation product as part of a team, delivered " +
         "incrementally behind feature flags and released without disrupting the flow it replaced.",
       ownership: "contributed",
-      featured: { title: "AI media product build-out", rank: 3 },
+      featured: null,
       phaseSlug: "video-platform-dashboard",
       sourceSlug: "cv",
     },
@@ -70,7 +70,7 @@ export const jwpConnatix = {
         "them across the platform applications, removing duplicated UI code and giving the teams a single " +
         "source for shared UI.",
       ownership: "owned",
-      featured: { title: "Shared frontend foundation", rank: 2 },
+      featured: { title: "Shared frontend foundation", rank: 3 },
       phaseSlug: "content-management-suite",
       sourceSlug: "cv",
     },
@@ -99,7 +99,7 @@ export const jwpConnatix = {
         "specification, drove implementation through the agent, and owned review, verification and " +
         "release of the result.",
       ownership: "owned",
-      featured: { title: "Spec-driven delivery with AI agents", rank: 1 },
+      featured: { title: "Spec-driven delivery with AI agents", rank: 2 },
       phaseSlug: "video-platform-dashboard",
       sourceSlug: "cv",
     },
