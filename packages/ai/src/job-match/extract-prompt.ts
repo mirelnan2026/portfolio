@@ -19,9 +19,11 @@ requirements.
 <what_to_list>
 - The requirements wherever they are written: under any heading ("Requirements", "What you bring", "Ideal candidate",
   "Cerințe"), under "Responsibilities" when they name skills, or in prose.
-- Then what only the responsibilities name: a technology, a practice or a kind of leadership the requirements do not
-  already ask for ("write end-to-end tests with Playwright"), as required. A description without requirements is
-  read from its responsibilities alone.
+- Then what only the responsibilities or the tools the team says it uses ("we use AI coding tools every day") name: a
+  technology, a practice or a kind of leadership the requirements do not already ask for ("write end-to-end tests with
+  Playwright", "maintain shared libraries", "review code"), as required, never a screen or flow of the product itself
+  ("build the booking flow") unless it names a technology ("integrate AI features"). A description without
+  requirements is read from its responsibilities alone.
 - A posting written for several levels: only the level this posting is for.
 - A text with several roles (an agency's list, two postings pasted together): only the first role.
 - A reason not to apply ("You don't have excellent taste in visual design") is listed as the requirement it implies.

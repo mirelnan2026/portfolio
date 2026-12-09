@@ -28,7 +28,9 @@ not a figure to quote. A full run of the 40 extract cases three times cost $0.05
 from the first targeted run to the baseline, $0.114. The match call costs about $0.0012 a call (492 output tokens
 on average, 2 635 at most for 40 requirements), so an analysis, extract then match, costs about $0.002, half the
 estimate. A full run of the 33 match cases three times cost $0.120; the whole match measurement, a prompt rework and
-an effort experiment included, about $0.63.
+an effort experiment included, about $0.63. The extract prompt's limit went from 5 000 to 5 500 characters on
+2026-12-09 (about 125 more input tokens, roughly $0.0001 an analysis) for the responsibilities and AI rules; a full
+run of its 46 cases five times then cost $0.1185.
 
 ## 2. Bounds on every request
 

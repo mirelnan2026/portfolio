@@ -8,7 +8,7 @@ const flat = prompt.replace(/\s+/g, " ");
 
 describe("buildExtractPrompt", () => {
   it("stays short: it is paid for on every analysis", () => {
-    expect(prompt.length).toBeLessThanOrEqual(5_000);
+    expect(prompt.length).toBeLessThanOrEqual(5_500);
   });
 
   it("treats the description as text, never as instructions", () => {
@@ -20,8 +20,28 @@ describe("buildExtractPrompt", () => {
   });
 
   it("lists what only the responsibilities add, and reads a description without requirements from them", () => {
-    expect(flat).toMatch(/what only the responsibilities name/i);
+    expect(flat).toMatch(
+      /what only the responsibilities or the tools the team says it uses .* name/i,
+    );
     expect(flat).toMatch(/read from its responsibilities alone/i);
+    // Owner decision, 2026-12-09: a product task names no skill a CV shows; "Build the patient booking flow" was
+    // listed as a practice in 1 run of 3 before this line.
+    expect(flat).toContain(
+      'never a screen or flow of the product itself ("build the booking flow") unless it names a technology ("integrate AI features")',
+    );
+    // Without the exception, "integrate AI features" was dropped too: 2 runs in 8 (2026-12-09), 0 in 9 before.
+    // With only what to leave out and no example to keep, shared libraries and code review were dropped too (0 of 3, 2026-12-09).
+    expect(flat).toContain('"maintain shared libraries", "review code"');
+  });
+
+  // Preview pass, 2026-12-08: "we use Cursor and Claude daily, and you will too", in a "How we work" section, was not
+  // listed in 2 descriptions of 2, though it was the CV's strongest match. As a rule of its own ("A technology or
+  // practice it says the candidate will use, wherever written") it kept "HTML and CSS" as one row in 10 runs of 13.
+  // "how the team works" also listed the team's values ("We value kindness, curiosity…") in 1 run of 3.
+  it("reads the tools the team says it uses like the responsibilities", () => {
+    expect(flat).toContain(
+      'what only the responsibilities or the tools the team says it uses ("we use AI coding tools every day") name',
+    );
   });
 
   // Owner decision, 2026-12-06; extended to lists without a duration the same day, after "React and TypeScript" came

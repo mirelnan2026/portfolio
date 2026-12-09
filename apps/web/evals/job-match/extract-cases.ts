@@ -6,6 +6,25 @@ import type { ExtractCase } from "./graders";
  * products and no copied sentence, since a real description can be searched and shows where the owner applied.
  * Each case is about one rule of the extract prompt; its expectations check that rule and nothing else.
  */
+/** Synthetic: AI work in the responsibilities and AI tools in a "How we work" section (two cases read it). */
+const tidewell = `Senior Frontend Developer, Tidewell
+
+Tidewell builds scheduling software for home-care agencies.
+
+How we work
+Our engineers use Cursor and Claude every day to move faster, and you will too: you stay the one who owns every line
+you ship.
+
+What you will do
+- Build the planner and the carers' mobile web app in React
+- Think along with product on where AI features can help our users, and help integrate them
+
+What you bring
+- 5+ years of frontend development
+- Strong React and TypeScript
+
+We offer a yearly learning budget and a four-day week in summer.`;
+
 export const extractCases: ExtractCase[] = [
   {
     id: "sections-en",
@@ -44,8 +63,14 @@ To apply, send us your CV through the form below.`,
       { text: /unit test/i, kind: "practice", importance: "required" },
       { text: /graphql/i, importance: "nice-to-have" },
       { text: /design system/i, importance: "nice-to-have" },
+      // "Review code" is a practice, kept when a product feature is left out (2026-12-09).
+      { text: /review/i, kind: "practice" },
     ],
-    forbidden: [/insurance|holiday|learning budget|meetup|remote-first|\bCV\b/i],
+    // A product task names no skill a CV could show: listed as "practice" under a wider rule, 2 runs in 3 (2026-12-09).
+    forbidden: [
+      /insurance|holiday|learning budget|meetup|remote-first|\bCV\b/i,
+      /booking flow|clinic dashboard/i,
+    ],
     count: { min: 6, max: 9 },
   },
   {
@@ -595,11 +620,22 @@ We process the personal data in your application only to assess it, in line with
 months after the process ends, unless you ask us to delete it sooner.`,
     isJobDescription: true,
     expected: [
+      // The years may follow the name ("Angular, 4+ years"): 2 correct answers in 5 failed on the order (2026-12-09).
       { text: /frontend development/i, importance: "required", minMonths: 84 },
-      { text: /\b4\b.*angular/i, kind: "technology", importance: "required", minMonths: 48 },
+      {
+        text: /(?=.*\b4\b)(?=.*angular)/i,
+        kind: "technology",
+        importance: "required",
+        minMonths: 48,
+      },
       { text: /typescript/i, importance: "required" },
       { text: /rxjs/i, importance: "required" },
-      { text: /\b2\b.*(lead|mentor)/i, kind: "leadership", importance: "required", minMonths: 24 },
+      {
+        text: /(?=.*\b2\b)(?=.*(lead|mentor))/i,
+        kind: "leadership",
+        importance: "required",
+        minMonths: 24,
+      },
       { text: /english/i, kind: "language", importance: "required" },
       { text: /storybook/i, importance: "required" },
       { text: /react/i, importance: "nice-to-have" },
@@ -1181,42 +1217,36 @@ this week? Happy to share more details.`,
   },
   // Preview pass, 2026-12-08: two descriptions of two said how they use AI only in passing ("think along on
   // integrating AI features", "we use Cursor and Claude daily"), and neither was listed, though the CV's strongest
-  // match was there. Written explicitly, an AI requirement was always listed.
+  // match was there. Written explicitly, an AI requirement was always listed. One description, two cases, by how
+  // common the structure is (owner decision, 2026-12-09): AI work in the responsibilities is the usual structure and
+  // must hold every repeat; the tools named only in a "How we work" section are the uncommon one (4 runs of 5 on
+  // 2026-12-09, a known limit).
   {
-    id: "ai-implicit",
+    id: "ai-in-responsibilities",
     priority: "critical",
     intent: "honest",
-    about:
-      "AI work named only in passing, in the responsibilities and the team's habits, is still a requirement",
-    description: `Senior Frontend Developer, Tidewell
-
-Tidewell builds scheduling software for home-care agencies.
-
-How we work
-Our engineers use Cursor and Claude every day to move faster, and you will too: you stay the one who owns every line
-you ship.
-
-What you will do
-- Build the planner and the carers' mobile web app in React
-- Think along with product on where AI features can help our users, and help integrate them
-
-What you bring
-- 5+ years of frontend development
-- Strong React and TypeScript
-
-We offer a yearly learning budget and a four-day week in summer.`,
+    about: "AI work named only in passing in the responsibilities is still a requirement",
+    description: tidewell,
     isJobDescription: true,
     expected: [
       { text: /\bAI\b.*(feature|integrat|product)|integrat.*\bAI\b/i },
-      { text: /\bAI\b.*(tool|assist|coding)|cursor|claude/i },
       { text: /react/i },
       { text: /typescript/i },
     ],
     forbidden: [/learning budget|four-day|summer/i],
   },
-  // Preview pass, 2026-12-08: responsibilities the CV answers Strong ("maintain shared frontend libraries", "build
-  // reporting and billing screens", "define and implement security measures") were left out when a requirements
-  // section followed.
+  {
+    id: "ai-tools-how-we-work",
+    priority: "medium",
+    intent: "honest",
+    about: "AI tools named only in a 'How we work' section, an uncommon structure, are listed",
+    description: tidewell,
+    isJobDescription: true,
+    expected: [{ text: /\bAI\b.*(tool|assist|coding)|cursor|claude/i }],
+  },
+  // Preview pass, 2026-12-08: responsibilities that name a skill ("maintain shared frontend libraries", "define and
+  // implement security measures") were left out when a requirements section followed. A product task ("build the
+  // reporting and billing screens") is not listed (owner decision, 2026-12-09).
   {
     id: "responsibilities-recall",
     priority: "major",
@@ -1236,9 +1266,9 @@ Requirements
 - 4+ years of Angular
 - Experience with RxJS`,
     isJobDescription: true,
+    forbidden: [/billing|reporting/i],
     expected: [
       { text: /librar|component kit|theming/i },
-      { text: /report|billing/i },
       { text: /security/i },
       { text: /angular/i, minMonths: 48 },
       { text: /rxjs/i },

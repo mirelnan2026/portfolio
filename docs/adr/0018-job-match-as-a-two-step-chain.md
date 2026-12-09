@@ -803,3 +803,31 @@ every run, and one line each in the `checkable` rule made them pass 3 of 3, with
 Consequences: + a junior role no longer counts experience against the candidate, an optional skill is no longer
 Missing at High, and one requirement weighs once; − more requirements go to the interview, so the coverage rests on
 fewer rows, and a list of examples tells the visitor less about each tool (the table shows which one the CV met).
+
+## Amendment (2026-12-09): responsibilities, the team's tools, and the target
+
+The preview pass of 2026-12-08 lost requirements a CV answers: shared libraries and security measures named only in
+the responsibilities, and AI tools named only in a "How we work" section. Decided by the owner on 2026-12-09:
+
+- **The target is a description structured mostly correctly** (sections, lists, clear markers), the shape most job
+  ads have and the one the field's guide asks for. On those, the same correct result at every repeat comes first; a
+  rule that catches another edge case but makes a structured case vary is not kept. A case on an uncommon structure
+  has a lower priority, and its occasional miss is a known limit, written down.
+- **Extract reads the responsibilities and the tools the team says it uses** ("we use AI coding tools every day") for
+  a technology, a practice or a kind of leadership the requirements do not already ask for ("maintain shared
+  libraries", "review code"), as required, **never a screen or flow of the product** ("build the booking flow", "build
+  the billing screens") unless it names a technology ("integrate AI features"). A product task names nothing a CV
+  can show, so as a High row it was Missing and pulled the band down; extract cannot see the CV, so the billing
+  screens a CV could answer go the same way as the booking flow. A domain the description asks for ("billing
+  experience") stays a requirement.
+- **The extract prompt's limit is 5 500 characters** (it was 5 000), about 125 more input tokens an analysis.
+
+Measured on 2026-12-09 (Haiku): each wording was run beside the cases it could move. A line of its own for the team's
+tools joined "HTML and CSS" into one row (10 runs in 13), and "how the team works" listed the team's values; the
+final wording passed 229 of 230 in a full run at five repeats, every critical case 35 of 35. The miss is the uncommon
+structure: AI tools named only in "How we work", 4 runs in 5 (case `ai-tools-how-we-work`, medium), a known limit.
+
+Consequences: + the responsibilities a CV answers are listed, and a product task no longer counts against the
+candidate; + every structured case is stable at five repeats. − Billing or reporting work named only as a product
+task is not matched, though the CV has it; − AI tools named only outside the requirements and responsibilities are
+missed about one time in five.
