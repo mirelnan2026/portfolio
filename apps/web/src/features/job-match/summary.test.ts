@@ -53,13 +53,36 @@ describe("summarySentences", () => {
   });
 
   describe("the most important requirements", () => {
+    it("counts from three as a number, and one of two as a share", () => {
+      expect(
+        summary([
+          [row("A", "strong"), "high"],
+          [row("B", "strong"), "high"],
+          [row("C", "strong"), "high"],
+        ])[0],
+      ).toBe("The CV strongly covers all 3 most important requirements: “A”, “B” and “C”.");
+      expect(
+        summary([
+          [row("A", "strong"), "high"],
+          [row("B", "missing"), "high"],
+        ])[0],
+      ).toBe("The CV strongly covers 1 of the 2 most important requirements: “A”.");
+      expect(
+        summary([
+          [row("A", "missing"), "high"],
+          [row("B", "missing"), "high"],
+          [row("C", "missing"), "high"],
+        ])[0],
+      ).toBe("The CV strongly covers none of the 3 most important requirements.");
+    });
+
     it("says all of them when every one is Strong", () => {
       expect(
         summary([
           [row("A", "strong"), "high"],
           [row("B", "strong"), "high"],
         ]),
-      ).toEqual(["The CV strongly covers all 2 most important requirements: “A” and “B”."]);
+      ).toEqual(["The CV strongly covers both most important requirements: “A” and “B”."]);
     });
 
     it("says none of them when none is Strong, and names none", () => {
@@ -68,7 +91,7 @@ describe("summarySentences", () => {
           [row("A", "missing"), "high"],
           [row("B", "missing"), "high"],
         ])[0],
-      ).toBe("The CV strongly covers none of the 2 most important requirements.");
+      ).toBe("The CV strongly covers neither of the two most important requirements.");
     });
 
     it("speaks of the one most important requirement when there is one", () => {
