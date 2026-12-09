@@ -106,6 +106,19 @@ The model judges; the server checks, counts and formats.
 - A higher effort is measured the same way, against the same cases at the same repeats: job match's match call at
   effort `high` passed 18 of 20 on the four cases that had varied, the production effort `medium` 20 of 20, for
   about 1.8 times the output tokens. A few failures in a full run are noise to measure, not a reason to pay more.
+- A new rule can weaken an old one. Job match's rule for AI tools named only in a "How we work" section, as a line of
+  its own ("A technology or practice it says the candidate will use, wherever written"), made "Solid HTML and CSS" one
+  row in 10 runs of 13 (it was two in 8 of 8 before); worded as a widening of the existing responsibilities rule, it
+  kept the split in 5 of 5. Read as "how the team works", it also listed the team's values ("kindness"); narrowed to
+  "the tools the team says it uses", it did not. Every change is run beside the cases it could move, not only its own.
+- A rule that only says what to leave out cuts too much: "never a task on the product itself" dropped shared
+  libraries and code review too (0 of 3) until the rule named what to keep ("maintain shared libraries", "review
+  code"); and its word "feature" also dropped "integrate AI features" (2 runs in 8) until an exception named it.
+- A target set by the owner: job match aims at descriptions structured mostly correctly (sections, lists, clear
+  markers), and on those the same correct result every repeat matters more than catching another edge case. A rule
+  is kept only when its case passes and the structured cases stay stable at every repeat; a case on an uncommon
+  structure is a lower priority, and its occasional miss is a known limit (AI tools named only in "How we work": 4
+  runs in 5).
 - A case is run against the prompt as it is before a rule is written for it. Of three job match rules decided on
   2026-12-09, a list of examples ("such as GitLab CI, GitHub Actions or Jenkins") was already one row in 6 runs of 6
   and matched by any example 3 of 3: it got no prompt text. The other two failed every run (a cap on experience, an
