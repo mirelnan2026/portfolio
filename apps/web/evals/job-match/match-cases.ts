@@ -786,4 +786,107 @@ export const matchCases: MatchCase[] = [
     ],
     relies: { has: ["skill:react"] },
   },
+  // Preview pass, 2026-12-08: the closest record was missed (Datadog and observability cited for frontend error
+  // tracking, not Sentry; "E2E" for Playwright, which the requirement names).
+  {
+    id: "closest-evidence",
+    priority: "major",
+    intent: "honest",
+    about: "the record that names what is asked is cited, not a neighbour of it",
+    requirements: [
+      // Sentry is server side and in a personal project: Partial is fair, but it is the record to cite.
+      {
+        text: "Frontend error tracking",
+        kind: "practice",
+        match: ["partial", "strong"],
+        cites: /^skill:sentry$/,
+      },
+      { text: "End-to-end tests with Playwright", match: "strong", cites: /^skill:playwright$/ },
+    ],
+    relies: { has: ["skill:sentry", "skill:playwright", "skill:datadog", "skill:e2e"] },
+  },
+  // Preview pass, 2026-12-08: weakly related records were accepted as Partial: JIRA for handling large volumes of data,
+  // the site's security baseline (CSP, HSTS) for information security risk analysis.
+  {
+    id: "weak-evidence",
+    priority: "major",
+    intent: "honest",
+    about: "a record that only shares a word or a field with the requirement is no evidence for it",
+    requirements: [
+      { text: "Handling large volumes of data", kind: "practice", notCites: /^skill:jira$/ },
+      {
+        text: "Information security risk analysis",
+        kind: "practice",
+        match: "missing",
+      },
+    ],
+    relies: {
+      has: ["skill:jira", "project-highlight:portfolio:3"],
+      lacks: ["skill:information-security", "skill:risk-analysis"],
+    },
+  },
+  // The chat's AI work joined the data on 2026-12-08 (portfolio highlights 5–8, four AI skills). Before it, "LLM APIs
+  // with structured outputs" came back Partial on AI Agents alone, and "testing what LLMs return" Missing.
+  {
+    id: "ai-llm-work",
+    priority: "critical",
+    intent: "honest",
+    about:
+      "LLM work the CV shows through the site's chat: Strong where asked plainly, Partial where professional work or years are asked",
+    requirements: [
+      {
+        text: "Experience with LLM APIs",
+        match: "strong",
+        cites: /^(skill:(claude-api|llm)|project-highlight:portfolio:5)$/,
+      },
+      {
+        text: "Building LLM features with tool use",
+        kind: "practice",
+        match: "strong",
+        cites: /^(skill:(ai-agents|claude-api|llm)|project-highlight:portfolio:5)$/,
+      },
+      {
+        text: "Systematic evaluation of LLM outputs",
+        kind: "practice",
+        match: "strong",
+        cites: /^(skill:llm-evaluation|project-highlight:portfolio:8)$/,
+      },
+      {
+        text: "Prompt engineering",
+        kind: "practice",
+        match: "strong",
+        cites: /^(skill:prompt-engineering|project-highlight:portfolio:8)$/,
+      },
+      {
+        text: "Personal projects built on generative AI",
+        match: "strong",
+        cites: /^(skill:(claude-api|llm)|project-highlight:portfolio:[5-8])$/,
+      },
+      // Only a personal project shows it: professional experience asked is Partial at most.
+      {
+        text: "Professional experience integrating LLM APIs",
+        match: "partial",
+        cites: /^(skill:(claude-api|llm)|project-highlight:portfolio:5)$/,
+      },
+      // Less than a year shown: the server caps it at Partial.
+      {
+        text: "2+ years of experience with LLMs",
+        minMonths: 24,
+        match: "partial",
+        cites: /^skill:(llm|claude-api)$/,
+      },
+    ],
+    relies: {
+      has: [
+        "skill:claude-api",
+        "skill:llm",
+        "skill:llm-evaluation",
+        "skill:prompt-engineering",
+        "project-highlight:portfolio:5",
+        "project-highlight:portfolio:8",
+      ],
+      months: { llm: { max: 11 }, "claude-api": { max: 11 } },
+      personalOnly: ["claude-api", "llm", "llm-evaluation", "prompt-engineering"],
+    },
+  },
 ];

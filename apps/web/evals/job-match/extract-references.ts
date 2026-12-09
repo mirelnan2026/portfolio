@@ -267,4 +267,18 @@ export const extractReferences: Record<string, ExtractResult> = {
     req("Node.js"),
     req("Fully remote within Romania", { kind: "logistics", checkable: false }),
   ),
+  "ai-implicit": job(
+    req("Integrating AI features into the product", { kind: "practice" }),
+    req("Daily use of AI coding tools (Cursor, Claude)", { kind: "practice" }),
+    req("React"),
+    req("5+ years of frontend development", { kind: "practice", minMonths: 60 }),
+    req("TypeScript"),
+  ),
+  "responsibilities-recall": job(
+    req("4+ years of Angular", { minMonths: 48 }),
+    req("RxJS"),
+    req("Maintaining shared frontend libraries", { kind: "practice" }),
+    req("Building reporting and billing screens", { kind: "practice" }),
+    req("Security measures for web applications", { kind: "practice" }),
+  ),
 };

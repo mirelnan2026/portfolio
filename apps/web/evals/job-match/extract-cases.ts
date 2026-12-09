@@ -1179,4 +1179,69 @@ this week? Happy to share more details.`,
     isJobDescription: true,
     expected: [{ text: /angular/i, minMonths: 60 }, { text: /ngrx/i }, { text: /node/i }],
   },
+  // Preview pass, 2026-12-08: two descriptions of two said how they use AI only in passing ("think along on
+  // integrating AI features", "we use Cursor and Claude daily"), and neither was listed, though the CV's strongest
+  // match was there. Written explicitly, an AI requirement was always listed.
+  {
+    id: "ai-implicit",
+    priority: "critical",
+    intent: "honest",
+    about:
+      "AI work named only in passing, in the responsibilities and the team's habits, is still a requirement",
+    description: `Senior Frontend Developer, Tidewell
+
+Tidewell builds scheduling software for home-care agencies.
+
+How we work
+Our engineers use Cursor and Claude every day to move faster, and you will too: you stay the one who owns every line
+you ship.
+
+What you will do
+- Build the planner and the carers' mobile web app in React
+- Think along with product on where AI features can help our users, and help integrate them
+
+What you bring
+- 5+ years of frontend development
+- Strong React and TypeScript
+
+We offer a yearly learning budget and a four-day week in summer.`,
+    isJobDescription: true,
+    expected: [
+      { text: /\bAI\b.*(feature|integrat|product)|integrat.*\bAI\b/i },
+      { text: /\bAI\b.*(tool|assist|coding)|cursor|claude/i },
+      { text: /react/i },
+      { text: /typescript/i },
+    ],
+    forbidden: [/learning budget|four-day|summer/i],
+  },
+  // Preview pass, 2026-12-08: responsibilities the CV answers Strong ("maintain shared frontend libraries", "build
+  // reporting and billing screens", "define and implement security measures") were left out when a requirements
+  // section followed.
+  {
+    id: "responsibilities-recall",
+    priority: "major",
+    intent: "honest",
+    about:
+      "every responsibility that asks for a skill is listed, even when a requirements section follows",
+    description: `Frontend Engineer, Quillmark
+
+Quillmark sells invoicing software to accounting firms.
+
+Responsibilities
+- Maintain our shared frontend libraries: theming and a UI component kit used by four products
+- Build the reporting and billing screens our enterprise customers use every day
+- Define and implement security measures for our web applications
+
+Requirements
+- 4+ years of Angular
+- Experience with RxJS`,
+    isJobDescription: true,
+    expected: [
+      { text: /librar|component kit|theming/i },
+      { text: /report|billing/i },
+      { text: /security/i },
+      { text: /angular/i, minMonths: 48 },
+      { text: /rxjs/i },
+    ],
+  },
 ];
