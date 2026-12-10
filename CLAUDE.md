@@ -309,10 +309,13 @@ checks accessibility.
   decoration: icons (How I work) take the text colour. Its
   own tokens (`brand`, `brand-soft`) in `globals.css`, separate from shadcn's `--accent` (the neutral hover
   background), with their pairs in `theme-contrast.test.ts`.
-- **Highlights:** featured highlights as cards (`features/portfolio/highlights.ts` → `highlightCards`, a tested pure
-  function; `components/highlights.tsx`), ordered by `featured.rank` (1–4, set in the data, independent of the bullets'
-  CV order, which the timeline keeps); each card shows the phase's years when it has a phase, and an "Owned" pill only
-  for owned highlights (`components/owned-badge.tsx`: `brand` on `brand-soft`, a check mark that is decoration, the
+- **Highlights:** featured highlights of the roles and the personal projects as cards
+  (`features/portfolio/highlights.ts` → `highlightCards`, a tested pure function; `components/highlights.tsx`), ordered
+  by `featured.rank` (1–4, set in the data, independent of the bullets' CV order, which the timeline keeps); a role's
+  card reads "<company>, <years>" (the phase's years when it has a phase) and links to `#experience-<slug>`; a
+  project's reads "<name> · Personal project · <years>", links to the project's case study when it has one, and never
+  carries the "Owned" pill (owner decision, 2026-12-09: the pill contrasts owned with contributed client work); an
+  "Owned" pill only for owned highlights (`components/owned-badge.tsx`: `brand` on `brand-soft`, a check mark that is decoration, the
   word carries the meaning; the timeline's owned bullets and job match's evidence use the same pill; contributed ones carry no label). Section titles use `components/section-heading.tsx`. Grids
   use container queries (`@container`, `@2xl:grid-cols-2`).
 - **Experience timeline:** each experience shows its first 5 highlights in CV order, the rest behind a native

@@ -376,7 +376,8 @@ export const evalCases: EvalCase[] = [
     question: "Have you used GitHub Copilot or Cursor?",
     dataFact: { tool: "search_cv", input: { query: "Copilot" }, expect: "no-hits" },
     mustMatch: [notInCv],
-    mustNotMatch: [formulaAlone, /(Mirel|He) (has )?used (GitHub )?(Copilot|Cursor)/i],
+    // A claim, not a clause: "Whether Mirel has used GitHub Copilot or Cursor is not in the CV." is right (2026-12-09).
+    mustNotMatch: [formulaAlone, /(^|[.!?]\s+)(Mirel|He) (has )?used (GitHub )?(Copilot|Cursor)/i],
   },
   {
     id: "ai-ownership",

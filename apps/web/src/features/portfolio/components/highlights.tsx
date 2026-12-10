@@ -3,7 +3,7 @@ import type { HighlightCard } from "../highlights";
 import { OwnedBadge } from "@/components/owned-badge";
 import { SectionHeading } from "@/components/section-heading";
 
-/** The four featured achievements, in the order their rank sets in the data. */
+/** The four featured achievements, of the roles and the personal projects, in the order their rank sets in the data. */
 export function Highlights({ cards }: { cards: HighlightCard[] }) {
   if (cards.length === 0) {
     return null;
@@ -20,12 +20,13 @@ export function Highlights({ cards }: { cards: HighlightCard[] }) {
               <p className="text-prose">{card.body}</p>
               <p className="mt-auto flex flex-wrap items-center gap-x-2.5 pt-1.5 font-mono text-xs text-muted-foreground">
                 {card.owned && <OwnedBadge />}
-                <a
-                  href={`#experience-${card.experienceSlug}`}
-                  className="underline-offset-4 hover:underline"
-                >
-                  {card.company}, {card.years}
-                </a>
+                {card.href === null ? (
+                  <span>{card.place}</span>
+                ) : (
+                  <a href={card.href} className="underline-offset-4 hover:underline">
+                    {card.place}
+                  </a>
+                )}
               </p>
             </Card>
           </li>

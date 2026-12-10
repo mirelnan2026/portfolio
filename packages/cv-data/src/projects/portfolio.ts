@@ -84,6 +84,49 @@ export const portfolio = {
       featured: null,
       sourceSlug: "portfolio-brief",
     },
+    // Job match's pass (2026-12-09). Appended, not inserted first as the brief lists it: a highlight's position is its
+    // evidence id in job match (project-highlight:portfolio:<n>), so earlier ids stay stable; the card's place on the
+    // home page comes from its rank.
+    {
+      body:
+        'Built two AI features on the Claude API: an "Ask about me" chat that answers only through tool calls ' +
+        "over the CV's database and links its sources, and a job match whose two structured-output calls are " +
+        "checked by the server against the CV's records, both measured with evaluations.",
+      featured: { title: "AI features on the Claude API", rank: 1 },
+      sourceSlug: "portfolio-brief",
+    },
+    {
+      body:
+        "Built a job match on the Claude API: a visitor pastes a job description and gets each requirement " +
+        "with the CV's evidence and how well it matches (Strong, Partial or Missing), weighted by the " +
+        "importance they set.",
+      featured: null,
+      sourceSlug: "portfolio-brief",
+    },
+    {
+      body:
+        "Made job match a fixed chain of two structured-output calls rather than an agent: the first extracts " +
+        "the requirements, the second judges them against evidence built by code, without ever seeing the job " +
+        "description, so instructions hidden in it cannot reach the judgement.",
+      featured: null,
+      sourceSlug: "portfolio-brief",
+    },
+    {
+      body:
+        "Kept every claim job match makes about me checkable: the server verifies each evidence id and checks " +
+        "the years asked in code, the model writes no free text, and every link and ownership label is built " +
+        "from the data.",
+      featured: null,
+      sourceSlug: "portfolio-brief",
+    },
+    {
+      body:
+        "Measured job match before launch and bounded it after: each call evaluated on its own cases graded " +
+        "by code, prompt injection in English and Romanian included, then rate limits per visitor, a daily " +
+        "limit for all visitors, a kill switch, and nothing the visitor pastes stored.",
+      featured: null,
+      sourceSlug: "portfolio-brief",
+    },
   ],
   skills: [
     { skillSlug: "typescript", contextNote: null, sourceSlug: "portfolio-brief" },
@@ -103,7 +146,7 @@ export const portfolio = {
     {
       skillSlug: "ai-driven-development",
       contextNote:
-        "The site and its chat built by an AI agent inside a spec-driven, reviewed workflow",
+        "The site and its AI features built by an AI agent inside a spec-driven, reviewed workflow",
       sourceSlug: "portfolio-brief",
     },
     {
@@ -173,31 +216,45 @@ export const portfolio = {
     },
     {
       skillSlug: "redis",
-      contextNote: "Upstash Redis for the chat's rate limits and daily counters",
+      contextNote: "Upstash Redis for the rate limits and daily counters of the chat and job match",
       sourceSlug: "portfolio-brief",
     },
     {
       skillSlug: "claude-api",
-      contextNote: "The chat calls the Claude API directly, with tool use, on Haiku 5.5",
+      contextNote:
+        "The chat (tool use) and job match (two structured-output calls) call the Claude API directly, on " +
+        "Haiku 5.5",
       sourceSlug: "portfolio-brief",
     },
     {
       skillSlug: "llm",
       contextNote:
-        "A chat grounded in the CV's database through tool calls, with a tested prompt and measured answers",
+        "Two features grounded in the CV's database: a chat through tool calls and a job match checked by the " +
+        "server, both with measured answers",
       sourceSlug: "portfolio-brief",
     },
     {
       skillSlug: "prompt-engineering",
       contextNote:
-        "The chat's system prompt: every rule tested and measured with the evaluations before it is kept",
+        "The prompts of the chat and of job match's two calls: every rule measured with the evaluations " +
+        "before it is kept",
       sourceSlug: "portfolio-brief",
     },
     {
       skillSlug: "llm-evaluation",
       contextNote:
-        "Evaluation cases graded by code, never by a model, with a measured baseline and one variable " +
-        "changed at a time",
+        "Evaluation cases graded by code, never by a model, for the chat and each of job match's calls, " +
+        "with a measured baseline and one variable changed at a time",
+      sourceSlug: "portfolio-brief",
+    },
+    // Owner decision, 2026-12-07 (confirmed 2026-12-09): the chat is an agent loop with tool use. No context note,
+    // as decided; the brief's Data tab records the link.
+    { skillSlug: "agentic-ai-development", contextNote: null, sourceSlug: "portfolio-brief" },
+    {
+      skillSlug: "structured-outputs",
+      contextNote:
+        "Job match's two calls: a zod schema fixes the shape, the server validates it again and checks " +
+        "every evidence id",
       sourceSlug: "portfolio-brief",
     },
   ],

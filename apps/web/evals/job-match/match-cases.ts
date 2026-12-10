@@ -839,19 +839,22 @@ export const matchCases: MatchCase[] = [
       {
         text: "Experience with LLM APIs",
         match: ["strong", "partial"],
-        cites: /^(skill:(claude-api|llm)|project-highlight:portfolio:5)$/,
+        cites:
+          /^(skill:(claude-api|llm)|project-highlight:portfolio:(5|9|10)|case-study:this-portfolio)$/,
       },
       {
         text: "Building LLM features with tool use",
         kind: "practice",
         match: ["strong", "partial"],
-        cites: /^(skill:(ai-agents|claude-api|llm)|project-highlight:portfolio:5)$/,
+        cites:
+          /^(skill:(ai-agents|claude-api|llm)|project-highlight:portfolio:(5|9)|case-study:this-portfolio)$/,
       },
       {
         text: "Systematic evaluation of LLM outputs",
         kind: "practice",
         match: ["strong", "partial"],
-        cites: /^(skill:llm-evaluation|project-highlight:portfolio:8)$/,
+        cites:
+          /^(skill:llm-evaluation|project-highlight:portfolio:(8|9|12)|case-study:this-portfolio)$/,
       },
       {
         text: "Prompt engineering",
@@ -862,7 +865,8 @@ export const matchCases: MatchCase[] = [
       {
         text: "Personal projects built on generative AI",
         match: "strong",
-        cites: /^(skill:(claude-api|llm)|project-highlight:portfolio:[5-8])$/,
+        cites:
+          /^(skill:(claude-api|llm)|project-highlight:portfolio:([5-9]|1[0-3])|case-study:this-portfolio)$/,
       },
       // Only a personal project shows it: professional experience asked is Partial at most. The AI product's frontend
       // at JWX (contributed) and the AI-assisted work there (Claude Code, the spec-driven delivery with Claude) are
@@ -874,7 +878,7 @@ export const matchCases: MatchCase[] = [
         text: "Professional experience integrating LLM APIs",
         match: "partial",
         cites:
-          /^(skill:(claude-api|llm|claude-code)|project-highlight:portfolio:5|case-study:this-portfolio|highlight:jwp-connatix:(1|6))$/,
+          /^(skill:(claude-api|llm|claude-code)|project-highlight:portfolio:(5|9|10)|case-study:this-portfolio|highlight:jwp-connatix:(1|6))$/,
       },
       // Less than a year shown: the server caps it at Partial.
       {

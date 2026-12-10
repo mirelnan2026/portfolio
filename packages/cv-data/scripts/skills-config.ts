@@ -15,6 +15,7 @@ export const ranking = [
   "Large Language Models (LLM)",
   "Prompt Engineering",
   "LLM Evaluation",
+  "Structured Outputs",
   "Claude API",
   "AI-Driven Development",
   "JavaScript",
