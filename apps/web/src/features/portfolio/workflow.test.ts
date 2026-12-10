@@ -5,9 +5,9 @@ describe("workflowIntro", () => {
   it("picks the summary's sentence about spec-driven development, word for word", () => {
     expect(
       workflowIntro(
-        "Builds web applications. In 2026 joined a team adopting Spec-Driven Development. Lives in Bucharest.",
+        "Builds web applications. In 2026 I joined a team adopting Spec-Driven Development. Lives in Bucharest.",
       ),
-    ).toBe("In 2026 joined a team adopting Spec-Driven Development.");
+    ).toBe("In 2026 I joined a team adopting Spec-Driven Development.");
   });
 
   it("is null when the summary does not mention it", () => {

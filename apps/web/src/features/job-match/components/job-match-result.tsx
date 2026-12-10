@@ -1,19 +1,18 @@
 "use client";
 
-import { cn } from "cn";
 import { useEffect, useRef } from "react";
 import { SectionHeading } from "@/components/section-heading";
 import { jobMatchLimits } from "@mirelnan/ai";
 import type { PageImportance } from "../coverage";
 import type { ShownResult } from "../reducer";
-import { summarySentences } from "../summary";
-import { ClampedSummary } from "./clamped-summary";
+import { summaryOf } from "../summary";
 import { CoverageMeter } from "./coverage-meter";
 import { Requirements } from "./requirements";
+import { SummaryList } from "./summary-list";
 
 /**
- * A matched result (ADR 0018): the coverage, then the summary and its caution. A description with no checkable
- * requirement has no coverage, only the summary. When a result arrives, focus moves to its first heading, so a
+ * A matched result (ADR 0018): the coverage, the summary as a short list, the table, then the caution. A description
+ * with no checkable requirement has no coverage and no table, only the summary. When a result arrives, focus moves to its first heading, so a
  * keyboard or screen-reader user lands on what changed, unless `mayTakeFocus` says the visitor is busy elsewhere (the
  * field); a changed importance does not move it.
  */
@@ -33,11 +32,11 @@ export function JobMatchResult({
   const headingRef = useRef<HTMLDivElement>(null);
   const focusedFor = useRef<ShownResult["groups"] | null>(null);
   const hasRows = result.rows.length > 0;
-  const summary = summarySentences({
+  const summary = summaryOf({
     rows: result.rows,
     importances: result.importances,
     forInterview: result.forInterview,
-  }).join(" ");
+  });
 
   // `groups` is new with every result and kept when an importance changes: it marks a result's arrival. Effects run
   // again when the page comes back from a link followed to the evidence (Next keeps it hidden in an Activity), so
@@ -50,7 +49,7 @@ export function JobMatchResult({
 
   return (
     <div className="flex flex-col gap-10 border-t pt-10">
-      {hasRows && (
+      {hasRows ? (
         <section aria-labelledby="job-match-results" className="flex flex-col gap-6">
           <div tabIndex={-1} ref={headingRef} className="w-fit outline-offset-4">
             <SectionHeading id="job-match-results">Requirements and evidence</SectionHeading>
@@ -63,50 +62,35 @@ export function JobMatchResult({
             </p>
           )}
           <CoverageMeter rows={result.rows} importances={result.importances} />
-          {/* On phones the summary comes before the cards (they run long), cut to four lines; from `md` it stays
-              under the table. Only one of the two is displayed, so assistive technology meets one. */}
-          <section
-            aria-labelledby="job-match-summary-phone"
-            className="flex flex-col gap-3 md:hidden"
-          >
-            <div>
-              <SectionHeading id="job-match-summary-phone">Summary</SectionHeading>
-            </div>
-            <ClampedSummary text={summary} />
-          </section>
+          {/* The summary right under the bar, before the table: on a long description the table runs for
+              screens, and the summary is what a reader wants first (owner decision, 2026-12-10). With nothing
+              counted, the bar's own line asks for an importance, so the summary adds nothing. */}
+          {summary.kind === "lines" && <SummaryList summary={summary} />}
           <Requirements
             groups={result.groups}
             importances={result.importances}
             onImportance={onImportance}
           />
-          {/* On phones the caution closes the result, after the cards, rather than pushing the first card down. */}
-          <Caution className="md:hidden" />
+          <Caution />
+        </section>
+      ) : (
+        <section aria-labelledby="job-match-summary" className="flex max-w-3xl flex-col gap-3">
+          <div tabIndex={-1} ref={headingRef} className="w-fit outline-offset-4">
+            <SectionHeading id="job-match-summary">Summary</SectionHeading>
+          </div>
+          {earlierLine !== null && <EarlierResult line={earlierLine} />}
+          <SummaryList summary={summary} />
+          <Caution />
         </section>
       )}
-
-      <section
-        aria-labelledby="job-match-summary"
-        className={`${hasRows ? "hidden md:flex" : "flex"} max-w-3xl flex-col gap-3`}
-      >
-        <div
-          tabIndex={-1}
-          ref={hasRows ? undefined : headingRef}
-          className="w-fit outline-offset-4"
-        >
-          <SectionHeading id="job-match-summary">Summary</SectionHeading>
-        </div>
-        {!hasRows && earlierLine !== null && <EarlierResult line={earlierLine} />}
-        <p className="text-prose">{summary}</p>
-        <Caution />
-      </section>
     </div>
   );
 }
 
-/** The caution under the summary, wherever the summary is. */
-function Caution({ className }: { className?: string }) {
+/** The caution that closes the result. */
+function Caution() {
   return (
-    <p className={cn("text-sm text-muted-foreground", className)}>
+    <p className="max-w-3xl text-sm text-muted-foreground">
       AI answers can be wrong: check the linked evidence on the page. The bar and the summary follow
       the importance you set; nothing you paste is stored.
     </p>

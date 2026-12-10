@@ -52,8 +52,8 @@ src/
 │                          groups.ts groups the rows by match once, when the result arrives (required first,
 │                          then the description's order); asked-duration.ts says the years or months asked as
 │                          written;
-│                          summary.ts writes the summary under the table from the rows, the importance set,
-│                          the years check and what is left for the interview (ADR 0018's sentences, at most
+│                          summary.ts lists the summary above the table from the rows, the importance set
+│                          and what is left for the interview (a line per match in the table's words, at most
 │                          3 names each, then "and N more"; no sentence from the model);
 │                          reducer.ts drives the panel: one union (idle, analysing, failed) holding the field
 │                          and the last result (kept while a new analysis runs and after one fails), why
