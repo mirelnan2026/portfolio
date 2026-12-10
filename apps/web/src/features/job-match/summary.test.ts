@@ -239,7 +239,7 @@ describe("summarySentences", () => {
   describe("why the band is not Everything", () => {
     // Preview pass, 2026-12-08: "MOST of what matters" above "strongly covers all 15 most important" read as a
     // contradiction; the sentence says that only less important requirements keep it down.
-    const why = "Only requirements marked as less important keep the coverage from Everything.";
+    const why = "Only less important requirements keep it from Everything.";
 
     it.each([
       ["a less important Partial", "partial", "medium"],

@@ -850,8 +850,8 @@ answers take a few seconds, and there the counter reassures rather than worries.
 ## Amendment (2026-12-10): one instruction, by the field
 
 The empty page said "Paste" three times in a few lines: the intro, the guide under the field and the reason the
-button cannot run. Now the intro says what the page does ("Each requirement of a job description gets the evidence
-from the CV and how well it matches…"), with no instruction; the guide under the field is the one instruction, where
+button cannot run. Now the intro says what the page does ("See how the CV matches each requirement of a job
+description, with the evidence…"), with no instruction; the guide under the field is the one instruction, where
 the eye is when pasting, also on a phone where the intro has scrolled away: "Paste one job description: its
 requirements and responsibilities." Its second half (leave out the company presentation, the benefits and the
 menus) is dropped: since the 2026-12-09 amendment the extract leaves such text out, and a real description with three
@@ -882,3 +882,14 @@ a result more than as work in progress. A spinner now stands before the stage li
 `aria-hidden` (the status line announces the stage), in the text colour (decoration, never the accent), turning only
 under `prefers-reduced-motion: no-preference`. A step indicator was considered and left out: the line already says
 "Step 1 of 2", and two stages do not need a second way to say it.
+
+## Amendment (2026-12-10): shorter wording
+
+The page's fixed text was read for grammar and length; five lines were shortened, with no change of meaning: the
+intro ("See how the CV matches each requirement of a job description, with the evidence. Set how important each one
+is to you; the bar and the summary follow."), the home page card and the page's description ("Paste a job
+description and see how the CV matches each requirement."), the line at the requirement limit ("Only the first 40
+requirements were analysed: the description has more."), how the points are set ("Each requirement puts points at
+stake by its importance: High 4, Medium 2, Low 1, Not counted 0. …") and the summary's sentence when every High
+requirement is Strong ("Only less important requirements keep it from Everything.", replacing the 2026-12-09
+wording above).

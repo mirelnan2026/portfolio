@@ -9,8 +9,7 @@ export const metadata: Metadata =
   process.env.JOB_MATCH_ENABLED === "true"
     ? {
         title: "Match me to your role",
-        description:
-          "Paste a job description: each requirement gets the evidence from the CV and how well it matches.",
+        description: "Paste a job description and see how the CV matches each requirement.",
         alternates: { canonical: "/job-match" },
       }
     : {};
@@ -29,8 +28,8 @@ export default function JobMatchPage() {
         <header className="flex max-w-3xl flex-col gap-3">
           <h1 className="text-display font-semibold">Match me to your role</h1>
           <p className="text-prose">
-            Each requirement of a job description gets the evidence from the CV and how well it
-            matches. Set how important each requirement is to you; the bar and the summary follow.
+            See how the CV matches each requirement of a job description, with the evidence. Set how
+            important each one is to you; the bar and the summary follow.
           </p>
         </header>
         <JobMatchPanel />

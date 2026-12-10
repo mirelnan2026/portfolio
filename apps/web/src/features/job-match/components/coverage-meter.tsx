@@ -75,9 +75,8 @@ export function CoverageMeter({
       <Disclosure closedLabel="How it is calculated" openLabel="How it is calculated">
         <div className="flex flex-col gap-3 pt-2 text-sm text-prose">
           <p>
-            Importance sets the points each requirement puts at stake: High 4, Medium 2, Low 1, each
-            level twice the one below; Not counted puts none. Strong earns all of them, Partial
-            half, Missing none.
+            Each requirement puts points at stake by its importance: High 4, Medium 2, Low 1, Not
+            counted 0. Strong earns them all, Partial half, Missing none.
           </p>
           <p>
             Everything: all of the points. Most: three quarters or more. Some: a quarter to three

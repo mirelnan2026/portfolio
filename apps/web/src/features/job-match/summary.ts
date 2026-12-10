@@ -142,7 +142,7 @@ export function summarySentences({ rows, importances, forInterview }: SummaryInp
   // ("all 15") read differently unless the summary says what keeps it down (preview pass, 2026-12-08).
   const highAllStrong = high.length > 0 && highPartial.length === 0 && highMissing.length === 0;
   if (highAllStrong && lessPartial.length + lessMissing.length > 0) {
-    sentences.push("Only requirements marked as less important keep the coverage from Everything.");
+    sentences.push("Only less important requirements keep it from Everything.");
   }
 
   if (lessPartial.length > 0) {
