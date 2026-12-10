@@ -28,8 +28,13 @@ export default function JobMatchPage() {
         <header className="flex max-w-3xl flex-col gap-3">
           <h1 className="text-display font-semibold">Match me to your role</h1>
           <p className="text-prose">
-            See how the CV matches each requirement of a job description, with the evidence. Set how
-            important each one is to you; the bar and the summary follow.
+            See how the CV matches each requirement of a job description, with the evidence.
+            {/* The second sentence only from `sm`: on a phone it pushes the field below the fold, and each row's
+                importance control says the same where it is used. */}
+            <span className="hidden sm:inline">
+              {" "}
+              Set how important each one is to you; the bar and the summary follow.
+            </span>
           </p>
         </header>
         <JobMatchPanel />

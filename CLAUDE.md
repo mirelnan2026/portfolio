@@ -439,7 +439,7 @@ checks accessibility.
   not a live region (the ADR has its sentences; at most 3 names each, then "and N more"; each name in curly quotes, since a name may hold commas; when every High requirement is Strong and a less important one is not, "Only less important requirements keep it from Everything." follows the first sentence; ADR 0018's 2026-12-09 amendment). A changed importance never
   calls the model, is never sent and never moves a row. The table is grouped by match (a `<tbody>` each with a
   `<th scope="rowgroup">` and its count), required before nice to have, then the description's order, fixed when the
-  result arrives (WCAG 3.2.2). Requirements a CV cannot show (`checkable: false`) are not rows: the summary leaves
+  result arrives (WCAG 3.2.2). **On phones** (owner decision, 2026-12-10): the intro keeps only its first sentence, the cards have no explanation line (the group headings say it), each card shows two pieces of evidence and the rest behind "Show all N pieces of evidence" (three are all shown), and the summary sits between the bar and the cards, cut to four lines with a "Show all" button (`aria-expanded`, only when it overflows; the text stays whole in the DOM); from `md` it stays under the table; the caution ("AI answers can be wrong…") closes the result, after the cards on phones. Requirements a CV cannot show (`checkable: false`) are not rows: the summary leaves
   them for the interview. A match is judged against what the requirement asks, never a fixed scale; for a
   requirement with `minMonths`, the server caps it at Partial unless a cited skill's `skillTenure` reaches it (or,
   when no skill is cited and the requirement is not a technology, the `career` record's: a technology's years never come from the career); a duration over several skills is split into one requirement per
@@ -460,8 +460,8 @@ checks accessibility.
   (`components/analysis-progress.tsx`, mounted per request: focus on its "Requirements and evidence" heading without the
   browser's scroll, then `scrollIntoView({ block: "start" })` to the top under the header, since `focus()` alone left
   it at the bottom of a short screen; described by the status line), with one `role="status"` line that follows the route's real
-  stages (`stageLines`: "Analysing the description…" until the first, then "Step 1 of 2: reading the requirements in
-  the description…", "Step 2 of 2: matching them against the CV…"), no elapsed seconds (owner decision, 2026-12-10: at 20 s and more a counter puts the wait first), a spinner before it (`LoaderCircleIcon`, `aria-hidden`, text colour, `motion-safe:animate-spin`), "Cancel" (focus back to
+  stages (`stageLines`: "Analysing the description…" until the first, then "Step 1 of 2: reading the requirements…",
+  "Step 2 of 2: matching with the CV…"; short enough for one line on a phone), no elapsed seconds (owner decision, 2026-12-10: at 20 s and more a counter puts the wait first), a spinner before it (`LoaderCircleIcon`, `aria-hidden`, text colour, `motion-safe:animate-spin`), "Cancel" (focus back to
   the button) and an `aria-hidden` skeleton (`motion-safe:animate-pulse`); a request that ends without a new result
   gives focus back to "Analyse the match" when it was in that area; the earlier result is hidden while a new analysis runs (it would be read as the new one's) and comes
   back, importances included, after a failure, a cancel or a not-a-job-description reply, with "This result is for the

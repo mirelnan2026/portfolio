@@ -56,9 +56,12 @@ export function AnalysisProgress({
         <SectionHeading id={headingId}>Requirements and evidence</SectionHeading>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+      {/* Cancel stays put while the stage line changes length (owner, 2026-12-10: in a wrapping row it jumped between
+          beside and under the line on a phone): under the line below `sm`, the line
+          given two lines' height there so a stage that wraps does not push it down; at the row's end from `sm`. */}
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
         {/* The route's real stages, announced as they change; the first is read with the heading. */}
-        <div className="flex items-center gap-2">
+        <div className="flex min-h-10 min-w-0 items-center gap-2 sm:min-h-0 sm:flex-1">
           {/* Something is moving, said without words (owner decision, 2026-12-10): decoration, since the status line
               says the stage; in the text colour, never teal; still under reduced motion. */}
           <LoaderCircleIcon
@@ -76,7 +79,7 @@ export function AnalysisProgress({
           ref={cancelRef}
           type="button"
           variant="outline"
-          className="h-11 px-5 sm:ml-auto"
+          className="h-11 shrink-0 px-5"
           onClick={onCancel}
         >
           Cancel

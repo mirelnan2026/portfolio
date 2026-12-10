@@ -1,11 +1,13 @@
 "use client";
 
+import { cn } from "cn";
 import { useEffect, useRef } from "react";
 import { SectionHeading } from "@/components/section-heading";
 import { jobMatchLimits } from "@mirelnan/ai";
 import type { PageImportance } from "../coverage";
 import type { ShownResult } from "../reducer";
 import { summarySentences } from "../summary";
+import { ClampedSummary } from "./clamped-summary";
 import { CoverageMeter } from "./coverage-meter";
 import { Requirements } from "./requirements";
 
@@ -31,6 +33,11 @@ export function JobMatchResult({
   const headingRef = useRef<HTMLDivElement>(null);
   const focusedFor = useRef<ShownResult["groups"] | null>(null);
   const hasRows = result.rows.length > 0;
+  const summary = summarySentences({
+    rows: result.rows,
+    importances: result.importances,
+    forInterview: result.forInterview,
+  }).join(" ");
 
   // `groups` is new with every result and kept when an importance changes: it marks a result's arrival. Effects run
   // again when the page comes back from a link followed to the evidence (Next keeps it hidden in an Activity), so
@@ -56,15 +63,31 @@ export function JobMatchResult({
             </p>
           )}
           <CoverageMeter rows={result.rows} importances={result.importances} />
+          {/* On phones the summary comes before the cards (they run long), cut to four lines; from `md` it stays
+              under the table. Only one of the two is displayed, so assistive technology meets one. */}
+          <section
+            aria-labelledby="job-match-summary-phone"
+            className="flex flex-col gap-3 md:hidden"
+          >
+            <div>
+              <SectionHeading id="job-match-summary-phone">Summary</SectionHeading>
+            </div>
+            <ClampedSummary text={summary} />
+          </section>
           <Requirements
             groups={result.groups}
             importances={result.importances}
             onImportance={onImportance}
           />
+          {/* On phones the caution closes the result, after the cards, rather than pushing the first card down. */}
+          <Caution className="md:hidden" />
         </section>
       )}
 
-      <section aria-labelledby="job-match-summary" className="flex max-w-3xl flex-col gap-3">
+      <section
+        aria-labelledby="job-match-summary"
+        className={`${hasRows ? "hidden md:flex" : "flex"} max-w-3xl flex-col gap-3`}
+      >
         <div
           tabIndex={-1}
           ref={hasRows ? undefined : headingRef}
@@ -73,19 +96,20 @@ export function JobMatchResult({
           <SectionHeading id="job-match-summary">Summary</SectionHeading>
         </div>
         {!hasRows && earlierLine !== null && <EarlierResult line={earlierLine} />}
-        <p className="text-prose">
-          {summarySentences({
-            rows: result.rows,
-            importances: result.importances,
-            forInterview: result.forInterview,
-          }).join(" ")}
-        </p>
-        <p className="text-sm text-muted-foreground">
-          AI answers can be wrong: check the linked evidence on the page. The bar and the summary
-          follow the importance you set; nothing you paste is stored.
-        </p>
+        <p className="text-prose">{summary}</p>
+        <Caution />
       </section>
     </div>
+  );
+}
+
+/** The caution under the summary, wherever the summary is. */
+function Caution({ className }: { className?: string }) {
+  return (
+    <p className={cn("text-sm text-muted-foreground", className)}>
+      AI answers can be wrong: check the linked evidence on the page. The bar and the summary follow
+      the importance you set; nothing you paste is stored.
+    </p>
   );
 }
 
