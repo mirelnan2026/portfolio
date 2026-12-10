@@ -29,7 +29,7 @@ export default function JobMatchPage() {
         <header className="flex max-w-3xl flex-col gap-3">
           <h1 className="text-display font-semibold">Match me to your role</h1>
           <p className="text-prose">
-            Paste a job description. Each requirement gets the evidence from the CV and how well it
+            Each requirement of a job description gets the evidence from the CV and how well it
             matches. Set how important each requirement is to you; the bar and the summary follow.
           </p>
         </header>

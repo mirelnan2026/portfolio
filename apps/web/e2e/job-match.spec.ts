@@ -105,14 +105,18 @@ test("the page has one h1 and the field is described by the guide and the counte
 }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Match me to your role");
   await expect(field(page)).toHaveAccessibleDescription(
-    "Paste one job description: its requirements and responsibilities. Leave out the company presentation, the benefits and the page's menus. 0 / 10,000 characters",
+    "Paste one job description: its requirements and responsibilities. 0 / 10,000 characters",
   );
 });
 
 test("says why it cannot analyse yet, and sends nothing", async ({ page }) => {
   const { sent } = await fakeJobMatch(page, { status: 200, json: matched });
   await expect(analyse(page)).toHaveAttribute("aria-disabled", "true");
-  await expect(analyse(page)).toHaveAccessibleDescription("Paste a job description to analyse it.");
+  await expect(analyse(page)).toHaveAccessibleDescription(
+    "Paste one job description: its requirements and responsibilities.",
+  );
+  // The empty field has no line of its own by the button: the guide is the one instruction (2026-12-10).
+  await expect(page.getByText("Add a job description")).toHaveCount(0);
 
   await field(page).fill("React and TypeScript.");
   await expect(page.getByText("21 / 10,000 characters")).toBeVisible();

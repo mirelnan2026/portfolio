@@ -846,3 +846,17 @@ The page no longer shows the elapsed seconds next to the stage line (owner decis
 20–60 s each). A counter that keeps climbing puts the wait first and reads as the feature being slow; the stage line
 ("Step 1 of 2…", "Step 2 of 2…") and the skeleton already show that it is moving. The chat keeps its seconds: its
 answers take a few seconds, and there the counter reassures rather than worries.
+
+## Amendment (2026-12-10): one instruction, by the field
+
+The empty page said "Paste" three times in a few lines: the intro, the guide under the field and the reason the
+button cannot run. Now the intro says what the page does ("Each requirement of a job description gets the evidence
+from the CV and how well it matches…"), with no instruction; the guide under the field is the one instruction, where
+the eye is when pasting, also on a phone where the intro has scrolled away: "Paste one job description: its
+requirements and responsibilities." Its second half (leave out the company presentation, the benefits and the
+menus) is dropped: since the 2026-12-09 amendment the extract leaves such text out, and a real description with three
+paragraphs about the company was read well. An empty field has no line of its own by the button: the button is
+described by the guide, so a keyboard or screen reader user still hears why it cannot run. The other reasons (under
+200 characters, over 10 000, unchanged) keep their lines: they appear only after something was typed. The reply to
+text that is not a job description repeats the guide. If the counters show many pages pasted whole
+(`notAJobDescription`, large `inputChars`), the guide's second half comes back.

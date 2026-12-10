@@ -448,13 +448,13 @@ checks accessibility.
   experience and an "or" whose alternative a CV cannot show, "or willingness to learn it", are for the interview;
   ADR 0018's 2026-12-09 amendment); a technology the CV does not name is Missing however close to one it names (Vue with React shown), and a
   version, syntax or part of one it names is that technology, the version never checked (React 18, HTML5, CSS3,
-  SCSS, Apollo Client). Under the field, always visible and tied by `aria-describedby`, one guide sentence: "Paste one job
-  description: its requirements and responsibilities. Leave out the company presentation, the benefits and the
-  page's menus." (no prefilled example, no placeholder alone; ADR 0018's 2026-12-06 amendment). Text that is not a job
+  SCSS, Apollo Client). Under the field, always visible and tied by `aria-describedby`, one guide sentence, the page's one instruction (the intro only says what it does): "Paste one job description:
+  its requirements and responsibilities." (no prefilled example, no placeholder alone; ADR 0018's 2026-12-10
+  amendment). Text that is not a job
   description gets one fixed reply, with no match call: "This doesn't look like a job description. Paste one job
   description: its requirements and responsibilities." Only "Analyse the
   match" calls the model: it is `aria-disabled` with its reason while the field is
-  empty, under 200 characters, over 10 000 or unchanged since the last analysis (each reason one line, its
+  empty, under 200 characters, over 10 000 or unchanged since the last analysis (an empty field has no line: the button is described by the guide; each other reason one line, its
   `aria-describedby`, from `blockerLines` in `messages.ts`; the button stays focusable); a character count, like the
   limits, on `cleanDescription`'s text; while it runs, the page moves to where the result will be
   (`components/analysis-progress.tsx`, mounted per request: focus on its "Requirements and evidence" heading without the
