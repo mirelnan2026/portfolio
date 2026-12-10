@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { readStructured } from "./structured-response";
+import { readStructured, schemaIssues } from "./structured-response";
 
 function response(text: string): Anthropic.Message {
   return {
@@ -24,5 +24,44 @@ describe("readStructured", () => {
       ok: true,
       value: { name: "React", level: 1 },
     });
+  });
+});
+
+describe("a rejected answer", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const schema = z.strictObject({
+    requirements: z.array(z.strictObject({ text: z.string().max(10) })).max(2),
+  });
+
+  it("is a schema failure, and the warning names the rule broken but never the text", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const secret = "Senior engineer at Secret Corp";
+    const read = readStructured(
+      response(JSON.stringify({ requirements: [{ text: "React" }, { text: secret }] })),
+      schema,
+    );
+    expect(read).toMatchObject({ ok: false, failure: "schema" });
+    expect(warn).toHaveBeenCalledOnce();
+    const line = String(warn.mock.calls[0]?.[0]);
+    expect(JSON.parse(line)).toEqual({
+      event: "job_match_schema",
+      issues: ["requirements.1.text:too_big"],
+    });
+    expect(line).not.toContain("Secret");
+  });
+
+  it("lists at most 10 issues", () => {
+    const parsed = z.array(z.string()).safeParse(Array.from({ length: 12 }, () => 1));
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) expect(schemaIssues(parsed.error)).toHaveLength(10);
+  });
+
+  it("does not warn when the answer passes", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    readStructured(response(JSON.stringify({ requirements: [] })), schema);
+    expect(warn).not.toHaveBeenCalled();
   });
 });

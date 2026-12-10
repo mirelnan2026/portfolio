@@ -146,7 +146,10 @@ a requirement or the IP:
 
 `outcome` is `matched`, `not-a-job-description`, `failed` (with `failure`, `<step>:<reason>`, or `internal` for a step
 that threw) or `abandoned` (the visitor left). `extractMs` is the extract call, `matchMs` the evidence read and the
-match call, each `null` when the step did not run. It counts into its own hash, `jobmatch:stats:<env>:<YYYY-MM-DD>`, with the chat's rules (90 days,
+match call, each `null` when the step did not run. An answer the schema rejects (`failure` ending in `:schema`) is preceded by a warning,
+`{"event":"job_match_schema","issues":["requirements.12.text:too_big"]}`: the rule broken as a path and a code, at most
+10, never a value (added 2026-12-10, after one extract in six failed with nothing saying why). Vercel keeps logs only
+briefly, so read it the same day. It counts into its own hash, `jobmatch:stats:<env>:<YYYY-MM-DD>`, with the chat's rules (90 days,
 written when the analysis ends, before the stream's last line and whether or not anyone still reads it, numbers and
 fixed-list values only):
 

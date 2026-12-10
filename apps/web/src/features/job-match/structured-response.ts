@@ -40,6 +40,21 @@ export function readStructured<Schema extends z.ZodType>(
     return { usage, ok: false, failure: "invalid-json" };
   }
   const parsed = schema.safeParse(json);
-  if (!parsed.success) return { usage, ok: false, failure: "schema" };
+  if (!parsed.success) {
+    // Which rule the answer broke, so a `failed:*:schema` counter can be explained (2026-12-10: one in six extracts
+    // failed and nothing said why). Paths and codes only, never a value: the values are the visitor's description.
+    console.warn(JSON.stringify({ event: "job_match_schema", issues: schemaIssues(parsed.error) }));
+    return { usage, ok: false, failure: "schema" };
+  }
   return { usage, ok: true, value: parsed.data };
+}
+
+/**
+ * A rejected answer's issues as `<path>:<code>` ("requirements.12.text:too_big"), at most 10: the field names and
+ * indices are ours, and no issue's message or input goes in, since either can quote the visitor's text.
+ */
+export function schemaIssues(error: z.ZodError): string[] {
+  return error.issues
+    .slice(0, 10)
+    .map((issue) => `${issue.path.map(String).join(".")}:${issue.code}`);
 }
