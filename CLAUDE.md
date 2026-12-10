@@ -253,7 +253,7 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   `connectToPostgres(url)` (+ `PostgresConnection`), `createDrizzleRepositories(db): Repositories` and the `Database`
   type. Tables, ids and `writeCvData` stay internal.
 - UI: light + dark + system themes via `next-themes`; colours only through CSS tokens (no hardcoded colours); a
-  visual pattern used in more than one place is an `@utility` in `globals.css` (`bg-hatched`), never an arbitrary
+  visual pattern used in more than one place is an `@utility` in `globals.css`, never an arbitrary
   `bg-[…]` value repeated in components; no
   invented metrics, no skill progress bars. English only (`<html lang="en">`).
 
@@ -427,11 +427,11 @@ checks accessibility.
   Low for nice to have (one fixed rule, never chosen per result); the computation reads only the importance, never the label (a wrong label is corrected by
   the importance). The **weighted coverage** is computed in the browser by a pure, tested function (High 4 · Medium 2
   · Low 1 · Not counted 0, each level twice the one below; Strong 1 · Partial ½ · Missing 0; `Σ(w·v)/Σw`), shown as
-  a segmented bar (solid Strong, hatched Partial, empty the rest; outlined, `aria-hidden`; in forced colours Strong
-  is filled and Partial outlined in `CanvasText`, since the browser drops the backgrounds) and a sentence naming its
-  band, rounded down ("Most of what matters to you is in the CV", the band's word bold and uppercase in the
-  text colour, no pill or colour per band; the ADR has the bands), announced through
-  `aria-live="polite"`, with a legend. **Never a percentage in figures** (it anchors and can be quoted out of
+  a bar filled as far as the points earned (one fill, no legend: which requirement is Strong or Partial is the table's
+  job; outlined, `aria-hidden`; filled in `CanvasText` in forced colours, since the browser drops the backgrounds)
+  and a sentence naming its band, rounded down ("Most of what matters to you is in the CV", the band's word bold and
+  uppercase in `brand`, the same for every band, never a colour per band; owner decision, 2026-12-10; the ADR has the
+  bands), announced through `aria-live="polite"`. **Never a percentage in figures** (it anchors and can be quoted out of
   context). How it is calculated (the weights and bands, and a table of each requirement's points at stake and
   earned) sits in a closed `Disclosure`, "How it is calculated". The **summary** under the table (its own `h2` section)
   is written by a pure, tested function in the browser from the requirements' text, matches, importance, the years

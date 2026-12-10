@@ -860,3 +860,17 @@ described by the guide, so a keyboard or screen reader user still hears why it c
 200 characters, over 10 000, unchanged) keep their lines: they appear only after something was typed. The reply to
 text that is not a job description repeats the guide. If the counters show many pages pasted whole
 (`notAJobDescription`, large `inputChars`), the guide's second half comes back.
+
+## Amendment (2026-12-10): one fill, the band's word in the accent
+
+The bar was segmented: solid for what Strong requirements earn, hatched for what Partial ones earn (half their
+weight), empty for the rest, with a legend ("Partial, counts half", "Not covered"). The owner asked on the first
+real results what "counts half" meant: the hatched part is not the Partial requirements but half of their points, and
+the legend needed explaining. The bar now has one fill, as far as the points earned, and no legend; which requirement
+is Strong or Partial stays in the table (each group with its count) and in "How it is calculated". The bar stays
+`aria-hidden`: the sentence says it. In forced colours the fill is `CanvasText`. The hatched utility is gone.
+
+The band's word ("SOME", "MOST"…) takes the accent (`brand`), bold and uppercase, the same for every band: it is the
+result's one piece of information, and the same colour for every band means the colour says "this is the result",
+never "good" or "bad". Variants compared on a mock (2026-12-10): teal word, the word on its own 20px line, a teal
+underline; the owner chose the teal word.

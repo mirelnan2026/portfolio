@@ -12,17 +12,15 @@ import {
 
 /*
  * In forced colours the browser replaces every background, which left the bar empty under a sentence saying "Most"
- * (found 2026-12-08). The fills keep their shape there instead, in the system's text colour: Strong solid, Partial
- * an outline, so they still differ without colour.
+ * (found 2026-12-08). The fill keeps its shape there instead, in the system's text colour.
  */
-const strongFill = "bg-brand forced-colors:bg-[CanvasText] forced-colors:forced-color-adjust-none";
-const partialFill =
-  "bg-hatched forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-none forced-colors:forced-color-adjust-none";
+const earnedFill = "bg-brand forced-colors:bg-[CanvasText] forced-colors:forced-color-adjust-none";
 
 /**
  * The weighted coverage (ADR 0018): a sentence naming its band, never a number, announced when an importance changes;
- * a segmented bar for the eye (solid Strong, hatched Partial, empty the rest), hidden from assistive technology since
- * the sentence says it; and how it is calculated, closed, with each requirement's points.
+ * a bar for the eye, filled as far as the points earned (owner decision, 2026-12-10: one fill, no legend; which
+ * requirement is Strong or Partial is the table's job), hidden from assistive technology since the sentence says it;
+ * and how it is calculated, closed, with each requirement's points.
  */
 export function CoverageMeter({
   rows,
@@ -33,6 +31,7 @@ export function CoverageMeter({
 }) {
   const points = coveragePoints(rows, importances);
   const band = coverageBand(points);
+  const earned = points.strong + points.partial;
 
   return (
     <div className="flex flex-col gap-3">
@@ -41,7 +40,8 @@ export function CoverageMeter({
           "Give at least one requirement an importance."
         ) : (
           <>
-            <strong className="font-bold tracking-wide text-foreground uppercase">
+            {/* The band's word in the accent: it is the result's one piece of information (owner decision, 2026-12-10). */}
+            <strong className="font-bold tracking-wide text-brand uppercase">
               {bandSentences[band].word}
             </strong>{" "}
             {bandSentences[band].rest}
@@ -56,49 +56,19 @@ export function CoverageMeter({
             data-testid="coverage-bar"
             className="flex h-3.5 gap-0.5 rounded-full border border-input bg-background p-0.5"
           >
-            {/* A segment with no points is not drawn, so the gap only separates two drawn ones; the segment that reaches
-                the end of the track (Everything) is rounded there too. */}
-            {points.strong > 0 && (
+            {/* Nothing earned draws nothing; a fill that reaches the end of the track (Everything) is rounded there too. */}
+            {earned > 0 && (
               <span
-                data-segment="strong"
+                data-segment="earned"
                 className={cn(
                   "min-w-1 rounded-l-full motion-safe:transition-[width]",
-                  strongFill,
-                  points.strong === points.total && "rounded-r-full",
+                  earnedFill,
+                  earned === points.total && "rounded-r-full",
                 )}
-                style={{ width: `${String((100 * points.strong) / points.total)}%` }}
-              />
-            )}
-            {points.partial > 0 && (
-              <span
-                data-segment="partial"
-                className={cn(
-                  "min-w-1 motion-safe:transition-[width]",
-                  partialFill,
-                  points.strong === 0 && "rounded-l-full",
-                  points.strong + points.partial === points.total && "rounded-r-full",
-                )}
-                style={{ width: `${String((100 * points.partial) / points.total)}%` }}
+                style={{ width: `${String((100 * earned) / points.total)}%` }}
               />
             )}
           </div>
-          <ul
-            aria-hidden="true"
-            className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-muted-foreground"
-          >
-            <li className="inline-flex items-center gap-1.5">
-              <span className={cn("size-3 rounded-sm", strongFill)} />
-              Strong
-            </li>
-            <li className="inline-flex items-center gap-1.5">
-              <span className={cn("size-3 rounded-sm", partialFill)} />
-              Partial, counts half
-            </li>
-            <li className="inline-flex items-center gap-1.5">
-              <span className="size-2.5 rounded-sm border border-input" />
-              Not covered
-            </li>
-          </ul>
         </>
       )}
 
