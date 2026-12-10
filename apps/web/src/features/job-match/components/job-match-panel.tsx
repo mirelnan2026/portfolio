@@ -25,7 +25,7 @@ const maxLength = descriptionLimits.maxLength.toLocaleString("en-US");
 
 /**
  * The job match form and what follows a request (ADR 0018): the field with its guide and counter, "Analyse the match"
- * with the reason it cannot run, Cancel and the elapsed seconds while it runs, and the lines for a failure or for
+ * with the reason it cannot run, Cancel and the stage while it runs, and the lines for a failure or for
  * text that is not a job description. State lives in `jobMatchReducer`; this component only sends the request.
  */
 export function JobMatchPanel() {

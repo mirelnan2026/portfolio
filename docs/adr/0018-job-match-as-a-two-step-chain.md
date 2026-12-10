@@ -839,3 +839,10 @@ same. Without it, on the same evidence, both held 3 of 3 and the years row staye
 lowers a level), so the match prompt is unchanged. "Professional experience integrating LLM APIs" stays Partial,
 citing the JWX AI work rather than the site's chat: accepted by the owner, since the level is what counts; the better
 evidence is a case study on the Claude API, in the content pass after launch.
+
+## Amendment (2026-12-10): no elapsed seconds
+
+The page no longer shows the elapsed seconds next to the stage line (owner decision, after the first real analyses:
+20–60 s each). A counter that keeps climbing puts the wait first and reads as the feature being slow; the stage line
+("Step 1 of 2…", "Step 2 of 2…") and the skeleton already show that it is moving. The chat keeps its seconds: its
+answers take a few seconds, and there the counter reassures rather than worries.
