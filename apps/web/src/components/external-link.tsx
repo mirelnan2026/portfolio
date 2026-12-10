@@ -27,7 +27,10 @@ export function ExternalLink({
         variant === "emphasis" && "font-sans text-sm font-medium text-foreground",
       )}
     >
-      {children} <span aria-hidden="true">↗</span>
+      {/* A no-break space ties ↗ to the link's last word: on a phone it fell onto a line of its own (2026-12-10). It
+          sits in the hidden span, so the name keeps one plain space: "LinkedIn (opens in a new tab)". */}
+      {children}
+      <span aria-hidden="true">{"\u00a0"}↗</span>{" "}
       <span className="sr-only">(opens in a new tab)</span>
     </a>
   );

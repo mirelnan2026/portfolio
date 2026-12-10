@@ -268,6 +268,8 @@ for (const path of ["/", "/accessibility"]) {
     for (const link of await links.all()) {
       await expect(link).toHaveAttribute("rel", "noopener noreferrer");
       await expect(link).toHaveAccessibleName(/\S \(opens in a new tab\)$/);
+      // ↗ is tied to the link's last word by a no-break space, so it never wraps onto a line alone.
+      expect(await link.evaluate((element) => element.textContent.includes("\u00a0↗"))).toBe(true);
       await expect(link.locator('span[aria-hidden="true"]')).toHaveText("↗");
     }
   });
