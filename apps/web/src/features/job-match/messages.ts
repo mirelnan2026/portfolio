@@ -46,11 +46,10 @@ export const pageFailureLines = {
  * description). A running analysis has no line: the status line and Cancel say it.
  */
 export const blockerLines = {
-  empty: "Paste a job description to analyse it.",
   "too-short": `Paste at least ${minLength} characters to analyse.`,
   "too-long": `Shorten it to ${maxLength} characters or fewer to analyse.`,
   unchanged: "Change the description to analyse it again.",
-} as const satisfies Record<Exclude<AnalyseBlocker, "running">, string>;
+} as const satisfies Record<Exclude<AnalyseBlocker, "running" | "empty">, string>;
 
 /** The status line while an analysis runs: the route's stage, or the request on its way before the first one. */
 export const stageLines = {

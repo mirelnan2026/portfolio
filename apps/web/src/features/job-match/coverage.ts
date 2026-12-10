@@ -70,11 +70,12 @@ export function coveragePoints(
   return points;
 }
 
-export type CoverageBand = "everything" | "most" | "some" | "little-or-none";
+export type CoverageBand = "everything" | "most" | "more-than-half" | "some" | "not-much";
 
 /**
  * The band the coverage falls in, rounded down so it never overstates (ADR 0018): Everything only when every point
- * is earned (a single Partial rules it out), Most from three quarters, Some from a quarter, Little or none below.
+ * is earned (a single Partial rules it out), Most from three quarters, More than half over half, Some from a quarter,
+ * Not much below (More than half added 2026-12-10: Some had covered a quarter to three quarters).
  * Null when nothing is at stake: there is no coverage to describe.
  */
 export function coverageBand({ strong, partial, total }: Points): CoverageBand | null {
@@ -82,16 +83,19 @@ export function coverageBand({ strong, partial, total }: Points): CoverageBand |
   const earned = strong + partial;
   if (earned === total) return "everything";
   if (4 * earned >= 3 * total) return "most";
+  // Strictly over: at exactly half, "More than half" would be false (it never overstates).
+  if (2 * earned > total) return "more-than-half";
   if (4 * earned >= total) return "some";
-  return "little-or-none";
+  return "not-much";
 }
 
 /** The band's sentence: its word (bold and in capitals on the page), then the rest in the reading colour. */
 export const bandSentences = {
   everything: { word: "Everything", rest: "that matters to you is in the CV" },
   most: { word: "Most", rest: "of what matters to you is in the CV" },
+  "more-than-half": { word: "More than half", rest: "of what matters to you is in the CV" },
   some: { word: "Some", rest: "of what matters to you is in the CV" },
-  "little-or-none": { word: "Little or none", rest: "of what matters to you is in the CV" },
+  "not-much": { word: "Not much", rest: "of what matters to you is in the CV" },
 } as const satisfies Record<CoverageBand, { word: string; rest: string }>;
 
 /** A number of halves as points: "4", "½", "2½". */

@@ -26,8 +26,7 @@ export function JobMatchCard() {
           </Link>
         </h2>
         <p className="text-sm text-muted-foreground">
-          Paste a job description: each requirement gets the evidence from the CV and how well it
-          matches.
+          Paste a job description and see how the CV matches each requirement.
         </p>
       </div>
       <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0 self-center" />

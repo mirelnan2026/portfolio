@@ -62,7 +62,7 @@ src/
 │                          components/job-match-panel.tsx is the form (guide, counter, the reason the button
 │                          cannot run, the alerts), sending through client.ts;
 │                          components/analysis-progress.tsx is where the result will be while it runs (its
-│                          heading takes focus, the route's stage, the seconds, Cancel, a skeleton);
+│                          heading takes focus, the route's stage, Cancel, a skeleton);
 │                          components/job-match-result.tsx is a matched result (focus to its heading,
 │                          hidden while a new one runs, the line naming the description of a result that
 │                          came back, the 40-requirement note, the summary and its
@@ -80,7 +80,7 @@ src/
 │                          external-link.tsx (every link to a new tab), error-notice.tsx (what both error
 │                          pages show), section-heading.tsx (every section title), owned-badge.tsx (the
 │                          "Owned" pill of the highlights, the timeline and job match), elapsed-time.tsx (the
-│                          seconds shown while the chat or job match waits), e2e-error-trigger.tsx (the
+│                          seconds shown while the chat waits), e2e-error-trigger.tsx (the
 │                          error pages' test hook, built only with E2E_ERROR_PAGES)
 ├─ components/layout/      what places content (take one away and the placement breaks): the frame (header,
 │                          section navigation, theme toggle, skip link, footer) and page-section.tsx (the

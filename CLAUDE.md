@@ -253,7 +253,7 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   `connectToPostgres(url)` (+ `PostgresConnection`), `createDrizzleRepositories(db): Repositories` and the `Database`
   type. Tables, ids and `writeCvData` stay internal.
 - UI: light + dark + system themes via `next-themes`; colours only through CSS tokens (no hardcoded colours); a
-  visual pattern used in more than one place is an `@utility` in `globals.css` (`bg-hatched`), never an arbitrary
+  visual pattern used in more than one place is an `@utility` in `globals.css`, never an arbitrary
   `bg-[…]` value repeated in components; no
   invented metrics, no skill progress bars. English only (`<html lang="en">`).
 
@@ -427,16 +427,16 @@ checks accessibility.
   Low for nice to have (one fixed rule, never chosen per result); the computation reads only the importance, never the label (a wrong label is corrected by
   the importance). The **weighted coverage** is computed in the browser by a pure, tested function (High 4 · Medium 2
   · Low 1 · Not counted 0, each level twice the one below; Strong 1 · Partial ½ · Missing 0; `Σ(w·v)/Σw`), shown as
-  a segmented bar (solid Strong, hatched Partial, empty the rest; outlined, `aria-hidden`; in forced colours Strong
-  is filled and Partial outlined in `CanvasText`, since the browser drops the backgrounds) and a sentence naming its
-  band, rounded down ("Most of what matters to you is in the CV", the band's word bold and uppercase in the
-  text colour, no pill or colour per band; the ADR has the bands), announced through
-  `aria-live="polite"`, with a legend. **Never a percentage in figures** (it anchors and can be quoted out of
+  a bar filled as far as the points earned (one fill, no legend: which requirement is Strong or Partial is the table's
+  job; outlined, `aria-hidden`; filled in `CanvasText` in forced colours, since the browser drops the backgrounds)
+  and a sentence naming its band, rounded down ("Most of what matters to you is in the CV", the band's word bold and
+  uppercase in `brand`, the same for every band, never a colour per band; five bands: Everything, Most from three quarters, More than half strictly over half, Some from a quarter, Not much; owner decision, 2026-12-10; the ADR has the
+  bands), announced through `aria-live="polite"`. **Never a percentage in figures** (it anchors and can be quoted out of
   context). How it is calculated (the weights and bands, and a table of each requirement's points at stake and
   earned) sits in a closed `Disclosure`, "How it is calculated". The **summary** under the table (its own `h2` section)
   is written by a pure, tested function in the browser from the requirements' text, matches, importance, the years
   check and the requirements left for the interview (the match call writes no text at all); it follows the importance and is
-  not a live region (the ADR has its sentences; at most 3 names each, then "and N more"; each name in curly quotes, since a name may hold commas; when every High requirement is Strong and a less important one is not, "Only requirements marked as less important keep the coverage from Everything." follows the first sentence; ADR 0018's 2026-12-09 amendment). A changed importance never
+  not a live region (the ADR has its sentences; at most 3 names each, then "and N more"; each name in curly quotes, since a name may hold commas; when every High requirement is Strong and a less important one is not, "Only less important requirements keep it from Everything." follows the first sentence; ADR 0018's 2026-12-09 amendment). A changed importance never
   calls the model, is never sent and never moves a row. The table is grouped by match (a `<tbody>` each with a
   `<th scope="rowgroup">` and its count), required before nice to have, then the description's order, fixed when the
   result arrives (WCAG 3.2.2). Requirements a CV cannot show (`checkable: false`) are not rows: the summary leaves
@@ -448,20 +448,20 @@ checks accessibility.
   experience and an "or" whose alternative a CV cannot show, "or willingness to learn it", are for the interview;
   ADR 0018's 2026-12-09 amendment); a technology the CV does not name is Missing however close to one it names (Vue with React shown), and a
   version, syntax or part of one it names is that technology, the version never checked (React 18, HTML5, CSS3,
-  SCSS, Apollo Client). Under the field, always visible and tied by `aria-describedby`, one guide sentence: "Paste one job
-  description: its requirements and responsibilities. Leave out the company presentation, the benefits and the
-  page's menus." (no prefilled example, no placeholder alone; ADR 0018's 2026-12-06 amendment). Text that is not a job
+  SCSS, Apollo Client). Under the field, always visible and tied by `aria-describedby`, one guide sentence, the page's one instruction (the intro only says what it does): "Paste one job description:
+  its requirements and responsibilities." (no prefilled example, no placeholder alone; ADR 0018's 2026-12-10
+  amendment). Text that is not a job
   description gets one fixed reply, with no match call: "This doesn't look like a job description. Paste one job
   description: its requirements and responsibilities." Only "Analyse the
   match" calls the model: it is `aria-disabled` with its reason while the field is
-  empty, under 200 characters, over 10 000 or unchanged since the last analysis (each reason one line, its
+  empty, under 200 characters, over 10 000 or unchanged since the last analysis (an empty field has no line: the button is described by the guide; each other reason one line, its
   `aria-describedby`, from `blockerLines` in `messages.ts`; the button stays focusable); a character count, like the
   limits, on `cleanDescription`'s text; while it runs, the page moves to where the result will be
   (`components/analysis-progress.tsx`, mounted per request: focus on its "Requirements and evidence" heading without the
   browser's scroll, then `scrollIntoView({ block: "start" })` to the top under the header, since `focus()` alone left
   it at the bottom of a short screen; described by the status line), with one `role="status"` line that follows the route's real
   stages (`stageLines`: "Analysing the description…" until the first, then "Step 1 of 2: reading the requirements in
-  the description…", "Step 2 of 2: matching them against the CV…"), the seconds outside it, "Cancel" (focus back to
+  the description…", "Step 2 of 2: matching them against the CV…"), no elapsed seconds (owner decision, 2026-12-10: at 20 s and more a counter puts the wait first), a spinner before it (`LoaderCircleIcon`, `aria-hidden`, text colour, `motion-safe:animate-spin`), "Cancel" (focus back to
   the button) and an `aria-hidden` skeleton (`motion-safe:animate-pulse`); a request that ends without a new result
   gives focus back to "Analyse the match" when it was in that area; the earlier result is hidden while a new analysis runs (it would be read as the new one's) and comes
   back, importances included, after a failure, a cancel or a not-a-job-description reply, with "This result is for the

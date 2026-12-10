@@ -144,6 +144,26 @@ describe("coverageBand", () => {
         ["partial", "high"],
         ["missing", "high"],
       ],
+      "more-than-half",
+    ],
+    [
+      "exactly half: not more than half",
+      [
+        ["strong", "high"],
+        ["strong", "high"],
+        ["missing", "high"],
+        ["missing", "high"],
+      ],
+      "some",
+    ],
+    [
+      "under half (6 of 13)",
+      [
+        ["strong", "high"],
+        ["partial", "high"],
+        ["missing", "low"],
+        ["missing", "high"],
+      ],
       "some",
     ],
     [
@@ -164,7 +184,7 @@ describe("coverageBand", () => {
         ["missing", "high"],
         ["missing", "low"],
       ],
-      "little-or-none",
+      "not-much",
     ],
     [
       "nothing earned",
@@ -172,7 +192,7 @@ describe("coverageBand", () => {
         ["missing", "high"],
         ["missing", "low"],
       ],
-      "little-or-none",
+      "not-much",
     ],
   ] as const)("is %s → %s", (_case, pairs, band) => {
     expect(coverageBand(scored(...(pairs as unknown as [MatchLevel, PageImportance][])))).toBe(
@@ -187,7 +207,7 @@ describe("coverageBand", () => {
 
   it("compares whole numbers, so a third (not a float near a band's limit) stays Some", () => {
     expect(coverageBand({ strong: 2, partial: 0, total: 6 })).toBe("some");
-    expect(coverageBand({ strong: 0, partial: 0, total: 6 })).toBe("little-or-none");
+    expect(coverageBand({ strong: 0, partial: 0, total: 6 })).toBe("not-much");
   });
 });
 

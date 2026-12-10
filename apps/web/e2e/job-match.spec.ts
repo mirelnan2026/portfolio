@@ -105,14 +105,18 @@ test("the page has one h1 and the field is described by the guide and the counte
 }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Match me to your role");
   await expect(field(page)).toHaveAccessibleDescription(
-    "Paste one job description: its requirements and responsibilities. Leave out the company presentation, the benefits and the page's menus. 0 / 10,000 characters",
+    "Paste one job description: its requirements and responsibilities. 0 / 10,000 characters",
   );
 });
 
 test("says why it cannot analyse yet, and sends nothing", async ({ page }) => {
   const { sent } = await fakeJobMatch(page, { status: 200, json: matched });
   await expect(analyse(page)).toHaveAttribute("aria-disabled", "true");
-  await expect(analyse(page)).toHaveAccessibleDescription("Paste a job description to analyse it.");
+  await expect(analyse(page)).toHaveAccessibleDescription(
+    "Paste one job description: its requirements and responsibilities.",
+  );
+  // The empty field has no line of its own by the button: the guide is the one instruction (2026-12-10).
+  await expect(page.getByText("Add a job description")).toHaveCount(0);
 
   await field(page).fill("React and TypeScript.");
   await expect(page.getByText("21 / 10,000 characters")).toBeVisible();
@@ -163,6 +167,9 @@ test("sends the description and says it is running, then cancels back to the for
   await expect(main(page).getByRole("status")).toBeInViewport();
   await expect(progress.getByRole("button", { name: "Cancel" })).toBeInViewport();
   await expect(progress.getByRole("button", { name: "Cancel" })).toBeVisible();
+  // A spinner beside the stage, hidden from assistive technology (the status line says it) (2026-12-10).
+  await expect(progress.getByTestId("analysis-spinner")).toBeVisible();
+  await expect(progress.getByTestId("analysis-spinner")).toHaveAttribute("aria-hidden", "true");
   expect(sent).toEqual([{ description }]);
   await expectNoViolations(page);
 
@@ -434,7 +441,7 @@ test.describe("a matched result", () => {
     await expect(main(page).getByText("of what matters to you is in the CV")).toHaveText(
       "Most of what matters to you is in the CV",
     );
-    await expect(page.getByTestId("coverage-bar").locator("[data-segment]")).toHaveCount(2);
+    await expect(page.getByTestId("coverage-bar").locator("[data-segment]")).toHaveCount(1);
     await expect(
       page.getByRole("heading", { name: "Summary" }).locator("xpath=../following-sibling::p[1]"),
     ).toHaveText(
@@ -603,9 +610,9 @@ test.describe("a matched result", () => {
   test("rounds the bar at both ends when everything is covered", async ({ page }) => {
     const rows = ["React", "TypeScript"].map((text) => requirement(text, "strong"));
     await analyseWith(page, { ...mockResult, rows });
-    const strong = page.getByTestId("coverage-bar").locator('[data-segment="strong"]');
-    await expect(strong).not.toHaveCSS("border-top-right-radius", "0px");
-    await expect(strong).not.toHaveCSS("border-top-left-radius", "0px");
+    const earned = page.getByTestId("coverage-bar").locator('[data-segment="earned"]');
+    await expect(earned).not.toHaveCSS("border-top-right-radius", "0px");
+    await expect(earned).not.toHaveCSS("border-top-left-radius", "0px");
   });
 
   test("says when only the first 40 requirements were analysed", async ({ page }) => {
@@ -615,16 +622,14 @@ test.describe("a matched result", () => {
     ).toBeVisible();
   });
 
-  test("draws a small Partial segment at least 4px wide", async ({ page }) => {
+  test("draws a small earned fill at least 4px wide", async ({ page }) => {
     const rows = [
-      ...Array.from({ length: 39 }, (_, index) => requirement(`Skill ${String(index)}`, "strong")),
+      ...Array.from({ length: 39 }, (_, index) => requirement(`Skill ${String(index)}`, "missing")),
       requirement("GraphQL", "partial", "nice-to-have"),
     ];
     await analyseWith(page, { ...mockResult, rows });
-    const partial = page.getByTestId("coverage-bar").locator('[data-segment="partial"]');
-    expect((await partial.boundingBox())?.width).toBeGreaterThanOrEqual(4);
-    // Hatched (the `bg-hatched` utility), so Partial differs from the solid Strong without colour.
-    await expect(partial).toHaveCSS("background-image", /^repeating-linear-gradient\(/);
+    const earned = page.getByTestId("coverage-bar").locator('[data-segment="earned"]');
+    expect((await earned.boundingBox())?.width).toBeGreaterThanOrEqual(4);
   });
 
   test("has no coverage when nothing can be checked, only the summary", async ({ page }) => {
@@ -716,16 +721,16 @@ test.describe("a matched result", () => {
     const band = main(page).getByText("of what matters to you is in the CV");
     await expect(band).toHaveText("Most of what matters to you is in the CV");
 
-    // Kubernetes, Missing, from Low to High: 14 of 20 points, under three quarters.
+    // Kubernetes, Missing, from Low to High: 14 of 20 points, over half and under three quarters.
     await main(page)
       .getByRole("combobox", { name: "Importance for Kubernetes" })
       .selectOption("high");
-    await expect(band).toHaveText("Some of what matters to you is in the CV");
+    await expect(band).toHaveText("More than half of what matters to you is in the CV");
     await expectNoViolations(page);
     await expect(importanceSelects(page).last()).toHaveAccessibleName("Importance for Kubernetes");
     await expect(
-      page.getByTestId("coverage-bar").locator('[data-segment="strong"]'),
-    ).toHaveAttribute("style", "width: 60%;");
+      page.getByTestId("coverage-bar").locator('[data-segment="earned"]'),
+    ).toHaveAttribute("style", "width: 70%;");
 
     for (const select of await importanceSelects(page).all())
       await select.selectOption("not-counted");
@@ -773,25 +778,17 @@ test.describe("a matched result", () => {
     expect(await focusHiddenOrUnmarked(page)).toEqual([]);
   });
 
-  test("keeps the bar's segments apart in forced colours", async ({ page }) => {
+  test("keeps the bar's fill in forced colours", async ({ page }) => {
     await page.emulateMedia({ forcedColors: "active" });
     await analyseWith(page, mockResult);
-    const look = (segment: string) =>
-      page
-        .getByTestId("coverage-bar")
-        .locator(`[data-segment="${segment}"]`)
-        .evaluate((element) => {
-          const style = getComputedStyle(element);
-          return { fill: style.backgroundColor, border: style.borderTopStyle };
-        });
-    const background = await page
-      .getByTestId("coverage-bar")
-      .evaluate((bar) => getComputedStyle(bar).backgroundColor);
-    // Strong is filled (not the page's colour, not transparent); Partial is an outline, so the two differ by shape.
-    const strong = await look("strong");
-    expect(strong.fill).not.toBe(background);
-    expect(strong.fill).not.toBe("rgba(0, 0, 0, 0)");
-    expect((await look("partial")).border).toBe("solid");
+    const bar = page.getByTestId("coverage-bar");
+    const background = await bar.evaluate((element) => getComputedStyle(element).backgroundColor);
+    const fill = await bar
+      .locator('[data-segment="earned"]')
+      .evaluate((element) => getComputedStyle(element).backgroundColor);
+    // Filled: not the page's colour, not transparent, so the bar is not empty under "Most".
+    expect(fill).not.toBe(background);
+    expect(fill).not.toBe("rgba(0, 0, 0, 0)");
   });
 
   test("fits the table at 768px with a long requirement", async ({ page }) => {

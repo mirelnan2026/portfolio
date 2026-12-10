@@ -25,7 +25,7 @@ const maxLength = descriptionLimits.maxLength.toLocaleString("en-US");
 
 /**
  * The job match form and what follows a request (ADR 0018): the field with its guide and counter, "Analyse the match"
- * with the reason it cannot run, Cancel and the elapsed seconds while it runs, and the lines for a failure or for
+ * with the reason it cannot run, Cancel and the stage while it runs, and the lines for a failure or for
  * text that is not a job description. State lives in `jobMatchReducer`; this component only sends the request.
  */
 export function JobMatchPanel() {
@@ -110,8 +110,7 @@ export function JobMatchPanel() {
           className="min-h-40 w-full resize-y rounded-xl border border-input bg-background px-3.5 py-3 text-base"
         />
         <p id={guideId} className="text-sm text-muted-foreground">
-          Paste one job description: its requirements and responsibilities. Leave out the company
-          presentation, the benefits and the page&apos;s menus.
+          Paste one job description: its requirements and responsibilities.
         </p>
         <p id={countId} className="font-mono text-xs text-muted-foreground tabular-nums">
           {characterCount(state.text).toLocaleString("en-US")} / {maxLength} characters
@@ -123,13 +122,21 @@ export function JobMatchPanel() {
               ref={analyseRef}
               type="submit"
               aria-disabled={blocker !== null}
-              aria-describedby={blocker !== null && blocker !== "running" ? reasonId : undefined}
+              // An empty field: the guide under it already says what to do, so no line of its own (owner decision,
+              // 2026-12-10: one instruction on the empty page); the button still says why through the guide.
+              aria-describedby={
+                blocker === "empty"
+                  ? guideId
+                  : blocker !== null && blocker !== "running"
+                    ? reasonId
+                    : undefined
+              }
               className="h-11 px-5 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
             >
               Analyse the match
             </Button>
           </div>
-          {blocker !== null && blocker !== "running" && (
+          {blocker !== null && blocker !== "running" && blocker !== "empty" && (
             <p id={reasonId} className="text-sm text-muted-foreground">
               {blockerLines[blocker]}
             </p>

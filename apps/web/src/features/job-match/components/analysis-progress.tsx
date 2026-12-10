@@ -1,7 +1,7 @@
 "use client";
 
+import { LoaderCircleIcon } from "lucide-react";
 import { useEffect, useId, useRef, type Ref } from "react";
-import { ElapsedTime } from "@/components/elapsed-time";
 import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
 
@@ -10,7 +10,7 @@ const skeletonRows = 4;
 
 /**
  * Where the result will be, while it is made (ADR 0018, 2026-12-08): the results' heading, the route's current stage
- * in a status line, the elapsed seconds, Cancel, and a skeleton of the table. Mounted once per request, it takes focus
+ * in a status line, Cancel, and a skeleton of the table. Mounted once per request, it takes focus
  * on its heading, so the page scrolls here and a screen reader hears the heading and, as its description, the stage.
  */
 export function AnalysisProgress({
@@ -58,13 +58,20 @@ export function AnalysisProgress({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         {/* The route's real stages, announced as they change; the first is read with the heading. */}
-        <p id={statusId} role="status" className="text-sm">
-          {stageLine}
-        </p>
-        {/* Outside the status region: inside it, every tick would be read aloud. */}
-        <span className="text-muted-foreground">
-          <ElapsedTime />
-        </span>
+        <div className="flex items-center gap-2">
+          {/* Something is moving, said without words (owner decision, 2026-12-10): decoration, since the status line
+              says the stage; in the text colour, never teal; still under reduced motion. */}
+          <LoaderCircleIcon
+            aria-hidden="true"
+            data-testid="analysis-spinner"
+            className="size-4 shrink-0 motion-safe:animate-spin"
+          />
+          <p id={statusId} role="status" className="text-sm">
+            {stageLine}
+          </p>
+        </div>
+        {/* No elapsed seconds (owner decision, 2026-12-10): a counter at 20 s and more puts the wait first, and the
+            stage line already says it is moving. */}
         <Button
           ref={cancelRef}
           type="button"

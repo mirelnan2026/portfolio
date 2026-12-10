@@ -36,12 +36,12 @@ For each of A1 to A4, also check:
 
 ## B. Not a job description, and the page's states
 
-| #   | Do                                               | Expected                                                                                                                        |
-| --- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| B1  | Paste `not-a-job-cv` (a CV, not an ad)           | The fixed reply, as an alert under the buttons; the earlier result stays, with the line saying which description it belongs to. |
-| B2  | Start an analysis, then press Cancel             | Focus back on "Analyse the match"; the earlier result comes back; no error. (Cancelled requests still count towards the limit.) |
-| B3  | Empty field, 150 characters, the same text again | "Analyse the match" stays focusable, `aria-disabled`, with the reason as one line under it; no request.                         |
-| B4  | During an analysis                               | The page moves to the result's heading; the stage line goes "Step 1 of 2…", "Step 2 of 2…"; the seconds count.                  |
+| #   | Do                                               | Expected                                                                                                                               |
+| --- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | Paste `not-a-job-cv` (a CV, not an ad)           | The fixed reply, as an alert under the buttons; the earlier result stays, with the line saying which description it belongs to.        |
+| B2  | Start an analysis, then press Cancel             | Focus back on "Analyse the match"; the earlier result comes back; no error. (Cancelled requests still count towards the limit.)        |
+| B3  | Empty field, 150 characters, the same text again | "Analyse the match" stays focusable, `aria-disabled`; empty: no line, the guide describes it; else the reason as one line; no request. |
+| B4  | During an analysis                               | The page moves to the result's heading; the stage line goes "Step 1 of 2…", "Step 2 of 2…"; no seconds are shown.                      |
 
 ## C. Devices and access
 

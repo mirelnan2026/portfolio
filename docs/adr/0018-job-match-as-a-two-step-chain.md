@@ -839,3 +839,69 @@ same. Without it, on the same evidence, both held 3 of 3 and the years row staye
 lowers a level), so the match prompt is unchanged. "Professional experience integrating LLM APIs" stays Partial,
 citing the JWX AI work rather than the site's chat: accepted by the owner, since the level is what counts; the better
 evidence is a case study on the Claude API, in the content pass after launch.
+
+## Amendment (2026-12-10): no elapsed seconds
+
+The page no longer shows the elapsed seconds next to the stage line (owner decision, after the first real analyses:
+20–60 s each). A counter that keeps climbing puts the wait first and reads as the feature being slow; the stage line
+("Step 1 of 2…", "Step 2 of 2…") and the skeleton already show that it is moving. The chat keeps its seconds: its
+answers take a few seconds, and there the counter reassures rather than worries.
+
+## Amendment (2026-12-10): one instruction, by the field
+
+The empty page said "Paste" three times in a few lines: the intro, the guide under the field and the reason the
+button cannot run. Now the intro says what the page does ("See how the CV matches each requirement of a job
+description, with the evidence…"), with no instruction; the guide under the field is the one instruction, where
+the eye is when pasting, also on a phone where the intro has scrolled away: "Paste one job description: its
+requirements and responsibilities." Its second half (leave out the company presentation, the benefits and the
+menus) is dropped: since the 2026-12-09 amendment the extract leaves such text out, and a real description with three
+paragraphs about the company was read well. An empty field has no line of its own by the button: the button is
+described by the guide, so a keyboard or screen reader user still hears why it cannot run. The other reasons (under
+200 characters, over 10 000, unchanged) keep their lines: they appear only after something was typed. The reply to
+text that is not a job description repeats the guide. If the counters show many pages pasted whole
+(`notAJobDescription`, large `inputChars`), the guide's second half comes back.
+
+## Amendment (2026-12-10): one fill, the band's word in the accent
+
+The bar was segmented: solid for what Strong requirements earn, hatched for what Partial ones earn (half their
+weight), empty for the rest, with a legend ("Partial, counts half", "Not covered"). The owner asked on the first
+real results what "counts half" meant: the hatched part is not the Partial requirements but half of their points, and
+the legend needed explaining. The bar now has one fill, as far as the points earned, and no legend; which requirement
+is Strong or Partial stays in the table (each group with its count) and in "How it is calculated". The bar stays
+`aria-hidden`: the sentence says it. In forced colours the fill is `CanvasText`. The hatched utility is gone.
+
+The band's word ("SOME", "MOST"…) takes the accent (`brand`), bold and uppercase, the same for every band: it is the
+result's one piece of information, and the same colour for every band means the colour says "this is the result",
+never "good" or "bad". Variants compared on a mock (2026-12-10): teal word, the word on its own 20px line, a teal
+underline; the owner chose the teal word.
+
+## Amendment (2026-12-10): a spinner by the stage
+
+Without the seconds, only the skeleton's pulse said that something was moving, and the skeleton reads as the shape of
+a result more than as work in progress. A spinner now stands before the stage line: Lucide's `LoaderCircle`,
+`aria-hidden` (the status line announces the stage), in the text colour (decoration, never the accent), turning only
+under `prefers-reduced-motion: no-preference`. A step indicator was considered and left out: the line already says
+"Step 1 of 2", and two stages do not need a second way to say it.
+
+## Amendment (2026-12-10): shorter wording
+
+The page's fixed text was read for grammar and length; five lines were shortened, with no change of meaning: the
+intro ("See how the CV matches each requirement of a job description, with the evidence. Set how important each one
+is to you; the bar and the summary follow."), the home page card and the page's description ("Paste a job
+description and see how the CV matches each requirement."), the line at the requirement limit ("Only the first 40
+requirements were analysed: the description has more."), how the points are set ("Each requirement puts points at
+stake by its importance: High 4, Medium 2, Low 1, Not counted 0. …") and the summary's sentence when every High
+requirement is Strong ("Only less important requirements keep it from Everything.", replacing the 2026-12-09
+wording above).
+
+## Amendment (2026-12-10): a fifth band, More than half
+
+Some covered a quarter to three quarters, so 30% and 74% read the same, and 74% read as less than a majority. A band
+is added between them: **More than half**, strictly over half and under three quarters. Some is now a quarter up to
+half (exactly half is Some: "More than half" would be false there, and a band never overstates). The thresholds stay
+simple fractions (a quarter, half, three quarters) and are compared as whole numbers of half points. "About half"
+(wrong at 74%) and "Much" (awkward) were set aside.
+
+The lowest band's word changes from "Little or none" to **Not much** (owner decision, 2026-12-10): one short phrase,
+as the others are, and still true at nothing earned. "Most of what matters to you is not in the CV" was set aside:
+"MOST" would then mean opposite results on the same page, and "not in the CV" would deny the Partial requirements.

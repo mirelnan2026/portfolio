@@ -52,7 +52,7 @@ export function JobMatchResult({
           {result.atLimit && (
             <p className="text-sm text-muted-foreground">
               Only the first {jobMatchLimits.maxRequirements} requirements were analysed: the
-              description has more than one analysis reads.
+              description has more.
             </p>
           )}
           <CoverageMeter rows={result.rows} importances={result.importances} />
