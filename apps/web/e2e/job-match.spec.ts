@@ -721,11 +721,11 @@ test.describe("a matched result", () => {
     const band = main(page).getByText("of what matters to you is in the CV");
     await expect(band).toHaveText("Most of what matters to you is in the CV");
 
-    // Kubernetes, Missing, from Low to High: 14 of 20 points, under three quarters.
+    // Kubernetes, Missing, from Low to High: 14 of 20 points, over half and under three quarters.
     await main(page)
       .getByRole("combobox", { name: "Importance for Kubernetes" })
       .selectOption("high");
-    await expect(band).toHaveText("Some of what matters to you is in the CV");
+    await expect(band).toHaveText("More than half of what matters to you is in the CV");
     await expectNoViolations(page);
     await expect(importanceSelects(page).last()).toHaveAccessibleName("Importance for Kubernetes");
     await expect(
