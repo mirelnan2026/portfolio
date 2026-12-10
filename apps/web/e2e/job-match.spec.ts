@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, type Locator, test, type Page, type Route } from "@playwright/test";
 import { earlierResultLine, jobMatchMessages, stageLines } from "@/features/job-match/messages";
 import { focusHiddenOrUnmarked, textCutBySpacing } from "./a11y-checks";
 
@@ -741,29 +741,22 @@ test.describe("a matched result", () => {
     isMobile,
   }) => {
     await analyseWith(page, mockResult);
-    const firstLine = summaryTerms(page).first();
-    const firstRequirement = importanceSelects(page).first();
-    const [lineBox, requirementBox] = [
-      await firstLine.boundingBox(),
-      await firstRequirement.boundingBox(),
-    ];
-    expect(lineBox?.y ?? Infinity).toBeLessThan(requirementBox?.y ?? 0);
+    // Measured against the page, not the screen: the page may still be scrolling to the result (failed in CI on the
+    // screen's coordinates, 2026-12-10).
+    const top = (locator: Locator) =>
+      locator.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+    const selects = importanceSelects(page).filter({ visible: true });
+    expect(await top(summaryTerms(page).first())).toBeLessThan(await top(selects.first()));
     // The caution closes the result, after the last requirement.
     const caution = main(page).getByText(/^AI answers can be wrong/);
-    const lastBox = await importanceSelects(page).last().boundingBox();
-    expect((await caution.boundingBox())?.y ?? 0).toBeGreaterThan(lastBox?.y ?? Infinity);
-    // On a phone each card's match sits beside its requirement, above the importance: next to the importance it
+    expect(await top(caution)).toBeGreaterThan(await top(selects.last()));
+    // On a phone each card's match sits on the card's first line, above the importance: next to the importance it
     // did not fit at 390px and wrapped (2026-12-10).
     if (isMobile) {
       const card = main(page).getByRole("listitem").filter({ visible: true }).first();
-      const pill = card.locator("[data-match]");
-      const [pillBox, cardBox, selectBox] = [
-        await pill.boundingBox(),
-        await card.boundingBox(),
-        await card.getByRole("combobox").boundingBox(),
-      ];
-      expect(pillBox?.y ?? Infinity).toBeLessThan((cardBox?.y ?? 0) + 40);
-      expect(pillBox?.y ?? Infinity).toBeLessThan(selectBox?.y ?? 0);
+      const pillTop = await top(card.locator("[data-match]"));
+      expect(pillTop).toBeLessThan((await top(card)) + 40);
+      expect(pillTop).toBeLessThan(await top(card.getByRole("combobox")));
     }
     // On a phone the cards have no explanation line: the group headings say it.
     if (isMobile)
