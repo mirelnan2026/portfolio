@@ -461,7 +461,7 @@ checks accessibility.
   browser's scroll, then `scrollIntoView({ block: "start" })` to the top under the header, since `focus()` alone left
   it at the bottom of a short screen; described by the status line), with one `role="status"` line that follows the route's real
   stages (`stageLines`: "Analysing the description…" until the first, then "Step 1 of 2: reading the requirements in
-  the description…", "Step 2 of 2: matching them against the CV…"), no elapsed seconds (owner decision, 2026-12-10: at 20 s and more a counter puts the wait first), "Cancel" (focus back to
+  the description…", "Step 2 of 2: matching them against the CV…"), no elapsed seconds (owner decision, 2026-12-10: at 20 s and more a counter puts the wait first), a spinner before it (`LoaderCircleIcon`, `aria-hidden`, text colour, `motion-safe:animate-spin`), "Cancel" (focus back to
   the button) and an `aria-hidden` skeleton (`motion-safe:animate-pulse`); a request that ends without a new result
   gives focus back to "Analyse the match" when it was in that area; the earlier result is hidden while a new analysis runs (it would be read as the new one's) and comes
   back, importances included, after a failure, a cancel or a not-a-job-description reply, with "This result is for the

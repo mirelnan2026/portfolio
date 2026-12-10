@@ -874,3 +874,11 @@ The band's word ("SOME", "MOST"…) takes the accent (`brand`), bold and upperca
 result's one piece of information, and the same colour for every band means the colour says "this is the result",
 never "good" or "bad". Variants compared on a mock (2026-12-10): teal word, the word on its own 20px line, a teal
 underline; the owner chose the teal word.
+
+## Amendment (2026-12-10): a spinner by the stage
+
+Without the seconds, only the skeleton's pulse said that something was moving, and the skeleton reads as the shape of
+a result more than as work in progress. A spinner now stands before the stage line: Lucide's `LoaderCircle`,
+`aria-hidden` (the status line announces the stage), in the text colour (decoration, never the accent), turning only
+under `prefers-reduced-motion: no-preference`. A step indicator was considered and left out: the line already says
+"Step 1 of 2", and two stages do not need a second way to say it.

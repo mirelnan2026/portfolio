@@ -1,5 +1,6 @@
 "use client";
 
+import { LoaderCircleIcon } from "lucide-react";
 import { useEffect, useId, useRef, type Ref } from "react";
 import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
@@ -57,9 +58,18 @@ export function AnalysisProgress({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         {/* The route's real stages, announced as they change; the first is read with the heading. */}
-        <p id={statusId} role="status" className="text-sm">
-          {stageLine}
-        </p>
+        <div className="flex items-center gap-2">
+          {/* Something is moving, said without words (owner decision, 2026-12-10): decoration, since the status line
+              says the stage; in the text colour, never teal; still under reduced motion. */}
+          <LoaderCircleIcon
+            aria-hidden="true"
+            data-testid="analysis-spinner"
+            className="size-4 shrink-0 motion-safe:animate-spin"
+          />
+          <p id={statusId} role="status" className="text-sm">
+            {stageLine}
+          </p>
+        </div>
         {/* No elapsed seconds (owner decision, 2026-12-10): a counter at 20 s and more puts the wait first, and the
             stage line already says it is moving. */}
         <Button

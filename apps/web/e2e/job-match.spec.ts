@@ -167,6 +167,9 @@ test("sends the description and says it is running, then cancels back to the for
   await expect(main(page).getByRole("status")).toBeInViewport();
   await expect(progress.getByRole("button", { name: "Cancel" })).toBeInViewport();
   await expect(progress.getByRole("button", { name: "Cancel" })).toBeVisible();
+  // A spinner beside the stage, hidden from assistive technology (the status line says it) (2026-12-10).
+  await expect(progress.getByTestId("analysis-spinner")).toBeVisible();
+  await expect(progress.getByTestId("analysis-spinner")).toHaveAttribute("aria-hidden", "true");
   expect(sent).toEqual([{ description }]);
   await expectNoViolations(page);
 
