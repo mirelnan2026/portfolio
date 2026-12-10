@@ -54,8 +54,8 @@ export const blockerLines = {
 /** The status line while an analysis runs: the route's stage, or the request on its way before the first one. */
 export const stageLines = {
   sending: "Analysing the description…",
-  extracting: "Step 1 of 2: reading the requirements in the description…",
-  matching: "Step 2 of 2: matching them against the CV…",
+  extracting: "Step 1 of 2: reading the requirements…",
+  matching: "Step 2 of 2: matching with the CV…",
 } as const;
 
 /** About this many characters of a description name it in a line. */

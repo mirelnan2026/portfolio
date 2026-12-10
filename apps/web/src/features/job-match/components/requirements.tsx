@@ -101,8 +101,9 @@ export function Requirements({ groups, importances, onImportance }: Requirements
         </table>
       </div>
 
+      {/* No explanation line on phones: the group headings say the grouping, and each card's importance control
+          says what it changes. */}
       <div className="flex flex-col gap-6 md:hidden">
-        <p className="text-sm text-muted-foreground">{explanation}</p>
         {groups.map((group) => {
           const headingId = `${ids}-${group.match}`;
           return (
@@ -116,7 +117,7 @@ export function Requirements({ groups, importances, onImportance }: Requirements
                     <div>
                       <Requirement text={row.text} label={row.importance} />
                     </div>
-                    <EvidenceList row={row} />
+                    <EvidenceList row={row} shown={2} />
                     <div className="flex flex-wrap items-end justify-between gap-3">
                       <label className="flex flex-col gap-1 font-mono text-xs text-muted-foreground">
                         Importance

@@ -332,11 +332,22 @@ test("says each stage the route reports while it runs", async ({ page }) => {
   await field(page).fill(description);
   await analyse(page).click();
   const status = main(page).getByRole("status");
+  const cancel = main(page).getByRole("button", { name: "Cancel" });
   await expect(status).toHaveText(stageLines.sending);
+  // Measured against the page, not the screen: the page is still scrolling to the progress area.
+  const where = () =>
+    cancel.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return { x: box.x + window.scrollX, y: box.y + window.scrollY };
+    });
+  const cancelAt = await where();
   await send({ stage: "extracting" });
   await expect(status).toHaveText(stageLines.extracting);
+  // Cancel does not move as the line changes length (it jumped on a phone, 2026-12-10).
+  expect(await where()).toEqual(cancelAt);
   await send({ stage: "matching" });
   await expect(status).toHaveText(stageLines.matching);
+  expect(await where()).toEqual(cancelAt);
   await expectNoViolations(page);
   await send({ result: { outcome: "matched", atLimit: false, rows: [], forInterview: [] } });
   await expect(status).toHaveCount(0);
@@ -712,6 +723,61 @@ test.describe("a matched result", () => {
     await expectNoViolations(page);
   });
 
+  test("on a phone, puts the summary before the cards, cut to four lines", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the table keeps the summary under it from md");
+    await analyseWith(page, mockResult);
+    const summary = page.getByRole("heading", { name: "Summary" });
+    await expect(summary).toHaveCount(1);
+    const firstCard = main(page).getByRole("listitem").filter({ visible: true }).first();
+    const [summaryBox, cardBox] = [await summary.boundingBox(), await firstCard.boundingBox()];
+    expect(summaryBox?.y ?? Infinity).toBeLessThan(cardBox?.y ?? 0);
+
+    // The mock's summary runs past four lines at Pixel 7's width: clamped, then whole after "Show all".
+    const text = summary.locator("xpath=../following-sibling::p[1]");
+    const clamped = await text.evaluate((element) => element.clientHeight);
+    const showAll = main(page).getByRole("button", { name: "Show all" });
+    await expect(showAll).toHaveAttribute("aria-expanded", "false");
+    await showAll.click();
+    const less = main(page).getByRole("button", { name: "Show less" });
+    await expect(less).toHaveAttribute("aria-expanded", "true");
+    expect(await text.evaluate((element) => element.clientHeight)).toBeGreaterThan(clamped);
+    await expect(
+      main(page)
+        .getByText(/^Grouped by match/)
+        .filter({ visible: true }),
+    ).toHaveCount(0);
+    await expectNoViolations(page);
+  });
+
+  test("on a phone, shows two pieces of evidence per card, the rest behind a toggle", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the table shows every piece of evidence");
+    const many = ["angular", "react", "vue", "svelte"].map((slug) =>
+      skill(slug, slug.toUpperCase(), "1 year"),
+    );
+    const three = many.slice(0, 3);
+    await analyseWith(page, {
+      ...mockResult,
+      rows: [
+        requirement("A frontend framework", "strong", "required", null, many),
+        requirement("Another framework", "strong", "required", null, three),
+      ],
+    });
+    // Four: two shown, two behind the toggle. Three: all shown, a toggle for one line is not worth it.
+    await expect(shown(page, "VUE")).toHaveCount(1);
+    const toggle = main(page).locator("summary", { hasText: "Show all 4 pieces of evidence" });
+    await expect(toggle).toHaveCount(1);
+    await expect(shown(page, "SVELTE")).toHaveCount(0);
+    await toggle.click();
+    await expect(shown(page, "SVELTE")).toHaveCount(1);
+    await expect(shown(page, "Show fewer")).toBeVisible();
+  });
+
   test("re-weighs the bar when an importance changes, without moving a row or asking again", async ({
     page,
   }) => {
@@ -769,6 +835,9 @@ test.describe("a matched result", () => {
   test("keeps every text whole with WCAG text spacing, the calculation open", async ({ page }) => {
     await analyseWith(page, mockResult);
     await main(page).locator("summary", { hasText: "How it is calculated" }).click();
+    // On a phone the summary is cut to four lines on purpose, with its own control: open it.
+    const showAll = main(page).getByRole("button", { name: "Show all" });
+    if (await showAll.isVisible()) await showAll.click();
     expect(await textCutBySpacing(page)).toEqual([]);
   });
 
