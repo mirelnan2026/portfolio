@@ -114,18 +114,21 @@ export function Requirements({ groups, importances, onImportance }: Requirements
               <ul className="flex flex-col gap-3">
                 {group.rows.map(({ row, index }) => (
                   <Card as="li" key={index} className="flex flex-col gap-3">
-                    <div>
-                      <Requirement text={row.text} label={row.importance} />
+                    {/* The match beside the requirement, as a card's verdict: next to the importance it did not fit
+                        at 390px and wrapped (2026-12-10). A long requirement wraps beside it; the pill keeps its width. */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <Requirement text={row.text} label={row.importance} />
+                      </div>
+                      <div className="shrink-0">
+                        <MatchPill match={row.match} />
+                      </div>
                     </div>
                     <EvidenceList row={row} shown={2} />
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      {/* Label and control on one line: a card is shorter, and at 20 cards that adds up. */}
-                      <label className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
-                        Importance
-                        {select(row.text, index)}
-                      </label>
-                      <MatchPill match={row.match} />
-                    </div>
+                    <label className="flex flex-col items-start gap-1 font-mono text-xs text-muted-foreground">
+                      Importance
+                      {select(row.text, index)}
+                    </label>
                   </Card>
                 ))}
               </ul>

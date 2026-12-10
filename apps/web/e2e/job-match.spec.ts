@@ -752,6 +752,19 @@ test.describe("a matched result", () => {
     const caution = main(page).getByText(/^AI answers can be wrong/);
     const lastBox = await importanceSelects(page).last().boundingBox();
     expect((await caution.boundingBox())?.y ?? 0).toBeGreaterThan(lastBox?.y ?? Infinity);
+    // On a phone each card's match sits beside its requirement, above the importance: next to the importance it
+    // did not fit at 390px and wrapped (2026-12-10).
+    if (isMobile) {
+      const card = main(page).getByRole("listitem").filter({ visible: true }).first();
+      const pill = card.locator("[data-match]");
+      const [pillBox, cardBox, selectBox] = [
+        await pill.boundingBox(),
+        await card.boundingBox(),
+        await card.getByRole("combobox").boundingBox(),
+      ];
+      expect(pillBox?.y ?? Infinity).toBeLessThan((cardBox?.y ?? 0) + 40);
+      expect(pillBox?.y ?? Infinity).toBeLessThan(selectBox?.y ?? 0);
+    }
     // On a phone the cards have no explanation line: the group headings say it.
     if (isMobile)
       await expect(
