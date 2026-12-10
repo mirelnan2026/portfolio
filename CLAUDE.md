@@ -433,13 +433,17 @@ checks accessibility.
   uppercase in `brand`, the same for every band, never a colour per band; five bands: Everything, Most from three quarters, More than half strictly over half, Some from a quarter, Not much; owner decision, 2026-12-10; the ADR has the
   bands), announced through `aria-live="polite"`. **Never a percentage in figures** (it anchors and can be quoted out of
   context). How it is calculated (the weights and bands, and a table of each requirement's points at stake and
-  earned) sits in a closed `Disclosure`, "How it is calculated". The **summary** under the table (its own `h2` section)
-  is written by a pure, tested function in the browser from the requirements' text, matches, importance, the years
-  check and the requirements left for the interview (the match call writes no text at all); it follows the importance and is
-  not a live region (the ADR has its sentences; at most 3 names each, then "and N more"; each name in curly quotes, since a name may hold commas; when every High requirement is Strong and a less important one is not, "Only less important requirements keep it from Everything." follows the first sentence; ADR 0018's 2026-12-09 amendment). A changed importance never
+  earned) sits in a closed `Disclosure`, "How it is calculated". The **summary** sits right under the bar, before the table, on every screen (owner decision, 2026-12-10; with no
+  checkable requirement it is the result's own `h2` section, "Summary"): a `<dl>` written by a pure, tested function
+  (`summaryOf`) in the browser from the requirements' text, matches, importance and the requirements left for the
+  interview (the match call writes no text at all), one line per match in the table's own words, "Strong · 15",
+  "Partial · 6", "Missing · 7", then "For the interview · 2 (a CV cannot show these)", each with at most 3 names
+  (the most important first, then the description's order; a name over 40 characters cut at a word with "…"), then
+  "and N more"; a line with nothing is left out, a Not counted requirement is in the table only, and no sentence
+  introduces the lines (ADR 0018's 2026-12-10 summary amendment). It follows the importance and is not a live region. A changed importance never
   calls the model, is never sent and never moves a row. The table is grouped by match (a `<tbody>` each with a
   `<th scope="rowgroup">` and its count), required before nice to have, then the description's order, fixed when the
-  result arrives (WCAG 3.2.2). **On phones** (owner decision, 2026-12-10): the intro keeps only its first sentence, the cards have no explanation line (the group headings say it), each card shows two pieces of evidence and the rest behind "Show all N pieces of evidence" (three are all shown), and the summary sits between the bar and the cards, cut to four lines with a "Show all" button (`aria-expanded`, only when it overflows; the text stays whole in the DOM); from `md` it stays under the table; the caution ("AI answers can be wrong…") closes the result, after the cards on phones. Requirements a CV cannot show (`checkable: false`) are not rows: the summary leaves
+  result arrives (WCAG 3.2.2). **On phones** (owner decision, 2026-12-10): the intro keeps only its first sentence, the cards have no explanation line (the group headings say it), each card shows two pieces of evidence and the rest behind "Show all N pieces of evidence" (three are all shown), and the importance's label sits on one line with its control. The table shows three pieces of evidence per row, the rest behind the same toggle (four are all shown). The caution ("AI answers can be wrong…") closes the result, after the table or the cards. Requirements a CV cannot show (`checkable: false`) are not rows: the summary leaves
   them for the interview. A match is judged against what the requirement asks, never a fixed scale; for a
   requirement with `minMonths`, the server caps it at Partial unless a cited skill's `skillTenure` reaches it (or,
   when no skill is cited and the requirement is not a technology, the `career` record's: a technology's years never come from the career); a duration over several skills is split into one requirement per

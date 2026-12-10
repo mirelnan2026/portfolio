@@ -905,3 +905,31 @@ simple fractions (a quarter, half, three quarters) and are compared as whole num
 The lowest band's word changes from "Little or none" to **Not much** (owner decision, 2026-12-10): one short phrase,
 as the others are, and still true at nothing earned. "Most of what matters to you is not in the CV" was set aside:
 "MOST" would then mean opposite results on the same page, and "not in the CV" would deny the Partial requirements.
+
+## Amendment (2026-12-10): the summary as a list, above the table
+
+On a real description with 28 counted requirements the summary was one paragraph of five sentences, each naming up to
+three requirements in full (up to 160 characters each) and then "and N more": the owner found it hard to follow, it
+opened with what was already fine, and it sat under a table several screens long.
+
+The summary becomes a short list (`<dl>`), placed right under the bar and before the table on every screen:
+
+- One line per match, in the table's own words and order: **Strong · N**, **Partial · N**, **Missing · N**, then
+  **For the interview · N** "(a CV cannot show these)", since those requirements are not rows. A line with nothing in
+  it is left out; no sentence introduces the lines (the bar above already gives the verdict).
+- Each line names at most 3 requirements, the most important first, then the description's order, then "and N more";
+  a name over 40 characters is cut at a word with "…" (the table has it whole). No curly quotes: " · " separates the
+  names.
+- Only counted requirements (High, Medium, Low) are listed; a Not counted one is in the table only. With nothing
+  counted the bar's line asks for an importance and the list is not shown.
+- The sentences of the earlier amendments (the most important requirements, the years short, "marked as less
+  important", "Only less important requirements keep it from Everything.") are dropped: the years are in each row's
+  evidence, and the order of the lines and of the names carries the importance.
+
+Labels such as "Covered" and "Short of what you asked" were set aside: two vocabularies on one page read as different
+categories, and a phrase is harder to scan than the table's word. The table's column order (Requirement, Importance,
+Evidence, Match) was weighed against putting Match second and kept.
+
+Consequences: + the summary reads in seconds, first, and in the table's words; the phone's four-line cut and its
+"Show all" are no longer needed; − the summary no longer says why a requirement is Partial (the years asked), which
+the table's evidence still shows, and long names are cut in it.

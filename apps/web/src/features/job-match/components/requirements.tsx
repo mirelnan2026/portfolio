@@ -89,7 +89,7 @@ export function Requirements({ groups, importances, onImportance }: Requirements
                   </th>
                   <td className="px-4 py-3">{select(row.text, index)}</td>
                   <td className="px-4 py-3.5">
-                    <EvidenceList row={row} />
+                    <EvidenceList row={row} shown={3} />
                   </td>
                   <td className="px-4 py-3">
                     <MatchPill match={row.match} />
@@ -118,8 +118,9 @@ export function Requirements({ groups, importances, onImportance }: Requirements
                       <Requirement text={row.text} label={row.importance} />
                     </div>
                     <EvidenceList row={row} shown={2} />
-                    <div className="flex flex-wrap items-end justify-between gap-3">
-                      <label className="flex flex-col gap-1 font-mono text-xs text-muted-foreground">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      {/* Label and control on one line: a card is shorter, and at 20 cards that adds up. */}
+                      <label className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
                         Importance
                         {select(row.text, index)}
                       </label>

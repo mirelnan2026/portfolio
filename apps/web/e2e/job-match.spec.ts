@@ -433,6 +433,9 @@ const mockResult = {
 const importanceSelects = (page: Page) =>
   main(page).getByRole("combobox", { name: /^Importance for / });
 
+/** The summary's line labels ("Strong · 3"), in order. */
+const summaryTerms = (page: Page) => main(page).getByRole("term");
+
 /** What is on screen: the table and the cards hold the same text, and the hidden one is `display: none`. */
 const shown = (page: Page, text: string | RegExp) =>
   main(page).getByText(text, { exact: true }).filter({ visible: true });
@@ -453,11 +456,19 @@ test.describe("a matched result", () => {
       "Most of what matters to you is in the CV",
     );
     await expect(page.getByTestId("coverage-bar").locator("[data-segment]")).toHaveCount(1);
-    await expect(
-      page.getByRole("heading", { name: "Summary" }).locator("xpath=../following-sibling::p[1]"),
-    ).toHaveText(
-      "The CV strongly covers 3 of the 4 most important requirements: “Building and maintaining a design system”, “5+ years of TypeScript” and “CI/CD”. It falls short on “5+ years of React”, showing fewer than the 5 years asked. “Kubernetes” is not in the CV, but marked as less important. “Authorisation to work in the EU” is left for the interview, since a CV cannot show it.",
-    );
+    // The summary: one line per match in the table's words, then what a CV cannot show.
+    await expect(summaryTerms(page)).toHaveText([
+      "Strong · 3",
+      "Partial · 1",
+      "Missing · 1",
+      "For the interview · 1 (a CV cannot show these)",
+    ]);
+    await expect(main(page).getByRole("definition")).toHaveText([
+      "Building and maintaining a design system · 5+ years of TypeScript · CI/CD",
+      "5+ years of React",
+      "Kubernetes",
+      "Authorisation to work in the EU",
+    ]);
   });
 
   test("explains the calculation with each requirement's points and the total", async ({
@@ -506,7 +517,7 @@ test.describe("a matched result", () => {
     // Only the progress area's heading: the old result, its summary and its importances are gone.
     await expect(page.getByTestId("analysis-progress")).toBeVisible();
     await expect(results).toHaveCount(1);
-    await expect(page.getByRole("heading", { name: "Summary" })).toHaveCount(0);
+    await expect(summaryTerms(page)).toHaveCount(0);
     await expect(importanceSelects(page)).toHaveCount(0);
 
     release();
@@ -530,7 +541,7 @@ test.describe("a matched result", () => {
     });
     await field(page).fill(description);
     await analyse(page).click();
-    await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
+    await expect(summaryTerms(page).first()).toBeVisible();
     await field(page).fill(`${description} Remote.`);
     await analyse(page).click();
     await page.getByRole("button", { name: "Cancel" }).click();
@@ -648,9 +659,10 @@ test.describe("a matched result", () => {
     await expect(page.locator(":focus")).toContainText("Summary");
     await expect(page.getByRole("heading", { name: "Requirements and evidence" })).toHaveCount(0);
     await expect(page.getByTestId("coverage-bar")).toHaveCount(0);
-    await expect(main(page).getByText(/^Nothing in this description can be checked/)).toHaveText(
-      "Nothing in this description can be checked against a CV. “Authorisation to work in the EU” is left for the interview, since a CV cannot show it.",
-    );
+    await expect(summaryTerms(page)).toHaveText(["For the interview · 1 (a CV cannot show these)"]);
+    await expect(main(page).getByRole("definition")).toHaveText([
+      "Authorisation to work in the EU",
+    ]);
   });
 
   test("fits a 320px screen with a long requirement and the calculation open", async ({ page }) => {
@@ -672,9 +684,10 @@ test.describe("a matched result", () => {
     page,
   }) => {
     await analyseWith(page, mockResult);
-    await expect(shown(page, "Strong · 3")).toBeVisible();
-    await expect(shown(page, "Partial · 1")).toBeVisible();
-    await expect(shown(page, "Missing · 1")).toBeVisible();
+    // Each group's heading, and the summary's line in the same words.
+    await expect(shown(page, "Strong · 3")).toHaveCount(2);
+    await expect(shown(page, "Partial · 1")).toHaveCount(2);
+    await expect(shown(page, "Missing · 1")).toHaveCount(2);
 
     // Strong, Partial, Missing; required before nice to have: the order fixed when the result arrived.
     const selects = importanceSelects(page);
@@ -723,58 +736,55 @@ test.describe("a matched result", () => {
     await expectNoViolations(page);
   });
 
-  test("on a phone, puts the summary before the cards, cut to four lines", async ({
+  test("puts the summary right under the bar, before the requirements", async ({
     page,
     isMobile,
   }) => {
-    test.skip(!isMobile, "the table keeps the summary under it from md");
     await analyseWith(page, mockResult);
-    const summary = page.getByRole("heading", { name: "Summary" });
-    await expect(summary).toHaveCount(1);
-    const firstCard = main(page).getByRole("listitem").filter({ visible: true }).first();
-    const [summaryBox, cardBox] = [await summary.boundingBox(), await firstCard.boundingBox()];
-    expect(summaryBox?.y ?? Infinity).toBeLessThan(cardBox?.y ?? 0);
-
-    // The mock's summary runs past four lines at Pixel 7's width: clamped, then whole after "Show all".
-    const text = summary.locator("xpath=../following-sibling::p[1]");
-    const clamped = await text.evaluate((element) => element.clientHeight);
-    const showAll = main(page).getByRole("button", { name: "Show all" });
-    await expect(showAll).toHaveAttribute("aria-expanded", "false");
-    await showAll.click();
-    const less = main(page).getByRole("button", { name: "Show less" });
-    await expect(less).toHaveAttribute("aria-expanded", "true");
-    expect(await text.evaluate((element) => element.clientHeight)).toBeGreaterThan(clamped);
-    await expect(
-      main(page)
-        .getByText(/^Grouped by match/)
-        .filter({ visible: true }),
-    ).toHaveCount(0);
+    const firstLine = summaryTerms(page).first();
+    const firstRequirement = importanceSelects(page).first();
+    const [lineBox, requirementBox] = [
+      await firstLine.boundingBox(),
+      await firstRequirement.boundingBox(),
+    ];
+    expect(lineBox?.y ?? Infinity).toBeLessThan(requirementBox?.y ?? 0);
+    // The caution closes the result, after the last requirement.
+    const caution = main(page).getByText(/^AI answers can be wrong/);
+    const lastBox = await importanceSelects(page).last().boundingBox();
+    expect((await caution.boundingBox())?.y ?? 0).toBeGreaterThan(lastBox?.y ?? Infinity);
+    // On a phone the cards have no explanation line: the group headings say it.
+    if (isMobile)
+      await expect(
+        main(page)
+          .getByText(/^Grouped by match/)
+          .filter({ visible: true }),
+      ).toHaveCount(0);
     await expectNoViolations(page);
   });
 
-  test("on a phone, shows two pieces of evidence per card, the rest behind a toggle", async ({
+  test("shows the first pieces of evidence, the rest behind a toggle", async ({
     page,
     isMobile,
   }) => {
-    test.skip(!isMobile, "the table shows every piece of evidence");
-    const many = ["angular", "react", "vue", "svelte"].map((slug) =>
+    const five = ["angular", "react", "vue", "svelte", "solid"].map((slug) =>
       skill(slug, slug.toUpperCase(), "1 year"),
     );
-    const three = many.slice(0, 3);
     await analyseWith(page, {
       ...mockResult,
       rows: [
-        requirement("A frontend framework", "strong", "required", null, many),
-        requirement("Another framework", "strong", "required", null, three),
+        requirement("A frontend framework", "strong", "required", null, five),
+        requirement("Another framework", "strong", "required", null, five.slice(0, 3)),
       ],
     });
-    // Four: two shown, two behind the toggle. Three: all shown, a toggle for one line is not worth it.
-    await expect(shown(page, "VUE")).toHaveCount(1);
-    const toggle = main(page).locator("summary", { hasText: "Show all 4 pieces of evidence" });
+    // Two on a phone's card, three in the table; one more than that is shown, not put behind a toggle.
+    await expect(shown(page, "VUE")).toHaveCount(isMobile ? 1 : 2);
+    const toggle = main(page)
+      .locator("summary", { hasText: "Show all 5 pieces of evidence" })
+      .filter({ visible: true });
     await expect(toggle).toHaveCount(1);
-    await expect(shown(page, "SVELTE")).toHaveCount(0);
+    await expect(shown(page, "SOLID")).toHaveCount(0);
     await toggle.click();
-    await expect(shown(page, "SVELTE")).toHaveCount(1);
+    await expect(shown(page, "SOLID")).toHaveCount(1);
     await expect(shown(page, "Show fewer")).toBeVisible();
   });
 
@@ -835,9 +845,6 @@ test.describe("a matched result", () => {
   test("keeps every text whole with WCAG text spacing, the calculation open", async ({ page }) => {
     await analyseWith(page, mockResult);
     await main(page).locator("summary", { hasText: "How it is calculated" }).click();
-    // On a phone the summary is cut to four lines on purpose, with its own control: open it.
-    const showAll = main(page).getByRole("button", { name: "Show all" });
-    if (await showAll.isVisible()) await showAll.click();
     expect(await textCutBySpacing(page)).toEqual([]);
   });
 
