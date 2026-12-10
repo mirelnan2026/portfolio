@@ -12,7 +12,7 @@ export const profile = {
     "working fully remote since 2020. Specialised in large Angular and React codebases, covering feature " +
     "delivery, framework migrations and design-system work. Most recently worked on a video platform " +
     "dashboard used by publishers to manage content, analytics and AI-driven media transformation. " +
-    "In 2026 joined the first team in the company to adopt spec-driven development with Claude AI.",
+    "In 2026 I joined the first team in the company to adopt spec-driven development with Claude AI.",
   location: "Bucharest, Romania",
   availability: "Open to remote or hybrid",
   email: "nan.mirel@gmail.com",
