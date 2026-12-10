@@ -79,8 +79,8 @@ export function CoverageMeter({
             counted 0. Strong earns them all, Partial half, Missing none.
           </p>
           <p>
-            Everything: all of the points. Most: three quarters or more. Some: a quarter to three
-            quarters. Little or none: under a quarter.
+            Everything: all of the points. Most: three quarters or more. More than half: over half,
+            under three quarters. Some: a quarter to half. Not much: under a quarter.
           </p>
           <table className="w-full text-left">
             <caption className="sr-only">Points per requirement</caption>

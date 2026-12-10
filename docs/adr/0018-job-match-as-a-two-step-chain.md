@@ -893,3 +893,15 @@ requirements were analysed: the description has more."), how the points are set 
 stake by its importance: High 4, Medium 2, Low 1, Not counted 0. …") and the summary's sentence when every High
 requirement is Strong ("Only less important requirements keep it from Everything.", replacing the 2026-12-09
 wording above).
+
+## Amendment (2026-12-10): a fifth band, More than half
+
+Some covered a quarter to three quarters, so 30% and 74% read the same, and 74% read as less than a majority. A band
+is added between them: **More than half**, strictly over half and under three quarters. Some is now a quarter up to
+half (exactly half is Some: "More than half" would be false there, and a band never overstates). The thresholds stay
+simple fractions (a quarter, half, three quarters) and are compared as whole numbers of half points. "About half"
+(wrong at 74%) and "Much" (awkward) were set aside.
+
+The lowest band's word changes from "Little or none" to **Not much** (owner decision, 2026-12-10): one short phrase,
+as the others are, and still true at nothing earned. "Most of what matters to you is not in the CV" was set aside:
+"MOST" would then mean opposite results on the same page, and "not in the CV" would deny the Partial requirements.

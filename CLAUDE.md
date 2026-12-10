@@ -430,7 +430,7 @@ checks accessibility.
   a bar filled as far as the points earned (one fill, no legend: which requirement is Strong or Partial is the table's
   job; outlined, `aria-hidden`; filled in `CanvasText` in forced colours, since the browser drops the backgrounds)
   and a sentence naming its band, rounded down ("Most of what matters to you is in the CV", the band's word bold and
-  uppercase in `brand`, the same for every band, never a colour per band; owner decision, 2026-12-10; the ADR has the
+  uppercase in `brand`, the same for every band, never a colour per band; five bands: Everything, Most from three quarters, More than half strictly over half, Some from a quarter, Not much; owner decision, 2026-12-10; the ADR has the
   bands), announced through `aria-live="polite"`. **Never a percentage in figures** (it anchors and can be quoted out of
   context). How it is calculated (the weights and bands, and a table of each requirement's points at stake and
   earned) sits in a closed `Disclosure`, "How it is calculated". The **summary** under the table (its own `h2` section)
