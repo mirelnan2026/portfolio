@@ -1085,3 +1085,21 @@ integrating LLM APIs" Missing where Partial is expected.
 Consequences: + one answer per requirement for leading people, the one the data supports; + the levels no longer give
 two answers to one requirement; − a description that asks for leadership of people gets Missing where owned work
 shows some of the same skills: the interview is where that is told.
+
+## Amendment (2026-12-11): "at the depth it asks" kept, measured
+
+Strong reads "the cited evidence shows what the requirement asks, at the depth it asks". Once "in a role when
+professional experience is asked" was taken out of it (the personal-project amendment above), nothing defines depth,
+and the model could read it as years (which code checks), as seniority or scale, or as a level. In the full set
+measured for the leading amendment, three of the four failures were Partial on the right evidence: a led migration on
+owned work, Playwright on the site's work, video platform experience on the roles that show it.
+
+Taking the phrase out was measured on 2026-12-11 and **rejected**. On the nine cases it could touch, 23 of 27, as
+many as before: the migration and the video platform came back Strong 3 of 3, while Playwright stayed Partial in some
+runs (it swung between 0 and 3 of 3 under every wording that day) and "2+ years of experience with LLMs" cited Claude
+Code without the LLM skill in 2 runs of 3. The full set then failed "Fluent English" Partial in 3 runs of 3 in
+`full-match`, a critical case that passed 3 of 3 with the phrase, and was stopped there. Vague as it is, the phrase
+holds the level asked against the level shown; the prompt keeps it.
+
+Consequences: + the language and level answers stay as measured; − the three Partial answers on the right evidence
+remain a known variation, each in about one run of three.
