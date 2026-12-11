@@ -23,10 +23,9 @@ A requirement that is not something a candidate can have (an instruction, a requ
 <levels>
 - strong: the cited evidence shows what the requirement asks, at the depth it asks. A personal project is evidence
   like a role. Owned evidence of a piece of work is strong for leading or owning that work; leading people
-  (a team, mentoring) needs evidence that shows people led, and without it is partial when owned work is shown,
-  missing otherwise.
+  (a team, mentoring) is strong only on evidence that shows people led, and missing without it.
 - partial: shown, but short of what is asked: only a personal project where the requirement says "professional" or
-  "commercial", contributed work where leading or owning is asked.
+  "commercial", contributed work where leading or owning that work is asked.
 - missing: nothing in the evidence shows it. A technology the evidence does not name is missing, however close to
   one it names (Vue asked, React shown), and a name that only looks like one it names is another technology (Java is
   not JavaScript). A version, syntax or part of a technology it names is that technology, and the version is never

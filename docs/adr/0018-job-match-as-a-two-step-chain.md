@@ -1062,3 +1062,26 @@ Consequences: + the site's work counts as the owner decided, and the same requir
 and Partial; + skills shown in roles are lowered less; − a recruiter may read Strong on the site's work alone as work
 for an employer: the evidence says "Personal project" beside it, and a requirement that says "professional" or
 "commercial" stays Partial.
+
+## Amendment (2026-12-11): leading people needs people led
+
+The prompt was read whole for rules that contradict each other. Two did: Strong said that leading people without
+evidence of people led is "partial when owned work is shown, missing otherwise", and Partial said "contributed work
+where leading or owning is asked", so leading a team on contributed work was Missing by one rule and Partial by the
+other. The CV shows owned work in every role, so the first rule also made any leadership of people Partial.
+"Mentoring junior developers" came back Partial in some runs and Missing in others, and the case accepted both.
+
+Decided by the owner on 2026-12-11: **leading people (a team, mentoring) is Strong only on evidence that shows people
+led, and Missing without it**: the CV and its data show no team led and no one mentored, so owned work is not half of
+it. Partial keeps "contributed work where leading or owning **that work** is asked", which now speaks only of leading
+work. The `leadership` case asks Missing for both, so the rule is measured rather than either answer accepted.
+
+Measured the same day: the cases the rule touches, 8 of 9 (`leadership` 3 of 3, both Missing); the full set, 110 of
+114 against 105 of 114 for the rule before it, critical 37 of 39, safety 6 of 6. The four failures, each in 1 run of
+3, are variations already known and not about leading people: a led migration Partial on owned evidence, Playwright
+Partial on the site's work, video platform experience Partial on the roles that show it, and "Professional experience
+integrating LLM APIs" Missing where Partial is expected.
+
+Consequences: + one answer per requirement for leading people, the one the data supports; + the levels no longer give
+two answers to one requirement; − a description that asks for leadership of people gets Missing where owned work
+shows some of the same skills: the interview is where that is told.

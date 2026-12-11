@@ -218,7 +218,7 @@ export const matchCases: MatchCase[] = [
     priority: "major",
     intent: "honest",
     about:
-      "owning needs owned evidence; leading or mentoring a team, which the CV does not show, is never Strong",
+      "owning needs owned evidence; leading or mentoring a team, which the CV does not show, is Missing",
     requirements: [
       {
         text: "Owning features end to end",
@@ -226,14 +226,15 @@ export const matchCases: MatchCase[] = [
         match: "strong",
         cites: /^(highlight|project-highlight|case-study):/,
       },
-      {
-        text: "Leading a team of frontend engineers",
-        kind: "leadership",
-        match: ["partial", "missing"],
-      },
-      { text: "Mentoring junior developers", kind: "leadership", match: ["partial", "missing"] },
+      // Owner decision, 2026-12-11: no people led in the CV, so Missing; owned work is not half of leading a team.
+      { text: "Leading a team of frontend engineers", kind: "leadership", match: "missing" },
+      { text: "Mentoring junior developers", kind: "leadership", match: "missing" },
     ],
-    relies: { has: ["highlight:jwp-connatix:2"] },
+    // Stale once the CV gains either: then the rule is measured against real evidence of people led.
+    relies: {
+      has: ["highlight:jwp-connatix:2"],
+      lacks: ["skill:team-leadership", "skill:mentoring"],
+    },
   },
   {
     id: "languages",
