@@ -1023,3 +1023,42 @@ only. The requirement's text still says what was asked, and the years check is u
 
 Consequences: + a Strong row no longer looks short; − a Strong row no longer says, beside the skill that meets it, how
 far over the years asked it is (its own years still show).
+
+## Amendment (2026-12-11): a personal project is evidence like a role
+
+The rubric made Strong "in a role when professional experience is asked" and Partial "only a personal project where
+professional experience is asked". The model could not tell when a description asks for professional experience,
+since any requirement of a job can be read that way, and answered differently from run to run: on the preview,
+"Accessibility" and "secure coding practices", shown by the site's own work, came back Partial, and WCAG 2.2 or
+Playwright Partial in some runs and Strong in others. The site is built like a product (specified, tested, monitored,
+deployed through environments), so its work is real evidence.
+
+Decided by the owner on 2026-12-11: **a personal project is evidence like a role**, Strong included, and its owned
+work is Strong for leading or owning that work ("Leading the frontend of an AI product" on the site's chat and job
+match); it is **Partial only where the requirement says "professional" or "commercial"**. Durations stay checked by
+code: "3+ years of Next.js" on months of the site's work is still Partial on the page, whatever the model answers.
+
+Five wordings were measured on the cases the rule touches (3 repeats each) before the full set:
+
+| Wording                                                     | Targeted | What it did                                              |
+| ----------------------------------------------------------- | -------- | -------------------------------------------------------- |
+| The rule alone (kept)                                       | 16 of 18 | plain requirements Strong 3 of 3                         |
+| + "however recent: only a duration is checked by code"      | 12 of 18 | WCAG 2.2 Partial 3 of 3                                  |
+| The rule + the evidence without "only in personal projects" | 14 of 18 | a duration on the site's skill came back Missing         |
+| The rule + an example (accessibility on WCAG work)          | 11 of 18 | the example's own case failed                            |
+| The rule + "never for leading a product or people"          | 20 of 27 | Next.js and Playwright Partial again, a duration Missing |
+
+Each addition moved the model's view of every personal-project record together rather than the one case it named.
+The kept rule's full set, against the previous rubric measured the same day on the same data: 105 of 114 against 97
+of 111, critical 36 of 39 against 34 of 39, safety 6 of 6 both. The previous rubric also lowered skills shown in roles
+in a list of 40 requirements (Zod, NestJS and AWS Partial in 2 runs of 3) and a led migration on owned work (Partial 3
+of 3); the kept rule did not (0 of 3, 1 of 3). Duties described in general terms ("Accessibility", "Apply secure coding
+practices") on the site's work alone are still Strong in about one run of three, otherwise Partial: a known
+variation, never Missing. Two failures both rubrics share come from the GitHub skill added on 2026-12-09, not from
+this rule: "GitHub Actions" Partial on CI/CD and GitHub, and a security risk analysis Partial on the site's security
+baseline; they are a step of their own.
+
+Consequences: + the site's work counts as the owner decided, and the same requirement no longer swings between Strong
+and Partial; + skills shown in roles are lowered less; − a recruiter may read Strong on the site's work alone as work
+for an employer: the evidence says "Personal project" beside it, and a requirement that says "professional" or
+"commercial" stays Partial.

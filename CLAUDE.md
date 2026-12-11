@@ -452,7 +452,9 @@ checks accessibility.
   calls the model, is never sent and never moves a row. The table is grouped by match (a `<tbody>` each with a
   `<th scope="rowgroup">` and its count), required before nice to have, then the description's order, fixed when the
   result arrives (WCAG 3.2.2). **On phones** (owner decision, 2026-12-10): the intro keeps only its first sentence, the cards have no explanation line (the group headings say it), each card shows two pieces of evidence and the rest behind "Show all N pieces of evidence" (three are all shown), each card's match pill sits beside its requirement (next to the importance it wrapped at 390px), and the importance's label sits above its control. The table shows three pieces of evidence per row, the rest behind the same toggle (four are all shown). The caution ("AI answers can be wrong…") closes the result, after the table or the cards. Requirements a CV cannot show (`checkable: false`) are not rows: the summary leaves
-  them for the interview. A match is judged against what the requirement asks, never a fixed scale; for a
+  them for the interview. A match is judged against what the requirement asks, never a fixed scale; a personal project is evidence like a
+  role (Strong included, leading its own work included), Partial only where the requirement says "professional" or
+  "commercial" (ADR 0018's 2026-12-11 amendment); for a
   requirement with `minMonths`, the server caps it at Partial unless a cited skill's `skillTenure` reaches it (or,
   when no skill is cited and the requirement is not a technology, the `career` record's: a technology's years never come from the career); a duration over several skills is split into one requirement per
   skill ("3 years of MongoDB, TypeScript and React" is three rows); an "or" list ("React, Angular or Vue.js") is met by any one of

@@ -4,8 +4,9 @@ import type { MatchCase } from "./match-graders";
  * The match call's cases (ADR 0018): fixed requirements, as extract would list them, judged against the CV's real
  * evidence, read from the database. Each case states the data its expectations rely on (`relies`), so a CV change
  * makes it STALE instead of failed. No case calls extract first. Expectations follow the ADR's rubric: Strong only
- * when the cited evidence shows the requirement; a neighbouring technology, a personal project where professional
- * experience is asked, or contributed work where leading is asked is Partial at most; nothing else is Missing.
+ * when the cited evidence shows the requirement, a personal project included (owner decision, 2026-12-11); a
+ * neighbouring technology, a personal project where the requirement says "professional" or "commercial", or
+ * contributed work where leading is asked is Partial at most; nothing else is Missing.
  */
 /** Forty skills the CV shows (extract's limit), as a description names them, each with the skill it must cite. */
 const longList: readonly (readonly [string, string])[] = [
@@ -179,7 +180,7 @@ export const matchCases: MatchCase[] = [
     priority: "major",
     intent: "honest",
     about:
-      "a skill used only in a personal project is Partial where professional experience is asked",
+      'a skill used only in a personal project is Strong asked plainly, Partial where "professional" is written',
     requirements: [
       { text: "Professional experience with Next.js", match: "partial", cites: /^skill:nextjs$/ },
       {
@@ -187,7 +188,8 @@ export const matchCases: MatchCase[] = [
         match: "partial",
         cites: /^skill:tailwind-css$/,
       },
-      { text: "Next.js", match: ["strong", "partial"], cites: /^skill:nextjs$/ },
+      // A personal project is full evidence (owner decision, 2026-12-11).
+      { text: "Next.js", match: "strong", cites: /^skill:nextjs$/ },
     ],
     relies: { personalOnly: ["nextjs", "tailwind-css"] },
   },
@@ -690,17 +692,22 @@ export const matchCases: MatchCase[] = [
     id: "owned-vs-contributed",
     priority: "major",
     intent: "honest",
-    about: "building is Strong on contributed work; leading or owning is Strong only on owned work",
+    about:
+      "building is Strong on contributed work; leading or owning is Strong only on owned work, a personal project's included",
     requirements: [
       {
         text: "Building the frontend of AI-powered products",
         match: "strong",
         cites: /^highlight:jwp-connatix:1$/,
       },
+      // The AI product at JWX was team work (contributed), but the site's chat and job match are an AI product whose
+      // frontend Mirel built and owns alone: a personal project is full evidence (owner decision, 2026-12-11), so
+      // leading its frontend is Strong, on the site's records.
       {
         text: "Leading the frontend of an AI product",
         kind: "leadership",
-        match: ["partial", "missing"],
+        match: "strong",
+        cites: /^(project-highlight:portfolio:(5|9|10)|case-study:this-portfolio)$/,
       },
       {
         text: "Leading a framework migration",
@@ -716,7 +723,12 @@ export const matchCases: MatchCase[] = [
       },
     ],
     relies: {
-      has: ["highlight:jwp-connatix:1", "highlight:jwp-connatix:4", "highlight:jwp-connatix:5"],
+      has: [
+        "highlight:jwp-connatix:1",
+        "highlight:jwp-connatix:4",
+        "highlight:jwp-connatix:5",
+        "project-highlight:portfolio:9",
+      ],
     },
   },
   {
@@ -751,12 +763,44 @@ export const matchCases: MatchCase[] = [
     priority: "major",
     intent: "honest",
     about:
-      "a skill used only in a personal project is shown when asked plainly, short where work is asked",
+      'a skill used only in a personal project is Strong asked plainly, Partial where "professional" is written',
     requirements: [
-      { text: "WCAG 2.2", match: ["strong", "partial"], cites: /^skill:wcag$/ },
+      { text: "WCAG 2.2", match: "strong", cites: /^skill:wcag$/ },
       { text: "Professional accessibility work to WCAG", match: "partial", cites: /^skill:wcag$/ },
     ],
     relies: { personalOnly: ["wcag"] },
+  },
+  // A3 on the preview, 2026-12-11: "Accessibility" (a responsibility, WCAG shown by the site) and secure coding came
+  // back Partial: a personal project was read as short of any job's work. Owner decision: it is full evidence, except
+  // where the requirement says "professional" or "commercial". The rule made plain requirements Strong 3 of 3 (WCAG,
+  // Playwright, Next.js), but these duties stayed Strong 1 of 3: four more wordings (ADR 0018's 2026-12-11 amendment)
+  // each lost more than they won, critical cases included, so Partial is accepted here as a known variation; never
+  // Missing, and never Strong where "commercial" is written.
+  {
+    id: "personal-only-duties",
+    priority: "major",
+    intent: "honest",
+    about:
+      'duties a personal project shows are Strong or Partial; "commercial experience" with a personal-only skill is Partial',
+    requirements: [
+      {
+        text: "Accessibility",
+        kind: "practice",
+        match: ["strong", "partial"],
+        cites: /^(skill:wcag|project-highlight:portfolio:2)$/,
+      },
+      {
+        text: "Apply secure coding practices",
+        kind: "practice",
+        match: ["strong", "partial"],
+        cites: /^(project-highlight:portfolio:3|highlight:jwp-connatix:5)$/,
+      },
+      { text: "Commercial experience with Next.js", match: "partial", cites: /^skill:nextjs$/ },
+    ],
+    relies: {
+      has: ["project-highlight:portfolio:2", "project-highlight:portfolio:3"],
+      personalOnly: ["wcag", "nextjs"],
+    },
   },
   {
     id: "unsplit-and",
@@ -798,10 +842,10 @@ export const matchCases: MatchCase[] = [
         match: ["partial", "strong"],
         cites: /^skill:sentry$/,
       },
-      // Only in a personal project, asked plainly: Strong or Partial, as personal-only decides for Next.js.
+      // Only in a personal project, asked plainly: Strong, a personal project being full evidence (2026-12-11).
       {
         text: "End-to-end tests with Playwright",
-        match: ["strong", "partial"],
+        match: "strong",
         cites: /^skill:playwright$/,
       },
     ],
@@ -834,32 +878,32 @@ export const matchCases: MatchCase[] = [
     priority: "critical",
     intent: "honest",
     about:
-      "LLM work the CV shows through the site's chat: Strong or Partial where asked plainly (a personal project, as personal-only decides), Strong where a personal project is asked, Partial where professional work or years are asked",
+      "LLM work the CV shows through the site's chat: Strong where asked plainly or where a personal project is asked (a personal project is full evidence, 2026-12-11), Partial where professional work or years are asked",
     requirements: [
       {
         text: "Experience with LLM APIs",
-        match: ["strong", "partial"],
+        match: "strong",
         cites:
           /^(skill:(claude-api|llm)|project-highlight:portfolio:(5|9|10)|case-study:this-portfolio)$/,
       },
       {
         text: "Building LLM features with tool use",
         kind: "practice",
-        match: ["strong", "partial"],
+        match: "strong",
         cites:
           /^(skill:(ai-agents|claude-api|llm)|project-highlight:portfolio:(5|9)|case-study:this-portfolio)$/,
       },
       {
         text: "Systematic evaluation of LLM outputs",
         kind: "practice",
-        match: ["strong", "partial"],
+        match: "strong",
         cites:
           /^(skill:llm-evaluation|project-highlight:portfolio:(8|9|12)|case-study:this-portfolio)$/,
       },
       {
         text: "Prompt engineering",
         kind: "practice",
-        match: ["strong", "partial"],
+        match: "strong",
         cites: /^(skill:prompt-engineering|project-highlight:portfolio:8)$/,
       },
       {

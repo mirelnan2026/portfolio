@@ -49,9 +49,8 @@ describe("buildMatchPrompt", () => {
   });
 
   it("states the three levels from the ADR's rubric", () => {
-    // "in a role" alone contradicted the personal-project rule, spoken languages and degrees (2026-12-06).
     expect(flat).toMatch(
-      /- strong: the cited evidence shows what the requirement asks, at the depth it asks: in a role when professional experience is asked/,
+      /- strong: the cited evidence shows what the requirement asks, at the depth it asks\. A personal project is evidence like a role\./,
     );
     // Worded as what to give (2026-12-06): "needs evidence marked owned" left "Leading a framework migration" Partial
     // on owned evidence in 1 run of 3.
@@ -62,7 +61,11 @@ describe("buildMatchPrompt", () => {
       /leading people \(a team, mentoring\) needs evidence that shows people led, and without it is partial when owned work is shown, missing otherwise/,
     );
     expect(flat).toMatch(/- partial: shown, but short of what is asked: only a personal project/);
-    expect(flat).toMatch(/only a personal project where professional experience is asked/);
+    // Owner decision, 2026-12-11: a personal project is full evidence ("Accessibility" on the site's WCAG work is
+    // Strong); only a requirement that says "professional" or "commercial" keeps it Partial.
+    expect(flat).toMatch(
+      /only a personal project where the requirement says "professional" or "commercial"/,
+    );
     expect(flat).toMatch(/contributed work where leading or owning is asked/);
     expect(flat).toMatch(
       /- missing: nothing in the evidence shows it\. A technology the evidence does not name is missing, however close to one it names \(Vue asked, React shown\)/,
