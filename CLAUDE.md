@@ -698,8 +698,11 @@ code review checks security.
   cancellation; a request refused up to zod is plain JSON with its status, one that passes is a `200` NDJSON stream
   (`JobMatchStreamLine` in `contract.ts`: `{"stage":"extracting"}`, `{"stage":"matching"}`, then one last line,
   `{"result"}` or the generic `{"error"}`; ADR 0018's 2026-12-08 amendment), read by `requestJobMatch` (`onStage`,
-  lines split across chunks, at most 1 MB, a stream cut short is `unavailable`); each call's time is counted
-  (`extractMs`, `matchMs`, a band per analysis) (`app/api/job-match/route.ts` lists the checks for `firstRefusal` from `server/request-guards.ts`, which
+  lines split across chunks, at most 1 MB, a stream cut short is `unavailable`); the evidence read starts in the
+  pipeline alongside extract, after every guard and zod, with 10 s from its own start (the first read after Neon's
+  compute suspended outlasted 5 s when it waited for extract), wrapped at once in a promise that never rejects, its
+  failure reported only when match needs it (ADR 0018's 2026-12-11 evidence amendment); each call's time is counted
+  (`extractMs`, `matchMs` the match call alone, a band per analysis) (`app/api/job-match/route.ts` lists the checks for `firstRefusal` from `server/request-guards.ts`, which
   also holds `sameOrigin` and `jsonContentType`; tested with its dependencies faked, and `e2e/job-match-api.spec.ts`
   checks the two refusals on the build). Nothing the visitor wrote is stored (the runtime role stays read-only); only
   counters in `jobmatch:stats:<env>:<day>`, numbers and fixed-list values only (the ADR's table), never requirement

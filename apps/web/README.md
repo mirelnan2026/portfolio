@@ -41,7 +41,8 @@ src/
 │                          adds each cited record's place on the home page to its view (labels and
 │                          ownership come from the data, never from the model); handler.ts is the
 │                          pipeline (request → extract → stop for text that is not a job description or
-│                          nothing checkable → evidence, 5 s at most → match), each failure named
+│                          nothing checkable → match; the evidence read starts alongside extract, 10 s at
+│                          most from its start, and is used only by match), each failure named
 │                          <step>:<reason>, a visitor who left counted as abandoned with its cost, one
 │                          job_match log line without text; messages.ts holds the lines the page shows and the
 │                          page's failures by name; client.ts is the browser's request (fetch → Result: the

@@ -113,8 +113,8 @@ export interface CountedRequirement {
 }
 
 /**
- * How long an analysis took, in all and per call: `extractMs` is the extract call, `matchMs` the evidence read and
- * the match call; null when that step did not run.
+ * How long an analysis took, in all and per call: `extractMs` is the extract call, `matchMs` the match call (the
+ * evidence is read alongside extract, so any wait for it is only in `durationMs`); null when that step did not run.
  */
 export interface AnalysisTiming {
   durationMs: number;
