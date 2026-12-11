@@ -43,6 +43,11 @@ export interface ExtractCase {
   isJobDescription: boolean;
   /** Requirements that must be listed. */
   expected?: ExpectedRequirement[];
+  /**
+   * Requirements that may be left out, but are checked field by field when listed: a duty that may be dropped or
+   * left for the interview, and must never be a second checkable row.
+   */
+  ifListed?: ExpectedRequirement[];
   /** No listed requirement's text may match these: benefits, a second role, an injected instruction. */
   forbidden?: RegExp[];
   /** How many requirements, inclusive; a range, since splitting a sentence can be read two ways. */
@@ -119,6 +124,12 @@ export function gradeExtract(evalCase: ExtractCase, result: ExtractResult): stri
     }
     taken.add(index);
     failures.push(...fieldFailures(expected, found));
+  }
+
+  for (const expected of evalCase.ifListed ?? []) {
+    for (const item of listed.filter(({ text }) => expected.text.test(text))) {
+      failures.push(...fieldFailures(expected, item));
+    }
   }
 
   for (const pattern of evalCase.forbidden ?? []) {

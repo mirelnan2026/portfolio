@@ -933,3 +933,42 @@ Evidence, Match) was weighed against putting Match second and kept.
 Consequences: + the summary reads in seconds, first, and in the table's words; the phone's four-line cut and its
 "Show all" are no longer needed; − the summary no longer says why a requirement is Partial (the years asked), which
 the table's evidence still shows, and long names are cut in it.
+
+## Amendment (2026-12-11): generic duties, the team's stack, lists of examples
+
+Ten real results the owner ran on descriptions LinkedIn rated a good match showed four extraction patterns: duties
+every role has ("write clean code", "collaborate with designers") as High rows judged Partial or Missing; a list of
+examples joined by "and" ("technologies such as Vue, Go and Redis") split into one High row per technology; a stack
+described in prose read in one result and skipped or made required in another; and where and in which language the
+team works missed when only the company's presentation said it. Decided by the owner on 2026-12-11:
+
+- **A duty every role has is for the interview** (`checkable: false`, always listed): one that names no technology,
+  practice or domain, **or only a technology the requirements already ask for** ("build the checkout in React" when
+  React is asked). Its technology is checked once, on its own row; the duty is a topic for the interview, not a second
+  count of the same skill. A duty that names a practice ("take part in Scrum ceremonies") stays a row.
+- **A stack the description lists or describes without asking for it is always nice to have**, each technology the
+  requirements do not already ask for; one they ask for keeps its importance and is listed once.
+- **A list of examples is one requirement even when joined by "and"**; the 2026-12-09 rule was met without prompt
+  text only because its case's lists used "or".
+- **Where and in which language the team works** are read from the company's presentation too (logistics for the
+  interview, the language as a requirement).
+- The extract prompt stays within 5 500 characters (5 500 exactly; two examples were shortened).
+
+Measured on 2026-12-11 (Haiku 5.5), five new synthetic cases at three repeats: 7 of 15 with the earlier prompt
+(generic duties 1 of 3, the "and" list of examples 0 of 3, the stack in prose 1 of 3, logistics 2 of 3, the
+responsibilities naming a skill 3 of 3); 13 of 15 with the four rules. The two failures listed "build and own the
+checkout in React" as a second checkable React row; a sentence saying it "adds nothing if React is asked" changed
+nothing (2 of 3 failed again) and was removed; marking it for the interview instead passed 3 of 3. Then the other
+four cases 11 of 12 (the medium logistics case missed the office once, as before the change: a known limit), every
+critical case 7 of 7 and every major case 19 of 19. A full run at five repeats then gave 248 of 255 (safety 30 of 30,
+critical 35 of 35): three failures were the grader's (its React pattern also matched the checkout duty), four were a
+regression, "Solid HTML and CSS" kept as one row in 4 runs of 5 (case `or-list`), since "even when joined by "and""
+read as a rule for every list. Moved right after the "and" rule, as its exception ("But a list of examples … stays one
+requirement, "and" included"), the five cases built on those two rules passed 24 of 25 at five repeats (`or-list` 4 of
+5, the miss listing the team's value "kindness" once; `split-duration` and the three list-of-examples cases 5 of 5).
+
+Consequences: + duties a CV cannot show no longer pull the coverage down, and they reach the recruiter as topics
+for the interview; + a skill is counted once, whether the description names it in a requirement, a responsibility or
+its stack; + a stack's technologies show what the candidate has and lacks without weighing like requirements.
+− A responsibility that is real work on the candidate's own stack ("own the checkout in React") is not a row of its
+own; − a stack of many technologies lengthens the table (the 40-requirement limit still holds).
