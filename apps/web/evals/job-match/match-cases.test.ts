@@ -15,6 +15,7 @@ describe("matchCases", () => {
         relies.lacks,
         relies.personalOnly,
         Object.keys(relies.months ?? {}),
+        Object.keys(relies.only ?? {}),
       ].flatMap((list) => list ?? []);
       expect(facts.length, id).toBeGreaterThan(0);
     }
@@ -24,7 +25,10 @@ describe("matchCases", () => {
     for (const { id, requirements, relies } of matchCases) {
       const missing = requirements.filter(({ match }) => match === "missing");
       if (missing.length === 0) continue;
-      expect(relies.lacks?.length ?? 0, id).toBeGreaterThan(0);
+      expect(
+        (relies.lacks?.length ?? 0) + Object.keys(relies.only ?? {}).length,
+        id,
+      ).toBeGreaterThan(0);
     }
   });
 

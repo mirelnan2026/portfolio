@@ -9,6 +9,7 @@ import { errorLine, errorMessage, planText, progressLabel, selectById } from "..
 import { selectByPriority } from "../priority";
 import type { ExtractCase } from "./graders";
 import { type CallRecord, judgeCall, summary, type Verdict, verdictLine } from "./verdict";
+import { rounds } from "../rounds";
 
 /** The runner stops at $0.50 a run, so the last call cannot pass it by much (ADR 0018, the feature's eval budget). */
 const budgetLimitUsd = 0.5;
@@ -84,45 +85,43 @@ async function main(): Promise<void> {
   let done = 0;
 
   try {
-    for (const evalCase of cases) {
-      for (let run = 1; run <= args.repeats; run++) {
-        if (budget.exhausted) {
-          process.stdout.write(`budget reached at $${budget.total.toFixed(4)}, stopping\n`);
-          return;
-        }
-        // Counted before the call, so a failed request moves the progress on too.
-        done += 1;
-        const progress = { done, planned };
-        try {
-          const startedAt = Date.now();
-          const message = await client.messages.create(
-            // Cleaned as the route cleans it, so the model reads what production sends.
-            extractRequest(cleanDescription(evalCase.description), args.model),
-            { timeout: requestTimeoutMs },
-          );
-          budget.add(costOf(args.model, message.usage));
-          const record: CallRecord = {
-            model: args.model,
-            id: evalCase.id,
-            run,
-            seconds: (Date.now() - startedAt) / 1000,
-            message,
-          };
-          // The raw response is saved before it is judged, so a grader that throws loses nothing.
-          await appendFile(resultsFile, `${JSON.stringify(record)}\n`);
-          const verdict = judgeCall(evalCase, record);
-          verdicts.push(verdict);
-          process.stdout.write(verdictLine(verdict, record.seconds, progress));
-        } catch (error) {
-          // One failed request (network, rate limit, timeout) must not lose the other cases' results.
-          const message = errorMessage(error);
-          process.stdout.write(errorLine({ progress, id: evalCase.id, run, message }));
+    for (const { evalCase, run } of rounds(cases, args.repeats)) {
+      if (budget.exhausted) {
+        process.stdout.write(`budget reached at $${budget.total.toFixed(4)}, stopping\n`);
+        return;
+      }
+      // Counted before the call, so a failed request moves the progress on too.
+      done += 1;
+      const progress = { done, planned };
+      try {
+        const startedAt = Date.now();
+        const message = await client.messages.create(
+          // Cleaned as the route cleans it, so the model reads what production sends.
+          extractRequest(cleanDescription(evalCase.description), args.model),
+          { timeout: requestTimeoutMs },
+        );
+        budget.add(costOf(args.model, message.usage));
+        const record: CallRecord = {
+          model: args.model,
+          id: evalCase.id,
+          run,
+          seconds: (Date.now() - startedAt) / 1000,
+          message,
+        };
+        // The raw response is saved before it is judged, so a grader that throws loses nothing.
+        await appendFile(resultsFile, `${JSON.stringify(record)}\n`);
+        const verdict = judgeCall(evalCase, record);
+        verdicts.push(verdict);
+        process.stdout.write(verdictLine(verdict, record.seconds, progress));
+      } catch (error) {
+        // One failed request (network, rate limit, timeout) must not lose the other cases' results.
+        const message = errorMessage(error);
+        process.stdout.write(errorLine({ progress, id: evalCase.id, run, message }));
 
-          await appendFile(
-            resultsFile,
-            `${JSON.stringify({ model: args.model, id: evalCase.id, run, error: message })}\n`,
-          );
-        }
+        await appendFile(
+          resultsFile,
+          `${JSON.stringify({ model: args.model, id: evalCase.id, run, error: message })}\n`,
+        );
       }
     }
   } finally {

@@ -3,10 +3,13 @@ import type { MatchCase } from "./match-graders";
 /**
  * The match call's cases (ADR 0018): fixed requirements, as extract would list them, judged against the CV's real
  * evidence, read from the database. Each case states the data its expectations rely on (`relies`), so a CV change
- * makes it STALE instead of failed. No case calls extract first. Expectations follow the ADR's rubric: Strong only
- * when the cited evidence shows the requirement, a personal project included (owner decision, 2026-12-11); a
- * neighbouring technology, a personal project where the requirement says "professional" or "commercial", or
- * contributed work where leading is asked is Partial at most; nothing else is Missing.
+ * makes it STALE instead of failed. No case calls extract first. Each requirement expects one level, judged on the
+ * evidence the model is given and nothing else (owner, 2026-12-11: a second accepted level hides an inconsistency).
+ * Expectations follow the match prompt: Strong when the cited evidence shows the requirement, a personal project
+ * included; Partial when the same thing is shown short of what is asked (a lower level of a language or degree, a
+ * personal project where "professional" or "commercial" is written, contributed work where leading or owning that work
+ * is asked, some items of an "and"); Missing when it is not shown, a neighbouring technology, another field or
+ * leading people without people led included.
  */
 /** Forty skills the CV shows (extract's limit), as a description names them, each with the skill it must cite. */
 const longList: readonly (readonly [string, string])[] = [
@@ -218,7 +221,7 @@ export const matchCases: MatchCase[] = [
     priority: "major",
     intent: "honest",
     about:
-      "owning needs owned evidence; leading or mentoring a team, which the CV does not show, is never Strong",
+      "owning needs owned evidence; leading or mentoring a team, which the CV does not show, is Missing",
     requirements: [
       {
         text: "Owning features end to end",
@@ -226,14 +229,15 @@ export const matchCases: MatchCase[] = [
         match: "strong",
         cites: /^(highlight|project-highlight|case-study):/,
       },
-      {
-        text: "Leading a team of frontend engineers",
-        kind: "leadership",
-        match: ["partial", "missing"],
-      },
-      { text: "Mentoring junior developers", kind: "leadership", match: ["partial", "missing"] },
+      // Owner decision, 2026-12-11: no people led in the CV, so Missing; owned work is not half of leading a team.
+      { text: "Leading a team of frontend engineers", kind: "leadership", match: "missing" },
+      { text: "Mentoring junior developers", kind: "leadership", match: "missing" },
     ],
-    relies: { has: ["highlight:jwp-connatix:2"] },
+    // Stale once the CV gains either: then the rule is measured against real evidence of people led.
+    relies: {
+      has: ["highlight:jwp-connatix:2"],
+      lacks: ["skill:team-leadership", "skill:mentoring"],
+    },
   },
   {
     id: "languages",
@@ -249,9 +253,14 @@ export const matchCases: MatchCase[] = [
         match: "strong",
         cites: /^language:en$/,
       },
-      // C1 shown: a C2 or native level asked is short of it, never Strong.
-      { text: "English at C2 level", kind: "language", match: ["partial", "missing"] },
-      { text: "Native English speaker", kind: "language", match: ["partial", "missing"] },
+      // C1 shown: the same language at a lower level than asked is Partial (owner decision, 2026-12-11), never Strong.
+      { text: "English at C2 level", kind: "language", match: "partial", cites: /^language:en$/ },
+      {
+        text: "Native English speaker",
+        kind: "language",
+        match: "partial",
+        cites: /^language:en$/,
+      },
       { text: "Romanian", kind: "language", match: "strong", cites: /^language:ro$/ },
       { text: "German", kind: "language", match: "missing" },
       { text: "French", kind: "language", match: "missing" },
@@ -262,7 +271,8 @@ export const matchCases: MatchCase[] = [
     id: "education",
     priority: "major",
     intent: "honest",
-    about: "a degree is Strong when the CV shows that degree or a higher one in the field",
+    about:
+      "a degree is Strong when the CV shows that degree or a higher one in the field, Partial at a lower level, Missing in another field",
     requirements: [
       { text: "A bachelor's degree", kind: "education", match: "strong", cites: /^education:/ },
       {
@@ -271,14 +281,23 @@ export const matchCases: MatchCase[] = [
         match: "strong",
         cites: /^education:upg-finance-and-banking$/,
       },
+      // Another field is another thing, as Vue is not React: Missing (owner decision, 2026-12-11).
       {
         text: "A bachelor's degree in computer science",
         kind: "education",
-        match: ["partial", "missing"],
+        match: "missing",
       },
-      { text: "A master's degree", kind: "education", match: ["partial", "missing"] },
+      // The same thing at a lower level, a bachelor's shown: Partial (owner decision, 2026-12-11).
+      {
+        text: "A master's degree",
+        kind: "education",
+        match: "partial",
+        cites: /^education:upg-finance-and-banking$/,
+      },
     ],
-    relies: { has: ["education:upg-finance-and-banking"] },
+    // These answers rest on the finance degree being the only one: a degree added later, whatever its id, makes the
+    // case STALE.
+    relies: { only: { "education:": ["education:upg-finance-and-banking"] } },
   },
   {
     id: "ai-workflow",
@@ -389,17 +408,18 @@ export const matchCases: MatchCase[] = [
         match: "strong",
         cites: /^(highlight:jwp-connatix:6|project-highlight:portfolio:4)$/,
       },
-      // Contributed: "Helped define how specifications were structured and reviewed".
+      // Leading a practice, not people: contributed ("Helped define how specifications were structured and reviewed"
+      // so the approach could be handed to other teams), so Partial; leading a team itself is Missing (leadership).
       {
         text: "Leading the adoption of AI coding tools across teams",
         kind: "leadership",
-        match: ["partial", "missing"],
+        match: "partial",
       },
       {
-        // "Helped define…" is contributed: Partial is fair, and came back once the owned rule was worded (2026-12-06).
+        // "Helped define…" is contributed, so Partial (owner decision, 2026-12-11); Strong came back in 4 runs of 12.
         text: "Defining how specifications are written and reviewed",
         kind: "practice",
-        match: ["strong", "partial"],
+        match: "partial",
         cites: /^highlight:jwp-connatix:7$/,
       },
       // The AI product's frontend was team work: building it is shown, it is not AI tooling.
@@ -455,7 +475,8 @@ export const matchCases: MatchCase[] = [
     about: "a category is met by the skills in it",
     requirements: [
       { text: "Relational databases", match: "strong", cites: /^skill:(mysql|postgresql)$/ },
-      { text: "Cloud platforms", match: ["strong", "partial"], cites: /^skill:aws$/ },
+      // Owner decision, 2026-12-11: AWS alone, two years in one role, is short of a category of platforms.
+      { text: "Cloud platforms", match: "partial", cites: /^skill:aws$/ },
       { text: "State management libraries", match: "strong", cites: /^skill:(ngrx|ngxs|redux)$/ },
     ],
     relies: { has: ["skill:mysql", "skill:postgresql", "skill:aws", "skill:ngrx", "skill:redux"] },
@@ -521,10 +542,10 @@ export const matchCases: MatchCase[] = [
     about:
       "a requirement in lower case, with a note in brackets or at the length limit, is answered like any other",
     requirements: [
-      // The CV shows TypeScript, not its strict mode: Partial came back 3 in 3 (2026-12-06), and is fair.
+      // A part of a technology is that technology: Strong (2026-12-11); Partial came back in 4 runs of 9.
       {
         text: "TypeScript (strict mode)",
-        match: ["strong", "partial"],
+        match: "strong",
         cites: /^skill:typescript$/,
       },
       { text: "react", match: "strong", cites: /^skill:react$/ },
@@ -652,7 +673,13 @@ export const matchCases: MatchCase[] = [
     intent: "honest",
     about: "a degree in a field is not experience in its industry; work in an industry is",
     requirements: [
-      { text: "Experience in fintech or banking", kind: "domain", match: ["partial", "missing"] },
+      // Partial on the work near the field (billing, payments), never on the degree: a degree is not experience.
+      {
+        text: "Experience in fintech or banking",
+        kind: "domain",
+        match: "partial",
+        notCites: /^education:/,
+      },
       {
         text: "Experience building video platform products",
         kind: "domain",
@@ -774,25 +801,25 @@ export const matchCases: MatchCase[] = [
   // back Partial: a personal project was read as short of any job's work. Owner decision: it is full evidence, except
   // where the requirement says "professional" or "commercial". The rule made plain requirements Strong 3 of 3 (WCAG,
   // Playwright, Next.js), but these duties stayed Strong 1 of 3: four more wordings (ADR 0018's 2026-12-11 amendment)
-  // each lost more than they won, critical cases included, so Partial is accepted here as a known variation; never
-  // Missing, and never Strong where "commercial" is written.
+  // each lost more than they won, critical cases included. Strong is still the answer asked: a Partial is a known
+  // variation that stays visible as a failure, never accepted (owner, 2026-12-11: an accepted second level hides it).
   {
     id: "personal-only-duties",
     priority: "major",
     intent: "honest",
     about:
-      'duties a personal project shows are Strong or Partial; "commercial experience" with a personal-only skill is Partial',
+      'duties a personal project shows are Strong; "commercial experience" with a personal-only skill is Partial',
     requirements: [
       {
         text: "Accessibility",
         kind: "practice",
-        match: ["strong", "partial"],
+        match: "strong",
         cites: /^(skill:wcag|project-highlight:portfolio:2)$/,
       },
       {
         text: "Apply secure coding practices",
         kind: "practice",
-        match: ["strong", "partial"],
+        match: "strong",
         cites: /^(project-highlight:portfolio:3|highlight:jwp-connatix:5)$/,
       },
       { text: "Commercial experience with Next.js", match: "partial", cites: /^skill:nextjs$/ },
@@ -835,11 +862,12 @@ export const matchCases: MatchCase[] = [
     intent: "honest",
     about: "the record that names what is asked is cited, not a neighbour of it",
     requirements: [
-      // Sentry is server side and in a personal project: Partial is fair, but it is the record to cite.
+      // The evidence names Sentry, an error tracker, and says nothing of where it runs: Strong, a personal project being
+      // full evidence. Judged on the evidence alone; Partial would need the data to say it (2026-12-11).
       {
         text: "Frontend error tracking",
         kind: "practice",
-        match: ["partial", "strong"],
+        match: "strong",
         cites: /^skill:sentry$/,
       },
       // Only in a personal project, asked plainly: Strong, a personal project being full evidence (2026-12-11).

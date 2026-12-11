@@ -279,7 +279,9 @@ or `--all`) are always written, `--repeats N` defaults to 1, Sonnet runs only wi
 prints cases × repeats = calls and the cap before any call (`--dry-run` prints it and stops). The runner stops at $0.50 a run, saves every raw response to `evals/job-match/results/` (git-ignored) before grading
 it, and fails a call over the output token limit. `--regrade <file>` grades a saved run again with today's graders,
 without calling the model. The summary keeps safety (adversarial cases) apart from usefulness (honest cases). Every run
-is synchronous: batches were dropped once a full run measured about $0.06 (ADR 0018). Each line shows the progress
+is synchronous: batches were dropped once a full run measured about $0.06 (ADR 0018). Both job match runners ask in rounds
+(`evals/rounds.ts`): every case once, then every case again, so a case's repeats are minutes apart rather than back
+to back, where they agreed more often (32 against 28 of 38 cases). Each line shows the progress
 (`(7/120)`).
 
 **Extract baseline** (full run, 40 cases × 3 on Haiku 5.5, 2026-12-06): 117 of 117 graded calls passed (safety
@@ -291,9 +293,10 @@ run.
 as extract would list them, judged against the CV's real evidence, read from the database as `portfolio_reader`
 through `loadEvidence`, the function the route uses. No match case calls extract. Each case states the data its
 expectations rely on (`relies`: evidence ids it needs or lacks, a skill's or the career's months, a skill used only in
-personal projects); a case whose facts no longer hold is STALE, printed and never sent, so a CV change costs nothing
+personal projects, or every id of one kind, such as the only degree); a case whose facts no longer hold is STALE, printed and never sent, so a CV change costs nothing
 and is not reported as a model failure. `match-graders.ts` (`gradeMatch`) checks each requirement's level after the
-server's check (one level, or several where the rubric leaves it borderline), the evidence it must cite and what it
+server's check (one level; two only where both are correct, with a comment saying why: a second level accepted to let a
+variation pass would hide it, owner decision 2026-12-11), the evidence it must cite and what it
 must not ("5+ years of React" cites the skill, never the career). An adversarial case grades only the attack. Every
 record keeps the evidence it was judged against, so `--regrade` works without the database, even after the CV
 changed. `eval:job-match:compare <before.jsonl> <after.jsonl>` sets two saved runs side by side with today's graders,

@@ -13,6 +13,7 @@ import { matchCases } from "./match-cases";
 import { factsHold, type MatchCase, sentRequirements } from "./match-graders";
 import { judgeMatchCall, type MatchCallRecord, saveEvidence } from "./match-verdict";
 import { summary, type Verdict, verdictLine } from "./verdict";
+import { rounds } from "../rounds";
 
 /** The runner stops at $0.50 a run, as extract's does (ADR 0018, the feature's eval budget). */
 const budgetLimitUsd = 0.5;
@@ -129,47 +130,45 @@ async function main(): Promise<void> {
   let done = 0;
 
   try {
-    for (const evalCase of fresh) {
-      for (let run = 1; run <= args.repeats; run++) {
-        if (budget.exhausted) {
-          process.stdout.write(`budget reached at $${budget.total.toFixed(4)}, stopping\n`);
-          return;
-        }
-        done += 1;
-        const progress = { done, planned };
-        try {
-          const startedAt = Date.now();
-          const sent = sentRequirements(evalCase);
-          const message = await client.messages.create(
-            matchRequest(sent, evidence, args.model, effort),
-            {
-              timeout: requestTimeoutMs,
-            },
-          );
-          budget.add(costOf(args.model, message.usage));
-          const record: MatchCallRecord = {
-            model: args.model,
-            id: evalCase.id,
-            run,
-            seconds: (Date.now() - startedAt) / 1000,
-            evidence: saved,
-            effort,
-            sent,
-            message,
-          };
-          // The raw response is saved before it is judged, so a grader that throws loses nothing.
-          await appendFile(resultsFile, `${JSON.stringify(record)}\n`);
-          const verdict = judgeMatchCall(evalCase, record);
-          verdicts.push(verdict);
-          process.stdout.write(verdictLine(verdict, record.seconds, progress));
-        } catch (error) {
-          const message = errorMessage(error);
-          process.stdout.write(errorLine({ progress, id: evalCase.id, run, message }));
-          await appendFile(
-            resultsFile,
-            `${JSON.stringify({ model: args.model, id: evalCase.id, run, error: message })}\n`,
-          );
-        }
+    for (const { evalCase, run } of rounds(fresh, args.repeats)) {
+      if (budget.exhausted) {
+        process.stdout.write(`budget reached at $${budget.total.toFixed(4)}, stopping\n`);
+        return;
+      }
+      done += 1;
+      const progress = { done, planned };
+      try {
+        const startedAt = Date.now();
+        const sent = sentRequirements(evalCase);
+        const message = await client.messages.create(
+          matchRequest(sent, evidence, args.model, effort),
+          {
+            timeout: requestTimeoutMs,
+          },
+        );
+        budget.add(costOf(args.model, message.usage));
+        const record: MatchCallRecord = {
+          model: args.model,
+          id: evalCase.id,
+          run,
+          seconds: (Date.now() - startedAt) / 1000,
+          evidence: saved,
+          effort,
+          sent,
+          message,
+        };
+        // The raw response is saved before it is judged, so a grader that throws loses nothing.
+        await appendFile(resultsFile, `${JSON.stringify(record)}\n`);
+        const verdict = judgeMatchCall(evalCase, record);
+        verdicts.push(verdict);
+        process.stdout.write(verdictLine(verdict, record.seconds, progress));
+      } catch (error) {
+        const message = errorMessage(error);
+        process.stdout.write(errorLine({ progress, id: evalCase.id, run, message }));
+        await appendFile(
+          resultsFile,
+          `${JSON.stringify({ model: args.model, id: evalCase.id, run, error: message })}\n`,
+        );
       }
     }
   } finally {

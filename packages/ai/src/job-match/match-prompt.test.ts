@@ -57,8 +57,10 @@ describe("buildMatchPrompt", () => {
     expect(flat).toMatch(
       /Owned evidence of a piece of work is strong for leading or owning that work/,
     );
+    // Owner decision, 2026-12-11: leading people is never Partial on owned work ("partial when owned work is shown"
+    // contradicted "contributed work where leading is asked" and left mentoring Partial or Missing from run to run).
     expect(flat).toMatch(
-      /leading people \(a team, mentoring\) needs evidence that shows people led, and without it is partial when owned work is shown, missing otherwise/,
+      /leading people \(a team, mentoring\) is strong only on evidence that shows people led, and missing without it\./,
     );
     expect(flat).toMatch(/- partial: shown, but short of what is asked: only a personal project/);
     // Owner decision, 2026-12-11: a personal project is full evidence ("Accessibility" on the site's WCAG work is
@@ -66,7 +68,7 @@ describe("buildMatchPrompt", () => {
     expect(flat).toMatch(
       /only a personal project where the requirement says "professional" or "commercial"/,
     );
-    expect(flat).toMatch(/contributed work where leading or owning is asked/);
+    expect(flat).toMatch(/contributed work where leading or owning that work is asked/);
     expect(flat).toMatch(
       /- missing: nothing in the evidence shows it\. A technology the evidence does not name is missing, however close to one it names \(Vue asked, React shown\)/,
     );

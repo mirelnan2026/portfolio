@@ -1062,3 +1062,62 @@ Consequences: + the site's work counts as the owner decided, and the same requir
 and Partial; + skills shown in roles are lowered less; − a recruiter may read Strong on the site's work alone as work
 for an employer: the evidence says "Personal project" beside it, and a requirement that says "professional" or
 "commercial" stays Partial.
+
+## Amendment (2026-12-11): leading people needs people led
+
+The prompt was read whole for rules that contradict each other. Two did: Strong said that leading people without
+evidence of people led is "partial when owned work is shown, missing otherwise", and Partial said "contributed work
+where leading or owning is asked", so leading a team on contributed work was Missing by one rule and Partial by the
+other. The CV shows owned work in every role, so the first rule also made any leadership of people Partial.
+"Mentoring junior developers" came back Partial in some runs and Missing in others, and the case accepted both.
+
+Decided by the owner on 2026-12-11: **leading people (a team, mentoring) is Strong only on evidence that shows people
+led, and Missing without it**: the CV and its data show no team led and no one mentored, so owned work is not half of
+it. Partial keeps "contributed work where leading or owning **that work** is asked", which now speaks only of leading
+work. The `leadership` case asks Missing for both, so the rule is measured rather than either answer accepted.
+
+Measured the same day: the cases the rule touches, 8 of 9 (`leadership` 3 of 3, both Missing); the full set, 110 of
+114 against 105 of 114 for the rule before it, critical 37 of 39, safety 6 of 6. The four failures, each in 1 run of
+3, are variations already known and not about leading people: a led migration Partial on owned evidence, Playwright
+Partial on the site's work, video platform experience Partial on the roles that show it, and "Professional experience
+integrating LLM APIs" Missing where Partial is expected.
+
+Consequences: + one answer per requirement for leading people, the one the data supports; + the levels no longer give
+two answers to one requirement; − a description that asks for leadership of people gets Missing where owned work
+shows some of the same skills: the interview is where that is told.
+
+## Amendment (2026-12-11): "at the depth it asks" kept, measured
+
+Strong reads "the cited evidence shows what the requirement asks, at the depth it asks". Once "in a role when
+professional experience is asked" was taken out of it (the personal-project amendment above), nothing defines depth,
+and the model could read it as years (which code checks), as seniority or scale, or as a level. In the full set
+measured for the leading amendment, three of the four failures were Partial on the right evidence: a led migration on
+owned work, Playwright on the site's work, video platform experience on the roles that show it.
+
+Taking the phrase out was measured on 2026-12-11 and **rejected**. On the nine cases it could touch, 23 of 27, as
+many as before: the migration and the video platform came back Strong 3 of 3, while Playwright stayed Partial in some
+runs (it swung between 0 and 3 of 3 under every wording that day) and "2+ years of experience with LLMs" cited Claude
+Code without the LLM skill in 2 runs of 3. The full set then failed "Fluent English" Partial in 3 runs of 3 in
+`full-match`, a critical case that passed 3 of 3 with the phrase, and was stopped there. Vague as it is, the phrase
+holds the level asked against the level shown; the prompt keeps it.
+
+Consequences: + the language and level answers stay as measured; − the three Partial answers on the right evidence
+remain a known variation, each in about one run of three.
+
+## Amendment (2026-12-11): one level per case, a lower level is Partial
+
+The match cases accepted two levels for twelve requirements ("Partial or Missing"), so an answer that swung between
+them never failed and an inconsistency stayed hidden: the `leadership` case had hidden the contradiction above.
+Decided by the owner on 2026-12-11: **every case expects one level**, judged on the evidence the model is given and
+nothing else; two are accepted only where both are correct, with a comment saying why. A known variation stays a
+visible failure.
+
+Reading the cases together showed two principles applied unevenly, and the owner settled them: **the same thing shown
+at a lower level than asked is Partial** (English at C2 or native with C1 shown, a master's with a bachelor's shown),
+and **another thing is Missing** (a degree in another field, as Vue is not React); a degree is never evidence of
+experience in its industry (fintech is Partial on billing and payments work, never on the finance degree).
+
+Regraded on three full runs of the same prompt (103, 100 and 98 of 114 before): 100, 96 and 93. The new failures are
+the model's, now visible: a master's Missing in 9 runs of 9, native English Missing in most, the finance degree cited
+for fintech in 7 runs of 9. The prompt says when a language or degree is Strong but not that a lower level is
+Partial; that sentence is a change of its own, measured on rounds.
