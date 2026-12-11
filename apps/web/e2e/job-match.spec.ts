@@ -1030,3 +1030,44 @@ test.describe("the ways in", () => {
     }
   });
 });
+
+// ADR 0021: on every build but production's, a result ends with a debug tool that copies it as JSON. This build is
+// local (no VERCEL_ENV), so it is on; the production build check is that "Copy debug data" is not in `.next/static`.
+test.describe("the debug copy, off production only", () => {
+  test("copies the result as the page holds it, the importances set included, and says so", async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await analyseWith(page, mockResult);
+    await importanceSelects(page).first().selectOption("Medium");
+    const debug = main(page).getByRole("complementary", { name: "Debug" });
+    await debug.getByRole("button", { name: "Copy debug data" }).click();
+    await expect(debug.getByText("Copied to the clipboard as JSON.")).toBeVisible();
+
+    const copied = JSON.parse(await page.evaluate(() => navigator.clipboard.readText())) as Record<
+      string,
+      unknown
+    > & { rows: Record<string, unknown>[] };
+    expect(copied).toMatchObject({
+      kind: "job-match-debug",
+      version: 1,
+      build: "local",
+      description,
+      atLimit: false,
+      forInterview: mockResult.forInterview,
+    });
+    expect(copied.rows.map(({ text }) => text)).toEqual(mockResult.rows.map(({ text }) => text));
+    expect(copied.rows[0]).toMatchObject({
+      ...mockResult.rows[0],
+      startingImportance: "high",
+      pageImportance: "medium",
+    });
+    await expectNoViolations(page);
+  });
+
+  test("is there when nothing was checkable too", async ({ page }) => {
+    await analyseWith(page, { ...mockResult, rows: [] });
+    await expect(main(page).getByRole("button", { name: "Copy debug data" })).toBeVisible();
+  });
+});

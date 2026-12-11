@@ -64,6 +64,8 @@ src/
 │                          cannot run, the alerts), sending through client.ts;
 │                          components/analysis-progress.tsx is where the result will be while it runs (its
 │                          heading takes focus, the route's stage, Cancel, a skeleton);
+│                          debug-data.ts and components/debug-copy.tsx are the debug tool, off production
+│                          only (ADR 0021): the result as JSON, copied to the clipboard for review;
 │                          components/job-match-result.tsx is a matched result (focus to its heading,
 │                          hidden while a new one runs, the line naming the description of a result that
 │                          came back, the 40-requirement note, the summary and its
@@ -138,7 +140,8 @@ match's messages stayed in a chunk); none of our modules may rely on a side-effe
 | Variable                   | Where                            | What                                                                                                                                                     |
 | -------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`             | `.env.local`, Vercel (Sensitive) | the read-only role `portfolio_reader`, pooled host; validated in `server/env.ts`                                                                         |
-| `VERCEL_ENV`               | set by Vercel, read at build     | `production` turns on indexing and the production security headers                                                                                       |
+| `VERCEL_ENV`               | set by Vercel, read at build     | `production` turns on indexing and the production security headers, and leaves the debug tools out (ADR 0021)                                            |
+| `VERCEL_GIT_COMMIT_SHA`    | set by Vercel, read at build     | off production, the debug tools name the build with its first 7 characters (`preview@1a2b3c4`; `local` without it)                                       |
 | `UPSTASH_REDIS_REST_URL`   | `.env.local`, Vercel (Sensitive) | Upstash Redis REST endpoint for rate limiting; read on the first API request, never at build                                                             |
 | `UPSTASH_REDIS_REST_TOKEN` | `.env.local`, Vercel (Sensitive) | its standard token (the limiter writes)                                                                                                                  |
 | `ANTHROPIC_API_KEY`        | `.env.local`, Vercel (Sensitive) | Claude API key for the chat; read on the first chat request, never at build                                                                              |

@@ -55,7 +55,9 @@ for every claim, and accessibility, security and SEO rules enforced by tooling a
   compile time, so a production build without it contains none of the feature's HTML or JavaScript; previews and CI
   build it and test it end to end. The AI features keep theirs (`CHAT_ENABLED`, `JOB_MATCH_ENABLED`) as kill
   switches
-  ([ADR 0013](docs/adr/0013-build-time-feature-flags.md)).
+  ([ADR 0013](docs/adr/0013-build-time-feature-flags.md)). Debug tools, such as job match's "Copy debug data", are
+  built everywhere but production, decided from `VERCEL_ENV` with nothing to set
+  ([ADR 0021](docs/adr/0021-debug-tools-off-production.md)).
 
 ```
             ┌──────────────┐

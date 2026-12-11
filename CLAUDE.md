@@ -176,7 +176,15 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   `docs/chat-preview-test.md` on a preview); once the feature stays, remove the flag, except the flag of a feature that calls a paid model,
   which stays as its kill switch, one per feature ([ADR 0017](docs/adr/0017-ai-feature-flags-as-kill-switches.md)):
   `CHAT_ENABLED`, and `JOB_MATCH_ENABLED` (on in CI, Preview and Production since its launch; its manual pass
-  is `docs/job-match-preview-test.md`). Each of the
+  is `docs/job-match-preview-test.md`). **Debug tools** ([ADR 0021](docs/adr/0021-debug-tools-off-production.md)) are
+  built everywhere but production, with nothing to set: `next.config.ts` inlines `debugToolsEnv(process.env)` from
+  `lib/deployment.ts` (`DEBUG_TOOLS` `"true"` unless `VERCEL_ENV` is exactly `production`, `DEBUG_BUILD` such as
+  `preview@1a2b3c4` or `local`; both empty on production), and a debug component is rendered behind
+  `process.env.DEBUG_TOOLS === "true" ? … : null` inline where it is imported, as a flag. Verify with a build with
+  `VERCEL_ENV=production`: its text is in neither `.next/static` nor `.next/server`. Local and CI builds have it, so
+  e2e and axe cover it. A debug tool uses only what the page holds and sends nothing; job match's "Copy debug data"
+  (`features/job-match/debug-data.ts`, `components/debug-copy.tsx`) copies a result as JSON for review, never as an
+  evaluation case. Each of the
   feature's routes checks its flag first (an API route answers `404` before the rate limits and the model, a page
   returns `flag ? <Page /> : notFound()`: an early `if (…) notFound()` before the JSX left the client code in
   `.next/static`), so turning it off (Production variable + redeploy) takes the entry points and the routes away. Other
