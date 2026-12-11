@@ -14,8 +14,8 @@ import { firstRefusal, type Guard, jsonContentType, sameOrigin } from "@/server/
 import { redisStatsStore } from "@/server/stats-store";
 import { upstashRedis } from "@/server/upstash";
 
-// Two calls of at most 30 s each, one retry each, and the evidence read (5 s at most): past this the platform stops
-// the function.
+// Two calls of at most 30 s each, one retry each; the evidence read (10 s at most) runs alongside extract, so it adds
+// no time of its own. Past this the platform stops the function.
 export const maxDuration = 150;
 
 // The counters of analyses and limits, by kind, never with text (one hash per environment and day in Upstash).

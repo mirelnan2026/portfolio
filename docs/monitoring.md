@@ -145,8 +145,10 @@ a requirement or the IP:
 ```
 
 `outcome` is `matched`, `not-a-job-description`, `failed` (with `failure`, `<step>:<reason>`, or `internal` for a step
-that threw) or `abandoned` (the visitor left). `extractMs` is the extract call, `matchMs` the evidence read and the
-match call, each `null` when the step did not run. An answer the schema rejects (`failure` ending in `:schema`) is preceded by a warning,
+that threw) or `abandoned` (the visitor left). `extractMs` is the extract call, `matchMs` the
+match call, each `null` when the step did not run. The evidence is read alongside extract (since 2026-12-11; before,
+`matchMs` included the read): a wait for it after extract is only in `durationMs`, so `durationMs` well above
+`extractMs + matchMs` means a slow database, as on the first analysis after Neon suspended its compute. An answer the schema rejects (`failure` ending in `:schema`) is preceded by a warning,
 `{"event":"job_match_schema","issues":["requirements.12.text:too_big"]}`: the rule broken as a path and a code, at most
 10, never a value (added 2026-12-10, after one extract in six failed with nothing saying why). Vercel keeps logs only
 briefly, so read it the same day. It counts into its own hash, `jobmatch:stats:<env>:<YYYY-MM-DD>`, with the chat's rules (90 days,

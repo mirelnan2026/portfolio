@@ -314,7 +314,7 @@ describe("handleJobMatchRequest, an analysis", () => {
 });
 
 describe("handleJobMatchRequest, no second call", () => {
-  it("answers text that is not a job description without reading the evidence or calling match", async () => {
+  it("answers text that is not a job description without calling match, the evidence read alongside but unused", async () => {
     const fake = fakeModel(extracted([], { isJobDescription: false }));
     const { deps: all, recorded } = deps(fake);
     const response = await handle(post(), all);
@@ -324,7 +324,8 @@ describe("handleJobMatchRequest, no second call", () => {
       { stage: "extracting" },
       { result: { outcome: "not-a-job-description" } },
     ]);
-    expect(all.loadEvidence).not.toHaveBeenCalled();
+    // Started alongside extract, before anyone knew it would not be needed.
+    expect(all.loadEvidence).toHaveBeenCalledOnce();
     expect(fake.match).not.toHaveBeenCalled();
     expect(recorded[0]).toEqual({
       outcome: "not-a-job-description",
@@ -337,7 +338,7 @@ describe("handleJobMatchRequest, no second call", () => {
     });
   });
 
-  it("leaves every requirement for the interview when none is checkable, with no evidence read and no match", async () => {
+  it("leaves every requirement for the interview when none is checkable, with no match", async () => {
     const fake = fakeModel(extracted([authorisation]));
     const { deps: all } = deps(fake);
     expect((await handle(post(), all)).lines).toEqual([
@@ -353,8 +354,62 @@ describe("handleJobMatchRequest, no second call", () => {
         },
       },
     ]);
-    expect(all.loadEvidence).not.toHaveBeenCalled();
     expect(fake.match).not.toHaveBeenCalled();
+  });
+
+  // The read starts alongside extract, so it can fail for an analysis that never needed it: that is nobody's problem.
+  it.each([
+    [
+      "text that is not a job description",
+      extracted([], { isJobDescription: false }),
+      "not-a-job-description",
+    ],
+    ["a description with nothing checkable", extracted([authorisation]), "matched"],
+    [
+      "an extract that failed",
+      { usage: extractUsage, ok: false, failure: "max-tokens" } as const,
+      "failed",
+    ],
+  ])(
+    "reports nothing when the evidence cannot be read for %s, and calls no match",
+    async (_name, extract, outcome) => {
+      const fake = fakeModel(extract);
+      const { deps: all, recorded } = deps(fake, {
+        loadEvidence: () => Promise.reject(new Error("connection refused")),
+      });
+      await handle(post(), all);
+      expect(all.reportError).not.toHaveBeenCalled();
+      expect(fake.match).not.toHaveBeenCalled();
+      expect(recorded[0]?.outcome).toBe(outcome);
+    },
+  );
+
+  it("leaves no unhandled rejection when the unused evidence read fails after the answer", async () => {
+    const unhandled: unknown[] = [];
+    const listener = (reason: unknown) => {
+      unhandled.push(reason);
+    };
+    process.on("unhandledRejection", listener);
+    try {
+      let breakRead: (error: Error) => void = () => undefined;
+      const fake = fakeModel(extracted([], { isJobDescription: false }));
+      const { deps: all } = deps(fake, {
+        loadEvidence: () =>
+          new Promise<never>((_resolve, reject) => {
+            breakRead = reject;
+          }),
+      });
+      expect((await handle(post(), all)).last).toEqual({
+        result: { outcome: "not-a-job-description" },
+      });
+      breakRead(new Error("connection reset"));
+      // Node reports an unhandled rejection after the microtasks run out: a macrotask is past that point.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(unhandled).toEqual([]);
+      expect(all.reportError).not.toHaveBeenCalled();
+    } finally {
+      process.off("unhandledRejection", listener);
+    }
   });
 
   it("answers a job description with no requirements with an empty result", async () => {
@@ -380,6 +435,8 @@ describe("handleJobMatchRequest, a refused request", () => {
       // A refusal is plain JSON, never a stream: the page reads it as before.
       expect(response.body).toEqual({ error: jobMatchMessages.invalid });
       expect(fake.extract).not.toHaveBeenCalled();
+      // The read starts only once the request passed: a refused one never touches the database.
+      expect(all.loadEvidence).not.toHaveBeenCalled();
       expect(recorded[0]).toMatchObject({
         outcome: "failed",
         failure,
@@ -403,6 +460,7 @@ describe("handleJobMatchRequest, a refused request", () => {
     const response = await handle(brokenUpload(), all);
     expect(response.status).toBe(400);
     expect(fake.extract).not.toHaveBeenCalled();
+    expect(all.loadEvidence).not.toHaveBeenCalled();
     expect(recorded).toEqual([
       expect.objectContaining({ outcome: "failed", failure: "request:unreadable" }),
     ]);
@@ -482,7 +540,7 @@ describe("handleJobMatchRequest, a failed step", () => {
     expect(recorded[0]).toMatchObject({ outcome: "failed", failure: "evidence:unavailable" });
   });
 
-  it("gives up on evidence slower than its limit", async () => {
+  it("gives up on evidence slower than its limit, and reports it", async () => {
     vi.useFakeTimers();
     const fake = fakeModel(extracted([react]));
     const { deps: all, recorded } = deps(fake, {
@@ -492,7 +550,61 @@ describe("handleJobMatchRequest, a failed step", () => {
     await vi.advanceTimersByTimeAsync(evidenceTimeoutMs);
     expect((await pending).last).toEqual({ error: jobMatchMessages.unavailable });
     expect(recorded[0]).toMatchObject({ outcome: "failed", failure: "evidence:unavailable" });
+    expect(all.reportError).toHaveBeenCalledExactlyOnceWith(
+      new Error(`Loading the job match evidence took longer than ${String(evidenceTimeoutMs)} ms`),
+    );
     expect(fake.match).not.toHaveBeenCalled();
+  });
+
+  it("counts the evidence's limit from when the read starts, alongside extract, not from when extract ends", async () => {
+    vi.useFakeTimers();
+    const fake = fakeModel(extracted([react]));
+    fake.extract.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(() => {
+            resolve(extracted([react]));
+          }, 6_000);
+        }),
+    );
+    const { deps: all, recorded } = deps(fake, {
+      loadEvidence: () => new Promise<never>(() => undefined),
+    });
+    let done = false;
+    const pending = handle(post(), all).finally(() => {
+      done = true;
+    });
+    await vi.advanceTimersByTimeAsync(evidenceTimeoutMs - 1);
+    expect(done).toBe(false);
+    // 6 s of extract and 4 s of waiting, not 6 + 10.
+    await vi.advanceTimersByTimeAsync(1);
+    expect((await pending).last).toEqual({ error: jobMatchMessages.unavailable });
+    expect(recorded[0]).toMatchObject({ outcome: "failed", failure: "evidence:unavailable" });
+  });
+
+  it("waits for evidence slower than extract but within its limit, then matches against it", async () => {
+    vi.useFakeTimers();
+    const fake = fakeModel(
+      extracted([react]),
+      matched([
+        { requirementId: "r1", match: "strong", evidenceIds: ["skill:react"], years: null },
+      ]),
+    );
+    const { deps: all, recorded } = deps(fake, {
+      loadEvidence: () =>
+        new Promise((resolve) => {
+          setTimeout(() => {
+            resolve(evidence);
+          }, evidenceTimeoutMs - 1);
+        }),
+    });
+    const pending = handle(post(), all);
+    await vi.advanceTimersByTimeAsync(evidenceTimeoutMs - 1);
+    const { last } = await pending;
+    expect(fake.match.mock.calls[0]?.[1]).toBe(evidence);
+    expect(last).toMatchObject({ result: { outcome: "matched", rows: [{ match: "strong" }] } });
+    expect(recorded[0]?.outcome).toBe("matched");
+    expect(all.reportError).not.toHaveBeenCalled();
   });
 });
 
@@ -536,19 +648,24 @@ describe("handleJobMatchRequest, a visitor who leaves", () => {
     });
     const { deps: all, recorded } = deps(fake);
     await handle(post(undefined, controller.signal), all);
-    expect(all.loadEvidence).not.toHaveBeenCalled();
     expect(fake.match).not.toHaveBeenCalled();
     expect(recorded[0]?.outcome).toBe("abandoned");
+    // The read had started alongside extract; it ends in the background, unused and unreported.
+    expect(all.reportError).not.toHaveBeenCalled();
   });
 
   it("starts no match when the visitor left while the evidence loaded", async () => {
     const controller = new AbortController();
     const fake = fakeModel(extracted([react]));
+    // The read ends after extract (a timer runs after every pending promise), and the visitor leaves meanwhile.
     const { deps: all, recorded } = deps(fake, {
-      loadEvidence: () => {
-        controller.abort();
-        return Promise.resolve(evidence);
-      },
+      loadEvidence: () =>
+        new Promise((resolve) => {
+          setTimeout(() => {
+            controller.abort();
+            resolve(evidence);
+          }, 0);
+        }),
     });
     await handle(post(undefined, controller.signal), all);
     expect(fake.match).not.toHaveBeenCalled();
@@ -569,18 +686,32 @@ describe("handleJobMatchRequest, a visitor who leaves", () => {
 });
 
 describe("handleJobMatchRequest, the stream", () => {
-  it("counts each call's time apart from the whole", async () => {
-    // Started at 0; extract runs from 100 to 4 100; the evidence and match from 4 100 to 13 100; ends at 13 200.
-    const readings = [0, 100, 4_100, 4_100, 4_100, 13_100, 13_200];
-    const now = () => new Date(Date.UTC(2026, 11, 7) + (readings.shift() ?? 13_200));
-    const fake = fakeModel(
-      extracted([react]),
-      matched([
-        { requirementId: "r1", match: "strong", evidenceIds: ["skill:react"], years: null },
-      ]),
+  it("counts each call's time apart from the whole, the wait for the evidence in neither", async () => {
+    // A clock that follows the fake timers: extract takes 4 s, the evidence arrives 200 ms after it, match takes 9 s.
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 7) });
+    const after = <T>(ms: number, value: T) =>
+      new Promise<T>((resolve) => {
+        setTimeout(() => {
+          resolve(value);
+        }, ms);
+      });
+    const fake = fakeModel(extracted([react]));
+    fake.extract.mockImplementation(() => after(4_000, extracted([react])));
+    fake.match.mockImplementation(() =>
+      after(
+        9_000,
+        matched([
+          { requirementId: "r1", match: "strong", evidenceIds: ["skill:react"], years: null },
+        ]),
+      ),
     );
-    const { deps: all, recorded } = deps(fake, { now });
-    await handle(post(), all);
+    const { deps: all, recorded } = deps(fake, {
+      now: () => new Date(),
+      loadEvidence: () => after(4_200, evidence),
+    });
+    const pending = handle(post(), all);
+    await vi.advanceTimersByTimeAsync(13_200);
+    await pending;
     expect(recorded[0]).toMatchObject({ durationMs: 13_200, extractMs: 4_000, matchMs: 9_000 });
     expect(JSON.parse(logged[0] ?? "")).toMatchObject({
       durationMs: 13_200,

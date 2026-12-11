@@ -972,3 +972,28 @@ for the interview; + a skill is counted once, whether the description names it i
 its stack; + a stack's technologies show what the candidate has and lacks without weighing like requirements.
 − A responsibility that is real work on the candidate's own stack ("own the checkout in React") is not a row of its
 own; − a stack of many technologies lengthens the table (the 40-requirement limit still holds).
+
+## Amendment (2026-12-11): the evidence read starts with extract
+
+On 2026-12-11 a production analysis failed with "Loading the job match evidence took longer than 5000 ms"
+(`failed:evidence:unavailable`, in Sentry). Neon suspends the database's compute after a pause; the first read after
+it wakes, on a cold function, outlasted the 5 s the route gave a read that started only once extract had answered.
+
+Decided by the owner on 2026-12-11: **the evidence read starts alongside extract**, in the pipeline, so after every
+guard of the route and after zod (a refused request never touches the database). The read needs only the month,
+taken when it starts: `loadEvidence` reads the whole CV, whatever extract finds. Its limit is **10 s, counted from
+when it starts**, so it runs while extract does (a few seconds) and match waits for both. The read's promise is
+wrapped at once in one that never rejects, so a read that fails or times out after the analysis stopped (text that is
+not a job description, nothing checkable, a failed extract, a visitor who left) is never an unhandled rejection; its
+failure is reported to Sentry only when match needs the evidence. `matchMs` is now the match call alone; a wait for
+the evidence after extract is only in `durationMs`.
+
+Alternatives considered: **`"use cache"` on the evidence**, rejected: on serverless functions its runtime cache lives
+in the instance's memory, which is empty after the same pause that suspends Neon, so it would miss exactly when it is
+needed. **`"use cache: remote"`**, rejected: a platform cost for six reads of public data. **Only raising the limit**,
+kept as part of the fix but not alone: the read would still add its time after extract on every analysis.
+
+Consequences: + the first analysis after a pause succeeds; + about 0.1–0.3 s less per analysis while Neon is awake,
+the read hidden behind extract; + no migration, seed, variable or platform setting. − Text that is not a job
+description, or has nothing checkable, still costs one read of public data (six queries), its result unused; − a
+read that hangs keeps an instance's timer for up to 10 s after such an answer.

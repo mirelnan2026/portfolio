@@ -34,7 +34,10 @@ function isAbandonment(failure: AnalysisFailure): failure is Abandonment {
 
 export interface JobMatchHandlerDeps {
   model: JobMatchModel;
-  /** The CV's evidence for the month given (`loadEvidence` over the repositories), read only when a match runs. */
+  /**
+   * The CV's evidence for the month given (`loadEvidence` over the repositories). Read alongside extract, once the
+   * request passed every check; used only when a match runs.
+   */
   loadEvidence: (month: YearMonth) => Promise<BuiltEvidence>;
   now: () => Date;
   /** Error monitoring (ADR 0014): what failed, never the description. */
@@ -43,8 +46,31 @@ export interface JobMatchHandlerDeps {
   record: (stats: AnalysisStats) => void;
 }
 
-/** The database has no query timeout: a read slower than this fails the analysis rather than hold it. */
-export const evidenceTimeoutMs = 5_000;
+/**
+ * The database has no query timeout: a read slower than this, counted from when it starts (alongside extract), fails
+ * the analysis rather than hold it. Long enough for the first read after Neon has suspended its compute and the
+ * function has gone cold (5 s was not, 2026-12-11).
+ */
+export const evidenceTimeoutMs = 10_000;
+
+/** The evidence read's outcome. It never rejects: the error is kept for the report, made only if a match needed it. */
+type EvidenceRead = { ok: true; value: BuiltEvidence } | { ok: false; error: unknown };
+
+/**
+ * Starts the evidence read and wraps it at once in a promise that never rejects, so a read that fails or times out
+ * after the analysis stopped (text that is not a job description, a failed extract) is never an unhandled rejection.
+ */
+function startEvidenceRead(deps: JobMatchHandlerDeps): Promise<EvidenceRead> {
+  const month = toYearMonth(deps.now());
+  return withinTime(
+    () => deps.loadEvidence(month),
+    evidenceTimeoutMs,
+    "Loading the job match evidence",
+  ).then(
+    (value): EvidenceRead => ({ ok: true, value }),
+    (error: unknown): EvidenceRead => ({ ok: false, error }),
+  );
+}
 
 const noStore = { "Cache-Control": "no-store" };
 
@@ -71,9 +97,10 @@ interface Tally {
 }
 
 /**
- * The pipeline (ADR 0019): each step returns a result, and the first failure leaves with its name. Extract, stop for
- * text that is not a job description, keep the checkable requirements, load the evidence, match. Nothing is repaired,
- * and no step throws for an expected outcome. `onStage` is told when each call begins, for the page.
+ * The pipeline (ADR 0019): each step returns a result, and the first failure leaves with its name. Extract (the
+ * evidence read runs alongside it), stop for text that is not a job description, keep the checkable requirements,
+ * wait for the evidence, match. Nothing is repaired, and no step throws for an expected outcome. `onStage` is told
+ * when each call begins, for the page.
  */
 async function analyse(
   description: string,
@@ -91,6 +118,10 @@ async function analyse(
   };
   const since = (start: Date) => deps.now().getTime() - start.getTime();
 
+  // Started before extract, not after it (ADR 0018, 2026-12-11): the read needs only the month, and the first one after
+  // a pause outlasted its limit when it waited for extract. Its result is ignored when no match runs.
+  const evidenceRead = startEvidenceRead(deps);
+
   onStage("extracting");
   const extractStarted = deps.now();
   const extracted = await deps.model.extract(description, signal);
@@ -107,8 +138,17 @@ async function analyse(
   if (visitorLeft()) return fail("aborted");
 
   onStage("matching");
+  const read = await evidenceRead;
+  if (!read.ok) {
+    // Reported only here, where a match needed it: a failed read for text that is not a job description costs nobody.
+    deps.reportError(read.error);
+    return fail("evidence:unavailable");
+  }
+  if (visitorLeft()) return fail("aborted");
+
+  // The match call alone: waiting for the evidence is in `durationMs`, not here.
   const matchStarted = deps.now();
-  const matched = await matchAgainstEvidence(checkable, signal, deps, add, visitorLeft);
+  const matched = await matchAgainstEvidence(checkable, read.value, signal, deps, add);
   tally.matchMs = since(matchStarted);
   if (!matched.ok) return matched;
   return ok({ outcome: "matched", atLimit, judged: matched.value, forInterview });
@@ -116,27 +156,14 @@ async function analyse(
 
 type Judged = (Analysis & { outcome: "matched" })["judged"];
 
-/** The second call's step: read the CV's evidence for this month, then match the checkable requirements against it. */
+/** The second call's step: match the checkable requirements against the CV's evidence for this month. */
 async function matchAgainstEvidence(
   checkable: ExtractedRequirement[],
+  evidence: BuiltEvidence,
   signal: AbortSignal,
   deps: JobMatchHandlerDeps,
   add: (usage: TokenUsage) => void,
-  visitorLeft: () => boolean,
 ): Promise<Result<Judged, AnalysisFailure>> {
-  let evidence: BuiltEvidence;
-  try {
-    evidence = await withinTime(
-      () => deps.loadEvidence(toYearMonth(deps.now())),
-      evidenceTimeoutMs,
-      "Loading the job match evidence",
-    );
-  } catch (error) {
-    deps.reportError(error);
-    return fail("evidence:unavailable");
-  }
-  if (visitorLeft()) return fail("aborted");
-
   const sent = withRequirementIds(checkable);
   const matched = await deps.model.match(sent, evidence, signal);
   add(matched.usage);
