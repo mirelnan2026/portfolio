@@ -120,7 +120,8 @@ const guards: readonly Guard[] = [
 ];
 
 // Only the ports the evidence reads: never the products, which are site context only.
-const { experiences, projects, skills, caseStudies, languages, education } = repositories;
+const { experiences, projects, skills, caseStudies, languages, education, industries } =
+  repositories;
 const evidenceRepositories: EvidenceRepositories = {
   experiences,
   projects,
@@ -128,6 +129,7 @@ const evidenceRepositories: EvidenceRepositories = {
   caseStudies,
   languages,
   education,
+  industries,
 };
 
 // Created on the first request, so the build never needs the Anthropic key.

@@ -10,6 +10,7 @@ export function evidenceHref(id: string): string | null {
     case "skill":
       return `/?skill=${slug}#skills`;
     case "highlight":
+    case "phase":
       return `/#experience-${slug}`;
     case "case-study":
       return `/#case-study-${slug}`;

@@ -140,6 +140,16 @@ The model judges; the server checks, counts and formats.
   3, then Missing 3 of 3); a case's first two repeats asked in a row gave the same levels in 32 of 38 cases, asked in
   separate runs 28. The runners now ask in rounds (every case once, then again), and a choice between two prompts
   rests on more than one full run.
+- A label in the evidence that contradicts a rule makes the answer fragile, and the fix is the evidence. Job match's
+  "English: Professional working proficiency (C1)" sat against "fluent asked, C1 shown, is strong": "Fluent English"
+  held as long as the prompt stayed as it was, and went Partial under each of three unrelated prompt changes. Sending
+  "English: C1." fixed it, and the critical cases went from 33–36 to 38 of 39 with no change to the prompt. Adding
+  "(fluent)", the word descriptions use, took "Fluent English" to 13 Strong in 13 runs.
+- More evidence is not neutral: a record moves answers it is never cited for. Job match's role phases with the brief's
+  summary fixed their two targets but made the model more generous across the CV (a critical Missing came back
+  Partial, two decided Partials Strong): 92 of 114 against 99. The phase with its industry alone kept the fix and
+  scored 97. A new record is measured on the full set, never on its targets alone, and carries only the fact it is
+  for.
 - A case is run against the prompt as it is before a rule is written for it. Of three job match rules decided on
   2026-12-09, a list of examples ("such as GitLab CI, GitHub Actions or Jenkins") was already one row in 6 runs of 6
   and matched by any example 3 of 3: it got no prompt text. The other two failed every run (a cap on experience, an

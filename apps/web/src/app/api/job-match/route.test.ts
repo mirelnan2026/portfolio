@@ -196,7 +196,7 @@ describe("POST /api/job-match, an analysis", () => {
     expect(deps).toMatchObject({ model: { fake: "model" } });
   });
 
-  it("reads the evidence through its six ports only, never the products", async () => {
+  it("reads the evidence through its seven ports only, never the products", async () => {
     await POST(analysis());
     const deps = fake.handle.mock.calls[0]?.[1] as { loadEvidence: (month: string) => unknown };
     await deps.loadEvidence("2026-12");
@@ -206,6 +206,7 @@ describe("POST /api/job-match, an analysis", () => {
       "caseStudies",
       "education",
       "experiences",
+      "industries",
       "languages",
       "projects",
       "skills",

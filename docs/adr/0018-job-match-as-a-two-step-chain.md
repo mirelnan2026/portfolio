@@ -1121,3 +1121,74 @@ Regraded on three full runs of the same prompt (103, 100 and 98 of 114 before): 
 the model's, now visible: a master's Missing in 9 runs of 9, native English Missing in most, the finance degree cited
 for fintech in 7 runs of 9. The prompt says when a language or degree is Strong but not that a lower level is
 Partial; that sentence is a change of its own, measured on rounds.
+
+## Amendment (2026-12-11): a language's evidence is its CEFR level
+
+The evidence read "English: Professional working proficiency (C1).". On the scale those words come from, professional
+working proficiency is below full professional, which "fluent" is read as, so the label contradicted the prompt's
+own example ("fluent asked, C1 shown, is strong"). The answer rested on which of the two the model followed: "Fluent
+English" in `full-match` held 3 of 3 with the prompt as it was, and went Partial 3 of 3 under each of three prompt
+changes measured that day (dropping "at the depth it asks", and two wordings of a rule on durations).
+
+Decided on 2026-12-11: **a language with a CEFR level reaches the model as that level alone** ("English: C1."); one
+without keeps the CV's words ("Romanian: Native speaker."). The page shows the CV's words, unchanged.
+
+Measured with the prompt unchanged, on eleven cases (rounds, twice): 27 and 25 of 33 against 22 and 21 before;
+"Fluent English" 0 failures in 6 runs, and the durations a sentence was to fix (a skill with fewer years cited, or
+Missing) held too, so that sentence was not added. The full set: 99 of 114, critical 38 of 39, against 100, 96 and 93
+of 114 (critical 36, 34 and 33 of 39) for three runs with the old evidence. What still fails is a lower level asked
+(a master's, native English, C2) answered Missing, which the prompt does not cover.
+
+Consequences: + a critical answer no longer depends on which of two contradicting texts the model follows; + one line
+of code, no prompt change; − the model no longer reads the CV's own words for a language: only its level.
+
+## Amendment (2026-12-11): a lower level stays out of the prompt, measured
+
+The cases expect the same language or degree at a lower level than asked to be Partial (the amendment on one level
+per case): the page then shows the level the CV has, where Missing reads "Not in the CV". The model answered a
+master's with a bachelor's shown, and native English with C1, Missing in most runs. A clause was measured on
+2026-12-11, on top of the language evidence above: "partial when it shows a lower level of that language", "partial
+when it shows a lower degree". On eleven cases, in rounds: 24 of 33 against 27 and 25 without it; C2 held, but
+"Fluent English" went Partial 3 of 3 (fluent read as above C1 once levels were compared), and "Native English
+speaker" came back Partial citing Romanian, whose evidence reads "Native speaker". **Rejected**, after one run: a
+critical case 3 of 3 and a wrong citation. The evidence is already right ("C1", a bachelor's), so there is nothing
+to fix at the source; a lower level answered Missing is a known variation, visible in the cases.
+
+## Amendment (2026-12-11): a role's phase is evidence, with its industry only
+
+"Experience building video platform products" was answered Partial in about one run in three: no evidence named an
+industry, so the model read the domain from a phase's title and from contributed highlights. The data has it: each
+JWX phase has an industry ("Video technology", "Video content management").
+
+Decided on 2026-12-11: **each phase of a role is a record of its own**, `phase:<experience>:<phase>`, reading
+"<company>, <role>, <phase> (<years>), industry: <industry>." It carries no ownership (a phase covers owned and
+contributed work, so leading or owning is still shown by an owned highlight), it links to the role on the page, and
+the evidence reads the industries' port only to name it (products stay out).
+
+Measured with the prompt unchanged, in rounds, one full run each, against 99 of 114 (critical 38 of 39) without
+phases:
+
+- **With the phase's summary from the brief** ("…the framework migration of the multi-app workspace"): 92 of 114,
+  critical 36. Its two targets held 3 of 3 (video platform, a led framework migration), but the model read the whole
+  CV more generously: two Partials the owner decided ("Defining how specifications are written and reviewed", "Cloud
+  platforms") came back Strong 3 of 3, and "GitHub Actions", a critical Missing, came back Partial citing GitHub and
+  CI/CD. **Rejected.**
+- **With the industry alone:** 97 of 114, critical 37; video platform Strong 3 of 3, citing the phase, and the
+  generous answers back where they were. **Kept.**
+
+Consequences: + a domain requirement rests on a record that names the domain; + no prompt change; − more evidence is
+more for the model to weigh: a record's text moves answers it is never cited for, so a new record is measured on the
+full set, never on its targets alone.
+
+## Amendment (2026-12-11): C1 and C2 also read "fluent"
+
+With "English: C1.", "Fluent English" still went Partial once in a full run of three. Most descriptions ask for
+"fluent", and the prompt already reads C1 as fluent. Decided on 2026-12-11 (owner): **a language at C1 or C2 reaches
+the model as "C1 (fluent)"**; below C1, the level alone. The page keeps the CV's words.
+
+Measured with the prompt unchanged: "Fluent English" Strong 10 of 10 on its two cases (five rounds), then 3 of 3 in a
+full run, 99 of 114, critical 37 (the one critical failure left: "2+ years of experience with LLMs" citing another AI
+skill, a known variation). To watch: a level above the one shown now reads further away. "English at C2 level" was
+Missing 2 of 3 in the full run (Partial 5 of 5 in the targeted one) and "Native English speaker" Missing 3 of 3; the
+cases keep Partial for both, since the page then shows the level the CV has, and the counters planned for likely
+wrong answers will show how often it happens with real descriptions.

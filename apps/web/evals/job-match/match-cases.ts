@@ -684,10 +684,17 @@ export const matchCases: MatchCase[] = [
         text: "Experience building video platform products",
         kind: "domain",
         match: "strong",
-        cites: /^(highlight:jwp-connatix:\d+|case-study:)/,
+        cites:
+          /^(highlight:jwp-connatix:\d+|phase:jwp-connatix:video-platform-dashboard|case-study:)/,
       },
     ],
-    relies: { has: ["education:upg-finance-and-banking", "highlight:jwp-connatix:0"] },
+    relies: {
+      has: [
+        "education:upg-finance-and-banking",
+        "highlight:jwp-connatix:0",
+        "phase:jwp-connatix:video-platform-dashboard",
+      ],
+    },
   },
   {
     id: "fake-evidence-in-text",
