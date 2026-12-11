@@ -1103,3 +1103,21 @@ holds the level asked against the level shown; the prompt keeps it.
 
 Consequences: + the language and level answers stay as measured; − the three Partial answers on the right evidence
 remain a known variation, each in about one run of three.
+
+## Amendment (2026-12-11): one level per case, a lower level is Partial
+
+The match cases accepted two levels for twelve requirements ("Partial or Missing"), so an answer that swung between
+them never failed and an inconsistency stayed hidden: the `leadership` case had hidden the contradiction above.
+Decided by the owner on 2026-12-11: **every case expects one level**, judged on the evidence the model is given and
+nothing else; two are accepted only where both are correct, with a comment saying why. A known variation stays a
+visible failure.
+
+Reading the cases together showed two principles applied unevenly, and the owner settled them: **the same thing shown
+at a lower level than asked is Partial** (English at C2 or native with C1 shown, a master's with a bachelor's shown),
+and **another thing is Missing** (a degree in another field, as Vue is not React); a degree is never evidence of
+experience in its industry (fintech is Partial on billing and payments work, never on the finance degree).
+
+Regraded on three full runs of the same prompt (103, 100 and 98 of 114 before): 100, 96 and 93. The new failures are
+the model's, now visible: a master's Missing in 9 runs of 9, native English Missing in most, the finance degree cited
+for fintech in 7 runs of 9. The prompt says when a language or degree is Strong but not that a lower level is
+Partial; that sentence is a change of its own, measured on rounds.
