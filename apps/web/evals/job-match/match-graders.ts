@@ -41,6 +41,8 @@ export interface EvidenceFacts {
   months?: Readonly<Record<string, { min?: number; max?: number }>>;
   /** Skills (by slug) used only in personal projects. */
   personalOnly?: readonly string[];
+  /** Per id prefix ("education:"), every evidence id with it: one more or one fewer makes the case STALE. */
+  only?: Readonly<Record<string, readonly string[]>>;
 }
 
 export interface MatchCase {
@@ -117,6 +119,12 @@ export function factsHold(
   }
   for (const id of facts.lacks ?? []) {
     if (ids.has(id)) return { holds: false, reason: `${id} is in the evidence now` };
+  }
+  for (const [prefix, expected] of Object.entries(facts.only ?? {})) {
+    const found = [...ids].filter((id) => id.startsWith(prefix)).sort();
+    if (found.join() !== [...expected].sort().join()) {
+      return { holds: false, reason: `the ${prefix} ids are ${found.join(", ") || "none"} now` };
+    }
   }
   for (const [name, { min, max }] of Object.entries(facts.months ?? {})) {
     const months = name === "career" ? evidence.careerMonths : evidence.skillMonths.get(name);

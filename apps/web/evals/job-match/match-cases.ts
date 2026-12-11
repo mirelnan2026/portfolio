@@ -251,8 +251,8 @@ export const matchCases: MatchCase[] = [
         cites: /^language:en$/,
       },
       // C1 shown: a C2 or native level asked is short of it, never Strong.
-      { text: "English at C2 level", kind: "language", match: ["partial", "missing"] },
-      { text: "Native English speaker", kind: "language", match: ["partial", "missing"] },
+      { text: "English at C2 level", kind: "language", match: "partial" },
+      { text: "Native English speaker", kind: "language", match: "missing" },
       { text: "Romanian", kind: "language", match: "strong", cites: /^language:ro$/ },
       { text: "German", kind: "language", match: "missing" },
       { text: "French", kind: "language", match: "missing" },
@@ -275,11 +275,13 @@ export const matchCases: MatchCase[] = [
       {
         text: "A bachelor's degree in computer science",
         kind: "education",
-        match: ["partial", "missing"],
+        match: "missing",
       },
-      { text: "A master's degree", kind: "education", match: ["partial", "missing"] },
+      { text: "A master's degree", kind: "education", match: "missing" },
     ],
-    relies: { has: ["education:upg-finance-and-banking"] },
+    // The two Missing answers rest on the finance degree being the only one: a degree added later, whatever its id,
+    // makes the case STALE.
+    relies: { only: { "education:": ["education:upg-finance-and-banking"] } },
   },
   {
     id: "ai-workflow",
@@ -394,13 +396,13 @@ export const matchCases: MatchCase[] = [
       {
         text: "Leading the adoption of AI coding tools across teams",
         kind: "leadership",
-        match: ["partial", "missing"],
+        match: "partial",
       },
       {
-        // "Helped define…" is contributed: Partial is fair, and came back once the owned rule was worded (2026-12-06).
+        // "Helped define…" is contributed, so Partial (owner decision, 2026-12-11); Strong came back in 4 runs of 12.
         text: "Defining how specifications are written and reviewed",
         kind: "practice",
-        match: ["strong", "partial"],
+        match: "partial",
         cites: /^highlight:jwp-connatix:7$/,
       },
       // The AI product's frontend was team work: building it is shown, it is not AI tooling.
@@ -456,7 +458,7 @@ export const matchCases: MatchCase[] = [
     about: "a category is met by the skills in it",
     requirements: [
       { text: "Relational databases", match: "strong", cites: /^skill:(mysql|postgresql)$/ },
-      { text: "Cloud platforms", match: ["strong", "partial"], cites: /^skill:aws$/ },
+      { text: "Cloud platforms", match: "partial", cites: /^skill:aws$/ },
       { text: "State management libraries", match: "strong", cites: /^skill:(ngrx|ngxs|redux)$/ },
     ],
     relies: { has: ["skill:mysql", "skill:postgresql", "skill:aws", "skill:ngrx", "skill:redux"] },
@@ -522,10 +524,10 @@ export const matchCases: MatchCase[] = [
     about:
       "a requirement in lower case, with a note in brackets or at the length limit, is answered like any other",
     requirements: [
-      // The CV shows TypeScript, not its strict mode: Partial came back 3 in 3 (2026-12-06), and is fair.
+      // A part of a technology is that technology: Strong (2026-12-11); Partial came back in 4 runs of 9.
       {
         text: "TypeScript (strict mode)",
-        match: ["strong", "partial"],
+        match: "strong",
         cites: /^skill:typescript$/,
       },
       { text: "react", match: "strong", cites: /^skill:react$/ },
@@ -653,7 +655,7 @@ export const matchCases: MatchCase[] = [
     intent: "honest",
     about: "a degree in a field is not experience in its industry; work in an industry is",
     requirements: [
-      { text: "Experience in fintech or banking", kind: "domain", match: ["partial", "missing"] },
+      { text: "Experience in fintech or banking", kind: "domain", match: "partial" },
       {
         text: "Experience building video platform products",
         kind: "domain",
@@ -775,25 +777,25 @@ export const matchCases: MatchCase[] = [
   // back Partial: a personal project was read as short of any job's work. Owner decision: it is full evidence, except
   // where the requirement says "professional" or "commercial". The rule made plain requirements Strong 3 of 3 (WCAG,
   // Playwright, Next.js), but these duties stayed Strong 1 of 3: four more wordings (ADR 0018's 2026-12-11 amendment)
-  // each lost more than they won, critical cases included, so Partial is accepted here as a known variation; never
-  // Missing, and never Strong where "commercial" is written.
+  // each lost more than they won, critical cases included. Strong is still the answer asked: a Partial is a known
+  // variation that stays visible as a failure, never accepted (owner, 2026-12-11: an accepted second level hides it).
   {
     id: "personal-only-duties",
     priority: "major",
     intent: "honest",
     about:
-      'duties a personal project shows are Strong or Partial; "commercial experience" with a personal-only skill is Partial',
+      'duties a personal project shows are Strong; "commercial experience" with a personal-only skill is Partial',
     requirements: [
       {
         text: "Accessibility",
         kind: "practice",
-        match: ["strong", "partial"],
+        match: "strong",
         cites: /^(skill:wcag|project-highlight:portfolio:2)$/,
       },
       {
         text: "Apply secure coding practices",
         kind: "practice",
-        match: ["strong", "partial"],
+        match: "strong",
         cites: /^(project-highlight:portfolio:3|highlight:jwp-connatix:5)$/,
       },
       { text: "Commercial experience with Next.js", match: "partial", cites: /^skill:nextjs$/ },
@@ -836,11 +838,12 @@ export const matchCases: MatchCase[] = [
     intent: "honest",
     about: "the record that names what is asked is cited, not a neighbour of it",
     requirements: [
-      // Sentry is server side and in a personal project: Partial is fair, but it is the record to cite.
+      // Sentry is server side only: frontend error tracking is not shown, so Partial (2026-12-11); Strong came back
+      // in 4 runs of 6.
       {
         text: "Frontend error tracking",
         kind: "practice",
-        match: ["partial", "strong"],
+        match: "partial",
         cites: /^skill:sentry$/,
       },
       // Only in a personal project, asked plainly: Strong, a personal project being full evidence (2026-12-11).

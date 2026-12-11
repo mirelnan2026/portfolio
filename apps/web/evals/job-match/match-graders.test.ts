@@ -169,6 +169,8 @@ describe("factsHold", () => {
           lacks: ["skill:vuejs"],
           months: { react: { min: 36, max: 59 }, career: { min: 180 } },
           personalOnly: ["nextjs"],
+          // Order does not matter.
+          only: { "skill:": ["skill:react", "skill:nextjs"], "education:": [] },
         },
         evidence,
       ),
@@ -178,6 +180,21 @@ describe("factsHold", () => {
   it.each([
     ["a skill gone", { has: ["skill:angular"] }, "skill:angular is no longer in the evidence"],
     ["a skill added", { lacks: ["skill:react"] }, "skill:react is in the evidence now"],
+    [
+      "one more id with the prefix",
+      { only: { "skill:": ["skill:react"] } },
+      "the skill: ids are skill:nextjs, skill:react now",
+    ],
+    [
+      "one fewer id with the prefix",
+      { only: { "skill:": ["skill:react", "skill:nextjs", "skill:vuejs"] } },
+      "the skill: ids are skill:nextjs, skill:react now",
+    ],
+    [
+      "none left with the prefix",
+      { only: { "education:": ["education:upg-finance-and-banking"] } },
+      "the education: ids are none now",
+    ],
     [
       "fewer months than the case needs",
       { months: { react: { min: 60 } } },

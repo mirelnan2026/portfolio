@@ -135,6 +135,11 @@ The model judges; the server checks, counts and formats.
   once its example was gone; without it, the two answers it aimed at came back Strong, and "Fluent English" on a
   C1 record went Partial in 3 runs of 3 in a critical case. A vague phrase can still be what holds a rule in place:
   a cut is measured on the full set before it is kept.
+- Repeats asked back to back are not independent, and one run is not a verdict. The same job match prompt scored 103
+  and 100 of 114 in two full runs the same day, failing mostly different requirements ("English at C2" Partial 3 of
+  3, then Missing 3 of 3); a case's first two repeats asked in a row gave the same levels in 32 of 38 cases, asked in
+  separate runs 28. The runners now ask in rounds (every case once, then again), and a choice between two prompts
+  rests on more than one full run.
 - A case is run against the prompt as it is before a rule is written for it. Of three job match rules decided on
   2026-12-09, a list of examples ("such as GitLab CI, GitHub Actions or Jenkins") was already one row in 6 runs of 6
   and matched by any example 3 of 3: it got no prompt text. The other two failed every run (a cap on experience, an
