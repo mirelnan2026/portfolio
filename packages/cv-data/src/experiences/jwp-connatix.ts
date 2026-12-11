@@ -229,7 +229,15 @@ export const jwpConnatix = {
     },
     ...usedSkills("skills-matrix", ["jsx"], "video-platform-dashboard"),
     ...usedSkills("skills-matrix", ["expressjs"], "content-management-suite"),
-    ...usedSkills("skills-matrix", ["git", "gitlab", "scrum", "jira", "css"]),
+    ...usedSkills("skills-matrix", [
+      "git",
+      "gitlab",
+      "github",
+      "scrum",
+      "code-review",
+      "jira",
+      "css",
+    ]),
     ...usedSkills("skills-matrix", ["material-ui"], "video-platform-dashboard"),
   ],
   products: [

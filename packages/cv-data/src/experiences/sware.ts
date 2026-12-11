@@ -58,6 +58,8 @@ export const sware = {
       "bitbucket",
       "aws",
       "scrum",
+      "code-review",
+      "pair-programming",
       "jira",
       "angularjs",
       "syncfusion",

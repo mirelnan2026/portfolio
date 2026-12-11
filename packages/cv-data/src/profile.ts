@@ -22,7 +22,6 @@ export const profile = {
     "Web Development",
     "Software Development",
     "Agile Web Development",
-    "Code Review",
   ],
   interests: ["Full-stack technologies", "Reading", "Chess", "Football"],
   sourceSlug: "cv",

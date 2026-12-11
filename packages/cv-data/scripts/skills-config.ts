@@ -61,10 +61,13 @@ export const ranking = [
   "Socket.io",
   "Git",
   "GitLab",
+  "GitHub",
   "Bitbucket",
   "Amazon Web Services (AWS)",
   "Vercel",
   "Scrum",
+  "Code Review",
+  "Pair Programming",
   "JIRA",
   "Selenium",
   "Nightwatch.js",
@@ -104,7 +107,6 @@ export const broadTerms = new Set([
   "Software Development",
   "Web Applications",
   "Agile Web Development",
-  "Code Review",
 ]);
 
 /** Slugs that differ from the name in kebab case (kept short and stable once the site is live). */
