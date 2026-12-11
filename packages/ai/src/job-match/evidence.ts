@@ -189,9 +189,13 @@ export function buildEvidence(data: EvidenceData, currentMonth: YearMonth): Buil
     );
   }
 
+  // The model reads the CEFR level alone when there is one: "Professional working proficiency" is below "fluent" on
+  // the scale it comes from, and against the rule "fluent asked, C1 shown, is strong" it tipped "Fluent English" to
+  // Partial whenever the prompt changed (2026-12-11). The page keeps the CV's words (context).
   for (const language of data.languages) {
     const level = language.cefrLevel === null ? "" : ` (${language.cefrLevel})`;
-    add(`language:${language.code}`, `${language.name}: ${language.proficiency}${level}.`, {
+    const text = language.cefrLevel ?? language.proficiency;
+    add(`language:${language.code}`, `${language.name}: ${text}.`, {
       label: language.name,
       context: `${language.proficiency}${level}`,
       ownership: null,

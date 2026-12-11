@@ -260,8 +260,8 @@ describe("buildEvidence", () => {
     );
   });
 
-  it("gives a language its CEFR level only when the CV has one", () => {
-    expect(textOf("language:en")).toBe("English: Professional working proficiency (C1).");
+  it("gives the model a language's CEFR level alone, its proficiency only when the CV has no level", () => {
+    expect(textOf("language:en")).toBe("English: C1.");
     expect(textOf("language:ro")).toBe("Romanian: Native speaker.");
   });
 

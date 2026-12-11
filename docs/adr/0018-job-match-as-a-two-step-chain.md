@@ -1121,3 +1121,23 @@ Regraded on three full runs of the same prompt (103, 100 and 98 of 114 before): 
 the model's, now visible: a master's Missing in 9 runs of 9, native English Missing in most, the finance degree cited
 for fintech in 7 runs of 9. The prompt says when a language or degree is Strong but not that a lower level is
 Partial; that sentence is a change of its own, measured on rounds.
+
+## Amendment (2026-12-11): a language's evidence is its CEFR level
+
+The evidence read "English: Professional working proficiency (C1).". On the scale those words come from, professional
+working proficiency is below full professional, which "fluent" is read as, so the label contradicted the prompt's
+own example ("fluent asked, C1 shown, is strong"). The answer rested on which of the two the model followed: "Fluent
+English" in `full-match` held 3 of 3 with the prompt as it was, and went Partial 3 of 3 under each of three prompt
+changes measured that day (dropping "at the depth it asks", and two wordings of a rule on durations).
+
+Decided on 2026-12-11: **a language with a CEFR level reaches the model as that level alone** ("English: C1."); one
+without keeps the CV's words ("Romanian: Native speaker."). The page shows the CV's words, unchanged.
+
+Measured with the prompt unchanged, on eleven cases (rounds, twice): 27 and 25 of 33 against 22 and 21 before;
+"Fluent English" 0 failures in 6 runs, and the durations a sentence was to fix (a skill with fewer years cited, or
+Missing) held too, so that sentence was not added. The full set: 99 of 114, critical 38 of 39, against 100, 96 and 93
+of 114 (critical 36, 34 and 33 of 39) for three runs with the old evidence. What still fails is a lower level asked
+(a master's, native English, C2) answered Missing, which the prompt does not cover.
+
+Consequences: + a critical answer no longer depends on which of two contradicting texts the model follows; + one line
+of code, no prompt change; − the model no longer reads the CV's own words for a language: only its level.
