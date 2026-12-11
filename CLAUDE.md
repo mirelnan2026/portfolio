@@ -695,7 +695,8 @@ code review checks security.
   first 40 were analysed, and is counted as `atLimit`; `kind` from a fixed list, `language` and `education` included, `importance` `required` or
   `nice-to-have` by the ADR's table, Romanian markers included, `minMonths` only when the description writes a
   number, `checkable: false` for what a CV cannot show), _match_ gets only the checkable requirements and the CV's
-  evidence list with ids built by code (`skill:`, `highlight:`, `case-study:`, `career`, `language:<code>`,
+  evidence list with ids built by code (`skill:`, `highlight:`, `phase:` (a role's phase: its industry only, no
+  ownership), `case-study:`, `career`, `language:<code>` (its CEFR level when it has one, C1 and C2 also "fluent"),
   `education:<slug>`; never the description, never products) and returns no summary; the server rejects a
   result with a requirement answered twice or not at all, an unknown evidence id, or Strong/Partial without evidence
   (a generic error, never a corrected guess, counted as `failed:<reason>`; no retry unless more than about 2% fail

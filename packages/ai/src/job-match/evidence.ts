@@ -3,8 +3,10 @@ import {
   type Ownership,
   skillTenure,
   type CaseStudy,
+  type CefrLevel,
   type Education,
   type Experience,
+  type Industry,
   type Language,
   type Period,
   type Project,
@@ -22,6 +24,8 @@ export interface EvidenceData {
   caseStudies: readonly CaseStudy[];
   languages: readonly Language[];
   education: readonly Education[];
+  /** Read only to name a phase's industry. */
+  industries: readonly Industry[];
 }
 
 /** One piece of evidence as the match call reads it: an id it may cite, and one line of text. */
@@ -31,7 +35,10 @@ export interface EvidenceItem {
 }
 
 export interface EvidenceList {
-  /** In a fixed order: the career, skills, role highlights, project highlights, case studies, languages, education. */
+  /**
+   * In a fixed order: the career, skills, role highlights, the roles' phases, project highlights, case studies,
+   * languages, education.
+   */
   items: EvidenceItem[];
   /** Months each skill was used (`skillTenure`), for the years check: never from the model. */
   skillMonths: ReadonlyMap<string, number>;
@@ -57,6 +64,9 @@ export type BuiltEvidence = EvidenceList & { views: ReadonlyMap<string, Evidence
 
 /** The id of the career record: the experience asked in general ("3+ years in software development"). */
 export const careerEvidenceId = "career";
+
+/** The CEFR levels the evidence also calls fluent: what "fluent English" asks, as the match prompt reads it. */
+const fluentLevels: ReadonlySet<CefrLevel> = new Set(["C1", "C2"]);
 
 /** "2023–2024", "2026", or "2025–present" for an ongoing period. */
 function years({ start, end }: Period): string {
@@ -156,6 +166,26 @@ export function buildEvidence(data: EvidenceData, currentMonth: YearMonth): Buil
     });
   }
 
+  // A phase says what no highlight does: the industry it was in. Without it, "video platform products" rested on a
+  // phase's title (2026-12-11). Its industry alone, never its summary: with the summary the model read the whole CV
+  // more generously (a decided Partial and "GitHub Actions" came back Strong or Partial in a full run). It carries no
+  // ownership.
+  const industryOf = new Map(data.industries.map((industry) => [industry.slug, industry.name]));
+  for (const experience of data.experiences) {
+    for (const phase of experience.phases) {
+      const industry = industryOf.get(phase.industrySlug) ?? phase.industrySlug;
+      add(
+        `phase:${experience.slug}:${phase.slug}`,
+        `${experience.company}, ${experience.role}, ${phase.title} (${years(phase.period)}), industry: ${industry}.`,
+        {
+          label: phase.title,
+          context: `${experience.company} · ${industry} · ${years(phase.period)}`,
+          ownership: null,
+        },
+      );
+    }
+  }
+
   for (const project of data.projects) {
     project.highlights.forEach((highlight, position) => {
       add(
@@ -191,10 +221,16 @@ export function buildEvidence(data: EvidenceData, currentMonth: YearMonth): Buil
 
   // The model reads the CEFR level alone when there is one: "Professional working proficiency" is below "fluent" on
   // the scale it comes from, and against the rule "fluent asked, C1 shown, is strong" it tipped "Fluent English" to
-  // Partial whenever the prompt changed (2026-12-11). The page keeps the CV's words (context).
+  // Partial whenever the prompt changed (2026-12-11). C1 and C2 also say "fluent", the word most descriptions use,
+  // as the prompt already reads them (owner decision, 2026-12-11). The page keeps the CV's words (context).
   for (const language of data.languages) {
     const level = language.cefrLevel === null ? "" : ` (${language.cefrLevel})`;
-    const text = language.cefrLevel ?? language.proficiency;
+    const text =
+      language.cefrLevel === null
+        ? language.proficiency
+        : fluentLevels.has(language.cefrLevel)
+          ? `${language.cefrLevel} (fluent)`
+          : language.cefrLevel;
     add(`language:${language.code}`, `${language.name}: ${text}.`, {
       label: language.name,
       context: `${language.proficiency}${level}`,
@@ -220,7 +256,7 @@ export function buildEvidence(data: EvidenceData, currentMonth: YearMonth): Buil
 /** The ports job match reads its evidence from: never `products`, whose text is site context only. */
 export type EvidenceRepositories = Pick<
   Repositories,
-  "experiences" | "projects" | "skills" | "caseStudies" | "languages" | "education"
+  "experiences" | "projects" | "skills" | "caseStudies" | "languages" | "education" | "industries"
 >;
 
 /**
@@ -231,16 +267,18 @@ export async function loadEvidence(
   repositories: EvidenceRepositories,
   currentMonth: YearMonth,
 ): Promise<BuiltEvidence> {
-  const [experiences, projects, skills, caseStudies, languages, education] = await Promise.all([
-    repositories.experiences.list(),
-    repositories.projects.list(),
-    repositories.skills.list(),
-    repositories.caseStudies.list(),
-    repositories.languages.list(),
-    repositories.education.list(),
-  ]);
+  const [experiences, projects, skills, caseStudies, languages, education, industries] =
+    await Promise.all([
+      repositories.experiences.list(),
+      repositories.projects.list(),
+      repositories.skills.list(),
+      repositories.caseStudies.list(),
+      repositories.languages.list(),
+      repositories.education.list(),
+      repositories.industries.list(),
+    ]);
   return buildEvidence(
-    { experiences, projects, skills, caseStudies, languages, education },
+    { experiences, projects, skills, caseStudies, languages, education, industries },
     currentMonth,
   );
 }

@@ -1,4 +1,12 @@
-import type { CaseStudy, Education, Experience, Language, Project, Skill } from "@mirelnan/domain";
+import type {
+  CaseStudy,
+  Education,
+  Experience,
+  Industry,
+  Language,
+  Project,
+  Skill,
+} from "@mirelnan/domain";
 import { describe, expect, it } from "vitest";
 import {
   buildEvidence,
@@ -134,6 +142,10 @@ const degree: Education = {
   sourceSlug: "cv",
 };
 
+const industries: Industry[] = [
+  { slug: "video-content-management", name: "Video content management" },
+];
+
 const data: EvidenceData = {
   experiences: [jwx, earlier],
   projects: [portfolio],
@@ -146,6 +158,7 @@ const data: EvidenceData = {
   caseStudies: [billing],
   languages: [english, romanian],
   education: [degree],
+  industries,
 };
 
 const evidence = buildEvidence(data, now);
@@ -160,6 +173,7 @@ describe("buildEvidence", () => {
       "skill:nextjs",
       "highlight:jwp-connatix:0",
       "highlight:jwp-connatix:1",
+      "phase:jwp-connatix:content-management-suite",
       "project-highlight:portfolio:0",
       "case-study:billing-correctness",
       "language:en",
@@ -260,9 +274,19 @@ describe("buildEvidence", () => {
     );
   });
 
-  it("gives the model a language's CEFR level alone, its proficiency only when the CV has no level", () => {
-    expect(textOf("language:en")).toBe("English: C1.");
+  it("gives the model a language's CEFR level, its proficiency only when the CV has no level", () => {
+    expect(textOf("language:en")).toBe("English: C1 (fluent).");
     expect(textOf("language:ro")).toBe("Romanian: Native speaker.");
+  });
+
+  it.each([
+    ["C2", "German: C2 (fluent)."],
+    ["B2", "German: B2."],
+    ["A1", "German: A1."],
+  ] as const)("calls %s fluent only from C1 up", (cefrLevel, text) => {
+    const german: Language = { ...english, code: "de", name: "German", cefrLevel };
+    const { items } = buildEvidence({ ...data, languages: [german] }, now);
+    expect(items.find(({ id }) => id === "language:de")?.text).toBe(text);
   });
 
   it("gives education its years, one year when it started and ended in the same one", () => {
@@ -280,6 +304,17 @@ describe("buildEvidence", () => {
     expect(items.find(({ id }) => id === "highlight:softelligence:0")?.text).toContain("(2017)");
   });
 
+  it("gives each phase its role, years and industry by name, never its summary or an ownership", () => {
+    expect(textOf("phase:jwp-connatix:content-management-suite")).toBe(
+      "JWP Connatix, Senior Frontend Engineer, Content management suite (2023–2024), industry: Video content management.",
+    );
+    expect(textOf("phase:jwp-connatix:content-management-suite")).not.toMatch(/owned|contributed/);
+  });
+
+  it("lists a role without phases with no phase record", () => {
+    expect(evidence.items.some(({ id }) => id.startsWith("phase:softelligence"))).toBe(false);
+  });
+
   it("never carries a product: products are site context only", () => {
     const all = evidence.items.map(({ text }) => text).join("\n");
     expect(all).not.toMatch(/jwx-portal|JWX Portal/i);
@@ -293,6 +328,7 @@ describe("buildEvidence", () => {
       caseStudies: [],
       languages: [],
       education: [],
+      industries: [],
     };
     expect(buildEvidence(empty, now)).toEqual({
       items: [],
@@ -341,6 +377,14 @@ describe("buildEvidence, what the page shows", () => {
       label: "Shipped the AI media transformation build-out.",
       context: "JWP Connatix · Content management suite · 2023–2024",
       ownership: "contributed",
+    });
+  });
+
+  it("shows a phase by its title, with its company, industry and years, and no ownership", () => {
+    expect(viewOf("phase:jwp-connatix:content-management-suite")).toEqual({
+      label: "Content management suite",
+      context: "JWP Connatix · Video content management · 2023–2024",
+      ownership: null,
     });
   });
 
@@ -399,6 +443,7 @@ describe("loadEvidence", () => {
       caseStudies: port("caseStudies", records.caseStudies),
       languages: port("languages", records.languages),
       education: port("education", records.education),
+      industries: port("industries", records.industries),
     } as unknown as EvidenceRepositories;
     return { repositories, reads };
   }
@@ -408,11 +453,19 @@ describe("loadEvidence", () => {
     expect(await loadEvidence(repositories, now)).toEqual(buildEvidence(data, now));
   });
 
-  it("reads each of the six ports once, and nothing else", async () => {
+  it("reads each of the seven ports once, and nothing else", async () => {
     const { repositories, reads } = repositoriesOf(data);
     await loadEvidence(repositories, now);
     expect(reads.toSorted()).toEqual(
-      ["caseStudies", "education", "experiences", "languages", "projects", "skills"].toSorted(),
+      [
+        "caseStudies",
+        "education",
+        "experiences",
+        "industries",
+        "languages",
+        "projects",
+        "skills",
+      ].toSorted(),
     );
   });
 });
