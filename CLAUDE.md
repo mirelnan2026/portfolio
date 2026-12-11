@@ -491,7 +491,8 @@ checks accessibility.
   (one union, a request id so a late reply is ignored; ADR 0018's 2026-12-07 page amendment); the last result kept in
   memory, never `localStorage`. Each piece of evidence is the data's own words: a highlight as its sentence with
   "Owned" when owned and its place as the link, any other record by its name as the link and what it adds ("TypeScript ·
-  4 years, 5 years asked", the years asked added by code from `years` after a skill's or the career's); no link for a
+  4 years, 5 years asked", the years asked added by code from `years` after a skill's or the career's, only on a row
+  short of Strong: on a Strong row they read as a gap, owner decision 2026-12-11); no link for a
   personal project; "Not in the CV." for a requirement with none. The links are Next `Link`s in the same tab: with
   Cache Components the page is kept hidden in an `Activity`, so Back finds the result and the importances as they
   were; its effects run again when it is shown, so focus moves to the results only once per result (a ref). No score chosen by the model, no interview questions,
