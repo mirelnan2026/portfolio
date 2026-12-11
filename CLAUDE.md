@@ -450,7 +450,11 @@ checks accessibility.
   skill ("3 years of MongoDB, TypeScript and React" is three rows); an "or" list ("React, Angular or Vue.js") is met by any one of
   them, and so is a list of examples ("such as", "e.g.", "precum", "A / B or similar": one row; a cap on overall
   experience and an "or" whose alternative a CV cannot show, "or willingness to learn it", are for the interview;
-  ADR 0018's 2026-12-09 amendment); a technology the CV does not name is Missing however close to one it names (Vue with React shown), and a
+  ADR 0018's 2026-12-09 amendment, "and" lists of examples included since 2026-12-11); a duty every role has (one
+  that names no technology, practice or domain, or only a technology already asked: "write clean code", "build the
+  checkout in React") is for the interview, a stack the description lists or describes is always nice to have, and
+  where and in which language the team works are read from the presentation too (ADR 0018's 2026-12-11 amendment);
+  a technology the CV does not name is Missing however close to one it names (Vue with React shown), and a
   version, syntax or part of one it names is that technology, the version never checked (React 18, HTML5, CSS3,
   SCSS, Apollo Client). Under the field, always visible and tied by `aria-describedby`, one guide sentence, the page's one instruction (the intro only says what it does): "Paste one job description:
   its requirements and responsibilities." (no prefilled example, no placeholder alone; ADR 0018's 2026-12-10

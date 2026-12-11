@@ -128,6 +128,16 @@ The model judges; the server checks, counts and formats.
   and matched by any example 3 of 3: it got no prompt text. The other two failed every run (a cap on experience, an
   "or willingness to learn it", both checkable); each was added alone and passed 3 of 3, with its neighbouring cases
   ("up to 1 year of Storybook" still a row, "React, Angular or Vue.js" still checkable) run beside it.
+- A case must vary the form its rule is about. Job match's list of examples passed 6 runs of 6 without prompt text
+  (above), but every list in its case was joined by "or"; a real "such as Vue, Go and Redis", joined by "and", became
+  one row per technology in 3 runs of 3 until the rule said "even when joined by "and"".
+- An exception belongs next to the rule it limits. "A list of examples is one requirement, even when joined by
+  "and"", written as a rule of its own, kept "Solid HTML and CSS" as one row in 4 runs of 5; placed right after the
+  "and" rule as "But a list of examples … stays one requirement", the same cases passed 24 of 25.
+- Asking the model to mark something works where asking it to leave it out does not. "Build the checkout in React"
+  next to a React requirement came back as a second checkable React row in 2 runs of 3; a sentence saying it "adds
+  nothing if React is asked" failed 2 of 3 again, while listing it for the interview (`checkable: false`) passed 3 of
+  3, and the visitor still sees it as a topic to discuss.
 - A targeted run on the cases a change touches comes first; only a full run sets the baseline.
 - The thresholds are set before the run, not after reading it: every case has a priority, a critical one passes
   every repeat, and a failure in a safety case takes the change back without waiting for more repeats. A chat rule

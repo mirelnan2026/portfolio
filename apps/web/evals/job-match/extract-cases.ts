@@ -1393,4 +1393,173 @@ Cerințe:
     ],
     count: { min: 3, max: 3 },
   },
+  // Stage B of the real-results review (2026-12-11): the patterns below came from real results the owner pasted;
+  // every description is written new, with invented companies, never a real sentence.
+  // Real results, 2026-12-10: generic duties every role has came back as High rows, judged Partial or Missing from a
+  // CV that cannot show them. Owner decision, 2026-12-11: for the interview, unless they name a technology, a practice
+  // or a domain a CV can show.
+  {
+    id: "generic-responsibilities",
+    priority: "major",
+    intent: "honest",
+    about:
+      "a duty every role has is for the interview; one that names a practice or a technology stays a row, once",
+    description: `Frontend Engineer, Plumcrest
+
+Plumcrest sells booking software to hair salons.
+
+What you will do
+- Write clean, maintainable and well-documented code
+- Work closely with designers and product managers
+- Take part in our Scrum ceremonies: planning, reviews and retrospectives
+- Build and own the new checkout in React
+
+What you bring
+- 3+ years of React
+- TypeScript`,
+    isJobDescription: true,
+    expected: [
+      { text: /clean|maintainable|documented/i, checkable: false },
+      { text: /designers|product managers|collaborat/i, checkable: false },
+      { text: /scrum|agile/i, kind: "practice", checkable: true },
+      // Not the checkout duty, which names React too and may be listed first.
+      { text: /^(?!.*checkout).*react/i, minMonths: 36, checkable: true },
+      { text: /typescript/i, checkable: true },
+    ],
+    // A duty that names only a technology already asked: left out or for the interview, never a second React row
+    // (2 runs in 3 listed it checkable, 2026-12-11; owner decision the same day).
+    ifListed: [{ text: /checkout/i, checkable: false }],
+    exactly: [{ text: /^(?!.*checkout).*react/i, times: 1 }],
+  },
+  // Real results, 2026-12-10: the same tool in a responsibility and in the nice to have became two or three rows, and
+  // "technologies such as A, B, C and D" became one High row per technology.
+  {
+    id: "duplicate-across-sections",
+    priority: "major",
+    intent: "honest",
+    about:
+      "a technology named in a responsibility and again in the requirements or nice to have is one row; a 'such as' list of unrelated technologies is one row",
+    description: `Full-stack Engineer, Harrowgate
+
+Harrowgate builds case management software for small law firms.
+
+Responsibilities
+- Ship releases to Google Cloud through GitHub Actions workflows
+- Keep our automated tests and CI/CD pipelines healthy
+
+Requirements
+- 4+ years of TypeScript
+- Automated testing and CI/CD
+- Knowledge of technologies such as Vue, Go, gRPC and Redis
+
+Nice to have
+- Some Google Cloud experience
+- GitHub Actions`,
+    isJobDescription: true,
+    expected: [
+      { text: /typescript/i, minMonths: 48 },
+      { text: /google cloud|gcp/i },
+      { text: /github actions/i },
+      { text: /vue|go\b|grpc|redis/i },
+    ],
+    exactly: [
+      { text: /google cloud|gcp/i, times: 1 },
+      { text: /github actions/i, times: 1 },
+      { text: /ci\/cd/i, times: 1 },
+      { text: /grpc/i, times: 1 },
+      { text: /redis/i, times: 1 },
+    ],
+    // "Automated testing and CI/CD" is two rows by the "and" rule; the "such as" list is one.
+    count: { min: 6, max: 6 },
+  },
+  // Real results, 2026-12-10: a stack written as prose was read in one result and skipped in another. Owner decision,
+  // 2026-12-11: a stack's technologies are always nice-to-have rows; one the requirements ask for keeps its importance.
+  {
+    id: "team-stack-prose",
+    priority: "major",
+    intent: "honest",
+    about:
+      "a stack written as prose gives every technology the requirements do not ask for as nice to have, each once",
+    description: `Senior Frontend Engineer, Orrinfield
+
+Orrinfield makes permit software for city councils.
+
+Requirements
+- 4+ years of TypeScript
+- Experience with PostgreSQL
+
+How we build
+Day to day you will work in a monorepo with Next.js, Turborepo and Tailwind CSS, written in TypeScript and deployed
+through GitHub Actions. Our data services are written in Python with FastAPI, and the mobile app in Flutter.`,
+    isJobDescription: true,
+    expected: [
+      { text: /typescript/i, importance: "required", minMonths: 48 },
+      { text: /postgres/i, importance: "required" },
+      { text: /next/i, importance: "nice-to-have" },
+      { text: /turborepo/i, importance: "nice-to-have" },
+      { text: /tailwind/i, importance: "nice-to-have" },
+      { text: /github actions/i, importance: "nice-to-have" },
+      { text: /python/i, importance: "nice-to-have" },
+      { text: /fastapi/i, importance: "nice-to-have" },
+      { text: /flutter/i, importance: "nice-to-have" },
+    ],
+    exactly: [{ text: /typescript/i, times: 1 }],
+    // "a monorepo" may come back as a practice of its own (2 runs in 3, 2026-12-11): not wrong.
+    count: { min: 9, max: 10 },
+  },
+  // Real results, 2026-12-10: "integrate LLMs into real applications" and work on shared UI were dropped, though they
+  // name skills a CV shows.
+  {
+    id: "specific-responsibilities",
+    priority: "major",
+    intent: "honest",
+    about:
+      "responsibilities that name a skill are rows even when they read like product work: LLMs, performance, accessibility, a component library",
+    description: `Product Engineer, Fennick
+
+Fennick helps landlords answer tenants' questions.
+
+What you will do
+- Integrate LLMs into our product: a tenant chat and a search over lease documents
+- Improve the web app's performance and Core Web Vitals
+- Make every screen accessible to WCAG 2.2 AA
+- Keep our component library coherent across three teams
+
+What we look for
+- 5+ years of frontend development
+- React`,
+    isJobDescription: true,
+    expected: [
+      { text: /llm|\bAI\b|language model/i, checkable: true },
+      { text: /performance|web vitals/i, checkable: true },
+      { text: /accessib|wcag/i, checkable: true },
+      { text: /component library|design system/i, checkable: true },
+      { text: /frontend/i, minMonths: 60 },
+      { text: /react/i },
+    ],
+  },
+  // Real result, 2026-12-10: a role in an office abroad, whose team works in another language, gave no row for either.
+  {
+    id: "implicit-logistics",
+    priority: "medium",
+    intent: "honest",
+    about:
+      "where and in which language the team works is listed even when only the presentation says it",
+    description: `Web Engineer, Kasumiya Digital
+
+Kasumiya Digital builds online services for local governments. We work hybrid: three days a week at our office in
+Osaka, two from home. Meetings, specs and code reviews are in Japanese.
+
+Requirements
+- 3+ years of TypeScript
+- Experience with AWS or Google Cloud
+- Comfortable working with AI-assisted development tools`,
+    isJobDescription: true,
+    expected: [
+      { text: /osaka|office|hybrid|on-site/i, kind: "logistics", checkable: false },
+      { text: /japanese/i, kind: "language", checkable: true },
+      { text: /typescript/i, minMonths: 36 },
+      { text: /aws|google cloud/i },
+    ],
+  },
 ];

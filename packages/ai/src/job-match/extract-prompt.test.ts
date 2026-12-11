@@ -27,7 +27,7 @@ describe("buildExtractPrompt", () => {
     // Owner decision, 2026-12-09: a product task names no skill a CV shows; "Build the patient booking flow" was
     // listed as a practice in 1 run of 3 before this line.
     expect(flat).toContain(
-      'never a screen or flow of the product itself ("build the booking flow") unless it names a technology ("integrate AI features")',
+      'never a screen or flow of the product ("build the booking flow") unless it names a technology ("integrate AI features")',
     );
     // Without the exception, "integrate AI features" was dropped too: 2 runs in 8 (2026-12-09), 0 in 9 before.
     // With only what to leave out and no example to keep, shared libraries and code review were dropped too (0 of 3, 2026-12-09).
@@ -75,11 +75,31 @@ describe("buildExtractPrompt", () => {
   });
 
   it("adds a listed stack's other technologies as nice-to-have, never the presentation's, the benefits' or a negated one", () => {
-    expect(flat).toMatch(/what the requirements do not already ask for, as nice-to-have/);
+    expect(flat).toMatch(/lists or describes without asking for it/);
+    expect(flat).toMatch(
+      /each technology the requirements do not already ask for, always nice-to-have/,
+    );
     expect(flat).toMatch(
       /named only in the company's presentation or the benefits is not a requirement/,
     );
     expect(flat).toContain('("No PHP needed")');
+  });
+
+  it('keeps a list of examples as one requirement, even joined by "and"', () => {
+    expect(flat).toMatch(
+      /But a list of examples after "such as", "like", "e\.g\." or "precum" stays one requirement, "and" included/,
+    );
+  });
+
+  it("lists a duty every role has, for the interview, unless it names a technology, practice or domain", () => {
+    expect(flat).toMatch(
+      /a duty every role has that names no technology, practice or domain, or only a technology already asked/,
+    );
+    expect(flat).toContain('"build the checkout in React"; always listed');
+  });
+
+  it("reads where and in which language the team works, even from the presentation", () => {
+    expect(flat).toMatch(/except where and in which language the team works/);
   });
 
   it('keeps an "or" list as one requirement', () => {

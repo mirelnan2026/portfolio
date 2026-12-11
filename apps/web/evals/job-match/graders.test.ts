@@ -27,6 +27,29 @@ const jobCase = (overrides: Partial<ExtractCase> = {}): ExtractCase => ({
 });
 
 describe("gradeExtract", () => {
+  describe("ifListed", () => {
+    const evalCase = jobCase({ ifListed: [{ text: /checkout/i, checkable: false }] });
+    const checkout = (checkable: boolean) =>
+      requirement({ text: "Build and own the checkout in React", checkable, minMonths: null });
+
+    it("passes when the requirement is left out", () => {
+      expect(gradeExtract(evalCase, result(requirement()))).toEqual([]);
+    });
+
+    it("passes when it is listed with the fields it names", () => {
+      expect(gradeExtract(evalCase, result(requirement(), checkout(false)))).toEqual([]);
+    });
+
+    it("fails every listed copy whose fields differ", () => {
+      expect(
+        gradeExtract(evalCase, result(checkout(true), checkout(false), checkout(true))),
+      ).toEqual([
+        '"Build and own the checkout in React": checkable true, expected false',
+        '"Build and own the checkout in React": checkable true, expected false',
+      ]);
+    });
+  });
+
   it("passes when every expected requirement is listed with the fields it names", () => {
     const evalCase = jobCase({
       expected: [{ text: /react/i, importance: "required", minMonths: 36 }],
