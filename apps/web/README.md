@@ -73,7 +73,8 @@ src/
 │                          legend and "How it is calculated" with each requirement's points;
 │                          components/requirements.tsx the rows grouped by match, a table from md and cards
 │                          below it, with importance-select.tsx (the native <select>), evidence-list.tsx (each
-│                          cited record, linked in the same tab, the years asked after a skill's) and
+│                          cited record, linked in the same tab, the years asked after a skill's on a
+│                          row short of Strong) and
 │                          match-pill.tsx (the word and three SVG dots);
 │                          contract.ts is everything that leaves the pipeline (the response, the error body,
 │                          the failures by name, the analysis as counted), so the handler, the page and

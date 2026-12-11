@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askedDuration } from "./asked-duration";
+import { askedDuration, askedToShow } from "./asked-duration";
 
 describe("askedDuration", () => {
   it.each([
@@ -13,5 +13,27 @@ describe("askedDuration", () => {
     [30, "30 months"],
   ])("says %i months as %s, never rounded", (months, said) => {
     expect(askedDuration(months)).toBe(said);
+  });
+});
+
+describe("askedToShow", () => {
+  const years = { asked: 72, shown: 124 };
+
+  it.each([
+    ["Partial", "partial"],
+    ["Missing", "missing"],
+  ] as const)(
+    "shows the months asked on a %s row, where they explain the shortfall",
+    (_name, match) => {
+      expect(askedToShow({ match, years })).toBe(72);
+    },
+  );
+
+  it("shows none on a Strong row: every year asked is met", () => {
+    expect(askedToShow({ match: "strong", years })).toBeNull();
+  });
+
+  it("shows none on a row that asks for no duration", () => {
+    expect(askedToShow({ match: "partial", years: null })).toBeNull();
   });
 });

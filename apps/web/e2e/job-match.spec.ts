@@ -713,14 +713,13 @@ test.describe("a matched result", () => {
         name: "JWP Connatix · Content management suite · 2023–2024",
       }),
     ).toHaveAttribute("href", "/#experience-jwp-connatix");
-    // A skill: its name as the link, then the years in the CV and the years asked.
+    // A skill: its name as the link, then the years in the CV; the years asked only on a row short of Strong, where
+    // they explain why (on a Strong row "4 years, 6 years asked" read as a gap, 2026-12-11).
     await expect(main(page).getByRole("link", { name: "TypeScript", exact: true })).toHaveAttribute(
       "href",
       "/?skill=typescript#skills",
     );
-    await expect(shown(page, /^TypeScript · /).locator("..")).toHaveText(
-      "TypeScript · 8 years, 5 years asked",
-    );
+    await expect(shown(page, /^TypeScript · /).locator("..")).toHaveText("TypeScript · 8 years");
     await expect(shown(page, "React.js").locator("..")).toHaveText(
       "React.js · 4 years, 5 years asked",
     );

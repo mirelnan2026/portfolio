@@ -1009,3 +1009,17 @@ are unchanged.
 
 Consequences: + the line invites a conversation instead of sounding like a gap; − it no longer says, in so many words,
 that a CV cannot show these requirements (the page's intro and the table, where they are not rows, still imply it).
+
+## Amendment (2026-12-11): the years asked only where they explain
+
+Each skill or career cited on a row with a duration was followed by the years asked ("4 years, 5 years asked"). On a
+Strong row that cites several skills, one under the years read as a gap the row does not have: "6+ years of frontend
+development", Strong through JavaScript and Angular, also listed "React.js · 4 years, 6 years asked". The page cannot
+mark only the skill that meets the years: the response carries the most months shown, not each skill's.
+
+Decided by the owner on 2026-12-11: **the years asked follow the evidence only on a row short of Strong**, where they
+explain the shortfall ("Next.js · less than a year, 3 years asked"); on a Strong row the evidence shows its own years
+only. The requirement's text still says what was asked, and the years check is unchanged.
+
+Consequences: + a Strong row no longer looks short; − a Strong row no longer says, beside the skill that meets it, how
+far over the years asked it is (its own years still show).
