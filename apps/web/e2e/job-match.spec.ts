@@ -456,12 +456,12 @@ test.describe("a matched result", () => {
       "Most of what matters to you is in the CV",
     );
     await expect(page.getByTestId("coverage-bar").locator("[data-segment]")).toHaveCount(1);
-    // The summary: one line per match in the table's words, then what a CV cannot show.
+    // The summary: one line per match in the table's words, then what is worth asking about in the interview.
     await expect(summaryTerms(page)).toHaveText([
       "Strong · 3",
       "Partial · 1",
       "Missing · 1",
-      "For the interview · 1 (a CV cannot show these)",
+      "For the interview · 1 (worth asking about)",
     ]);
     await expect(main(page).getByRole("definition")).toHaveText([
       "Building and maintaining a design system · 5+ years of TypeScript · CI/CD",
@@ -659,7 +659,7 @@ test.describe("a matched result", () => {
     await expect(page.locator(":focus")).toContainText("Summary");
     await expect(page.getByRole("heading", { name: "Requirements and evidence" })).toHaveCount(0);
     await expect(page.getByTestId("coverage-bar")).toHaveCount(0);
-    await expect(summaryTerms(page)).toHaveText(["For the interview · 1 (a CV cannot show these)"]);
+    await expect(summaryTerms(page)).toHaveText(["For the interview · 1 (worth asking about)"]);
     await expect(main(page).getByRole("definition")).toHaveText([
       "Authorisation to work in the EU",
     ]);

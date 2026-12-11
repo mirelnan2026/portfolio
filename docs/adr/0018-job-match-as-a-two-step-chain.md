@@ -997,3 +997,15 @@ Consequences: + the first analysis after a pause succeeds; + about 0.1–0.3 s l
 the read hidden behind extract; + no migration, seed, variable or platform setting. − Text that is not a job
 description, or has nothing checkable, still costs one read of public data (six queries), its result unused; − a
 read that hangs keeps an instance's timer for up to 10 s after such an answer.
+
+## Amendment (2026-12-11): the interview line's note
+
+The summary's last line reads **For the interview · N (worth asking about)** instead of "(a CV cannot show these)"
+(owner decision, 2026-12-11). The earlier note only explained why those requirements are not rows; the new one tells
+the recruiter what to do with them, which is the reason the line exists. The line, its count, its names and its place
+are unchanged.
+
+"Ask Mirel about" was set aside: it reads as an advertisement.
+
+Consequences: + the line invites a conversation instead of sounding like a gap; − it no longer says, in so many words,
+that a CV cannot show these requirements (the page's intro and the table, where they are not rows, still imply it).
