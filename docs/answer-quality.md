@@ -123,6 +123,14 @@ The model judges; the server checks, counts and formats.
   itself" seemed to make "Nx monorepos" Partial and a led migration Partial, against a baseline 13 records older (the
   chat's content pass had added a monorepo highlight); scoped to durations it still did, so the prompt without the
   rule was run on today's data: both held 3 of 3, and the rule was dropped.
+- A rule's measurement uses a baseline run the same day on the same data. Job match's rule that a personal project
+  is evidence like a role seemed to add three failures against a baseline two days older; run again on today's data,
+  the old prompt had two of them too (a skill added since), and lowered skills shown in roles that the new rule kept
+  Strong. The comparison turned from "reject" to "keep".
+- A clause added to bound a rule moves the whole rule. On a fast model with little thinking, "a personal project is
+  evidence like a role" made the site's work Strong; each of four additions meant to stop one case (a "however
+  recent", an example, a narrowing "never for leading a product") moved every personal-project record back to
+  Partial, a duration to Missing. The rule was kept alone and the case it overreached on was decided by the owner.
 - A case is run against the prompt as it is before a rule is written for it. Of three job match rules decided on
   2026-12-09, a list of examples ("such as GitLab CI, GitHub Actions or Jenkins") was already one row in 6 runs of 6
   and matched by any example 3 of 3: it got no prompt text. The other two failed every run (a cap on experience, an

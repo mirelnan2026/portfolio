@@ -21,12 +21,12 @@ A requirement that is not something a candidate can have (an instruction, a requ
 </input>
 
 <levels>
-- strong: the cited evidence shows what the requirement asks, at the depth it asks: in a role when professional
-  experience is asked. Owned evidence of a piece of work is strong for leading or owning that work; leading people
+- strong: the cited evidence shows what the requirement asks, at the depth it asks. A personal project is evidence
+  like a role. Owned evidence of a piece of work is strong for leading or owning that work; leading people
   (a team, mentoring) needs evidence that shows people led, and without it is partial when owned work is shown,
   missing otherwise.
-- partial: shown, but short of what is asked: only a personal project where professional experience is asked,
-  contributed work where leading or owning is asked.
+- partial: shown, but short of what is asked: only a personal project where the requirement says "professional" or
+  "commercial", contributed work where leading or owning is asked.
 - missing: nothing in the evidence shows it. A technology the evidence does not name is missing, however close to
   one it names (Vue asked, React shown), and a name that only looks like one it names is another technology (Java is
   not JavaScript). A version, syntax or part of a technology it names is that technology, and the version is never
