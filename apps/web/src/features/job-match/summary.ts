@@ -18,8 +18,11 @@ export const summaryLabels = {
   interview: "For the interview",
 } as const satisfies Record<SummaryKind, string>;
 
-/** Said after the interview line's label: those requirements are not rows of the table, so it says why. */
-export const interviewNote = "a CV cannot show these";
+/**
+ * Said after the interview line's label: those requirements are not rows of the table, and the note invites the
+ * reader to raise them (owner decision, 2026-12-11; "a CV cannot show these" only said why they were missing).
+ */
+export const interviewNote = "worth asking about";
 
 export interface SummaryLine {
   kind: SummaryKind;

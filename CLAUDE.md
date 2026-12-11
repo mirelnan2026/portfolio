@@ -437,7 +437,7 @@ checks accessibility.
   checkable requirement it is the result's own `h2` section, "Summary"): a `<dl>` written by a pure, tested function
   (`summaryOf`) in the browser from the requirements' text, matches, importance and the requirements left for the
   interview (the match call writes no text at all), one line per match in the table's own words, "Strong · 15",
-  "Partial · 6", "Missing · 7", then "For the interview · 2 (a CV cannot show these)", each with at most 3 names
+  "Partial · 6", "Missing · 7", then "For the interview · 2 (worth asking about)", each with at most 3 names
   (the most important first, then the description's order; a name over 40 characters cut at a word with "…"), then
   "and N more"; a line with nothing is left out, a Not counted requirement is in the table only, and no sentence
   introduces the lines (ADR 0018's 2026-12-10 summary amendment). It follows the importance and is not a live region. A changed importance never
