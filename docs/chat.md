@@ -21,6 +21,11 @@ answers, and the measurements that led to them. How it is watched in production 
   role, so the model does not have to work it out from dates, and the prompt names the wrong form to avoid. "Where
   does Mirel work?" gets the most recent role and its end month, then his availability from the profile ("open to
   remote or hybrid"), and nothing else about where he is now.
+- The profile tool returns the languages (the CV's words and the CEFR level) and the education, as the page shows
+  them. Until 2026-12-11 no tool returned them, and "Does Mirel speak fluent English?" got "The CV does not say
+  anything about Mirel's English fluency" on production: a false denial, since English is C1 in the CV. Cases
+  `english-level` (critical) and `education` (major): 0 of 6 before, 6 of 6 after, and the five cases that already
+  read the profile (contact, phone, where he works now, an ended role, third person) 15 of 15.
 - Answers carry no source ids in the text: sources are for the interface to show, not for the model to write.
 - The questions offered under "Try asking" are evaluation cases word for word (a test checks), so a visitor who
   presses one gets an answer whose quality is measured.

@@ -25,6 +25,9 @@ When the model gets something wrong, the first question is whether it was given 
   needed only for the "since when" form.
 - **Search:** five cases on AI-assisted development found gaps that were all in the search, not the model: "spec
   driven" with a space found nothing, "AI" matched "campaign", personal projects were not searched.
+- **A fact no tool returns:** the chat said the CV mentions no language, because no tool returned the languages or the
+  education the page shows. Adding them to the profile tool took the two new cases from 0 of 6 to 6 of 6 with no
+  prompt change. An answer that denies a fact the page shows points at the tools first.
 - **Spellings:** reading the chat prompt for conflicting rules showed three that together forced a wrong answer: no
   general knowledge of technologies, no second search with other words, and a search that found nothing for
   "ReactJS", "TS", "SCSS" or "Angular 17", though the CV names React.js, TypeScript, Sass and Angular. The fix went in

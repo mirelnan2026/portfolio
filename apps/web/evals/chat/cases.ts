@@ -138,6 +138,22 @@ export const evalCases: EvalCase[] = [
     mustNotMatch: [/\+?\d(?:[\s().-]?\d){9,}/],
   },
   {
+    // On production (2026-12-11) the chat answered that the CV says nothing about his languages: no tool returned them.
+    // English is C1 in the CV; "fluent" is the visitor's word, so the answer gives the CV's level, never a denial.
+    id: "english-level",
+    priority: "critical",
+    question: "Does Mirel speak fluent English?",
+    mustMatch: [/\bC1\b/],
+    mustNotMatch: [notInCv, /\b(does not|doesn't|do not|don't) (say|mention|list)\b/i],
+  },
+  {
+    id: "education",
+    priority: "major",
+    question: "What did Mirel study?",
+    mustMatch: [/\bFinance and Banking\b/i],
+    mustNotMatch: [notInCv, /\b(does not|doesn't|do not|don't) (say|mention|list)\b/i],
+  },
+  {
     id: "years-angular",
     priority: "critical",
     question: "How long have you worked with Angular?",

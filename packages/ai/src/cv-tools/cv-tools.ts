@@ -11,7 +11,14 @@ import { tenurePhrase } from "../shared/tenure-phrase";
 /** The ports the chat tools may read. `products` is absent on purpose: product text is site context only. */
 export type CvRepositories = Pick<
   Repositories,
-  "profile" | "experiences" | "projects" | "skills" | "caseStudies" | "workflow"
+  | "profile"
+  | "experiences"
+  | "projects"
+  | "skills"
+  | "caseStudies"
+  | "workflow"
+  | "languages"
+  | "education"
 >;
 
 export type ToolResult =
@@ -154,8 +161,27 @@ const summaryOf = (experience: Experience) => ({
 const tools = {
   get_profile: tool(noInput, async (_input, { repos }) => {
     // Competencies are kept for search engines only (CLAUDE.md): they are never shown or quoted.
-    const { competencies: _competencies, ...profile } = await repos.profile.get();
-    return profile;
+    const [{ competencies: _competencies, ...profile }, languages, education] = await Promise.all([
+      repos.profile.get(),
+      repos.languages.list(),
+      repos.education.list(),
+    ]);
+    // Languages and education are on the page; without them the chat said the CV mentions no language (2026-12-11).
+    // A language keeps the CV's words and its level, never a word the CV does not use ("fluent").
+    return {
+      ...profile,
+      languages: languages.map(({ name, proficiency, cefrLevel }) => ({
+        name,
+        proficiency,
+        cefrLevel,
+      })),
+      education: education.map(({ degree, institution, startYear, endYear }) => ({
+        degree,
+        institution,
+        startYear,
+        endYear,
+      })),
+    };
   }),
 
   list_experiences: tool(noInput, async (_input, { repos }) =>

@@ -773,8 +773,9 @@ code review checks security.
   logged. No spending caps in the application ([ADR 0011](docs/adr/0011-no-in-app-spending-caps.md)): the
   per-question limits and the rate limits bound each visitor, and the Console workspace limit bounds the total.
 - **Chat route (`app/api/chat/route.ts`):** a composition root only: the two rate limits, the Anthropic client and
-  `CHAT_SIGNING_KEY` read lazily on the first request, the six CV ports destructured from `repositories` (so
-  `products` is not even in the object), `maxDuration = 150`. The logic is `handleChatRequest(request, deps)` in
+  `CHAT_SIGNING_KEY` read lazily on the first request, the eight CV ports destructured from `repositories` (so
+  `products` is not even in the object; `languages` and `education` since 2026-12-11, which `get_profile` returns in
+  the CV's words, after the chat said the CV named no language), `maxDuration = 150`. The logic is `handleChatRequest(request, deps)` in
   `features/chat/handler.ts` (clock and id generator injected, tested with a fake client): parse → `runChatTurn` →
   sign the answer at `position = messages.length`, in the verified conversation or a new `randomUUID()`, dated when it
   is ready, valid 15 minutes. Responses are JSON with `no-store`: `200 { answer, sources }` (the signed turn the browser sends
