@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { isProductionDeployment } from "./src/lib/deployment";
+import { debugToolsEnv, isProductionDeployment } from "./src/lib/deployment";
 import { securityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
@@ -16,10 +16,13 @@ const nextConfig: NextConfig = {
   // the bundler drops the ChatPanel import, and none of the chat's JavaScript reaches the page.
   // JOB_MATCH_ENABLED is job match's kill switch, compared inline in its route and, once they exist, its entry points.
   // E2E_ERROR_PAGES adds the test hook that throws on `?e2e-error=page|global`: set in CI only, never on Vercel.
+  // DEBUG_TOOLS and DEBUG_BUILD come from VERCEL_ENV, never set by hand: empty on production, so the debug tools'
+  // code is dropped there (ADR 0021).
   env: {
     CHAT_ENABLED: process.env.CHAT_ENABLED ?? "",
     JOB_MATCH_ENABLED: process.env.JOB_MATCH_ENABLED ?? "",
     E2E_ERROR_PAGES: process.env.E2E_ERROR_PAGES ?? "",
+    ...debugToolsEnv(process.env),
   },
   // Next asks for a promise; the list is known at build time.
   headers: () =>

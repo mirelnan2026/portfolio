@@ -7,6 +7,7 @@ import type { PageImportance } from "../coverage";
 import type { ShownResult } from "../reducer";
 import { summaryOf } from "../summary";
 import { CoverageMeter } from "./coverage-meter";
+import { DebugCopy } from "./debug-copy";
 import { Requirements } from "./requirements";
 import { SummaryList } from "./summary-list";
 
@@ -83,6 +84,8 @@ export function JobMatchResult({
           <Caution />
         </section>
       )}
+      {/* Inline, never a helper: the build sees a constant and drops the debug code on production (ADR 0021). */}
+      {process.env.DEBUG_TOOLS === "true" ? <DebugCopy result={result} /> : null}
     </div>
   );
 }

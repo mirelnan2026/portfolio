@@ -179,6 +179,10 @@ turning it off takes the links, the page and the route away together.
 - **Raising everyone's daily limit:** change `JOB_MATCH_GLOBAL_DAILY_LIMIT` and redeploy; the counter itself
   (`ratelimit:job-match-global:<env>`) is a sliding window of 24 hours and needs no reset.
 
+**Debug tools** are not flags: they are built into every build except production's, decided from `VERCEL_ENV`, with
+nothing to set on Vercel ([ADR 0021](adr/0021-debug-tools-off-production.md)). To check a change to one, build with
+`VERCEL_ENV=production` and search `.next/static` and `.next/server` for its text: it must be in neither.
+
 ## Error monitoring (Sentry)
 
 Server errors only, no visitor data ([ADR 0014](adr/0014-error-monitoring-sentry.md)). One organization in the EU
