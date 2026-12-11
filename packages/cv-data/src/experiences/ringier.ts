@@ -53,6 +53,8 @@ export const ringier = {
       "jsx",
       "socket-io",
       "git",
+      "github",
+      "code-review",
       "jira",
       "css",
       "bootstrap",

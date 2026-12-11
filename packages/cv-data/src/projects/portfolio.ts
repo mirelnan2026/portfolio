@@ -167,6 +167,16 @@ export const portfolio = {
       sourceSlug: "portfolio-brief",
     },
     { skillSlug: "git", contextNote: null, sourceSlug: "portfolio-brief" },
+    {
+      skillSlug: "github",
+      contextNote: "The public repository, pull requests and CI on GitHub Actions",
+      sourceSlug: "portfolio-brief",
+    },
+    {
+      skillSlug: "code-review",
+      contextNote: "Every step reviewed before its pull request",
+      sourceSlug: "portfolio-brief",
+    },
     { skillSlug: "nodejs", contextNote: null, sourceSlug: "portfolio-brief" },
     { skillSlug: "responsive-web-design", contextNote: null, sourceSlug: "portfolio-brief" },
     {
