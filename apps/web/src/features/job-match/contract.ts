@@ -34,6 +34,8 @@ export interface ResultRow {
   minMonths: number | null;
   match: MatchLevel;
   years: YearsCheck | null;
+  /** What the CV does not name but its skills do the same job as, when the related skills made the row Partial. */
+  similarTo: string[];
   evidence: ShownEvidence[];
 }
 

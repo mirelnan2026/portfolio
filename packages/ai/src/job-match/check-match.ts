@@ -1,4 +1,4 @@
-import { fail, ok, type Result } from "@mirelnan/domain";
+import { fail, ok, technologiesIn, type NamedSkill, type Result } from "@mirelnan/domain";
 import { careerEvidenceId, type EvidenceList } from "./evidence";
 import type { ExtractedRequirement, MatchLevel, MatchResult } from "./schemas";
 
@@ -24,6 +24,11 @@ export interface CheckedMatch {
   match: MatchLevel;
   evidenceIds: string[];
   years: YearsCheck | null;
+  /**
+   * The technologies the requirement asks that the CV does not name, when the related skills raised a Missing to
+   * Partial ("Vue.js": the row's skills are similar to it); empty otherwise.
+   */
+  similarTo: string[];
 }
 
 export type MatchCheckFailure =
@@ -76,11 +81,64 @@ function checkYears(
   };
 }
 
+/** The requirement kinds the related skills apply to: a tool or a way of working, never leading, a domain or the rest. */
+const relatedKinds: ReadonlySet<ExtractedRequirement["kind"]> = new Set(["technology", "practice"]);
+
+/**
+ * A skill's name from its evidence line, "<name> (<category>): used …". String searches, not a regular expression with
+ * a greedy group (CodeQL flags those as polynomial on repeated input).
+ */
+function skillName(text: string): string | undefined {
+  const end = text.indexOf("): used ");
+  const open = end < 0 ? -1 : text.lastIndexOf(" (", end);
+  if (open <= 0 || !/^[a-z-]+$/.test(text.slice(open + 2, end))) return undefined;
+  return text.slice(0, open);
+}
+
+/**
+ * The CV skills the evidence lists, read from their lines ("React.js (frontend): used …"): the names the related
+ * skills are matched against, the same in a saved evaluation record as in a live analysis. Exported for its tests.
+ */
+export function skillsOf(evidence: Pick<EvidenceList, "items">): NamedSkill[] {
+  return evidence.items.flatMap(({ id, text }) => {
+    if (!id.startsWith(skillPrefix)) return [];
+    const name = skillName(text);
+    return name === undefined ? [] : [{ slug: id.slice(skillPrefix.length), name }];
+  });
+}
+
+/**
+ * The related skills (owner decision, 2026-12-12; ADR 0018): a Missing on a technology or a practice the CV does not
+ * name, but whose job a CV skill does, becomes Partial and cites those skills ("Vue.js" with React.js and Angular); a
+ * Missing on another name for a CV skill ("React Query") becomes Strong. Only from the owner's lists, never the
+ * model's judgement of what is similar, and only when every technology the requirement names is in them: a CV skill
+ * named there was the model's to judge, and one with no equivalent ("Vue and Docker") keeps it Missing. It never
+ * lowers a match, and never touches one the model did not answer Missing.
+ */
+function checkRelated(
+  match: MatchLevel,
+  requirement: ExtractedRequirement,
+  skills: readonly NamedSkill[],
+  knownEvidence: ReadonlySet<string>,
+): { match: MatchLevel; evidenceIds: string[]; similarTo: string[] } | null {
+  if (match !== "missing" || !relatedKinds.has(requirement.kind)) return null;
+  const hits = technologiesIn(requirement.text, skills);
+  if (hits.length === 0 || hits.some(({ kind }) => kind === "skill" || kind === "missing")) {
+    return null;
+  }
+  const evidenceIds = [
+    ...new Set(hits.flatMap((hit) => hit.skills.map(({ slug }) => `${skillPrefix}${slug}`))),
+  ].filter((id) => knownEvidence.has(id));
+  if (evidenceIds.length === 0) return null;
+  const similarTo = hits.filter(({ kind }) => kind === "related").map(({ name }) => name);
+  return { match: similarTo.length > 0 ? "partial" : "strong", evidenceIds, similarTo };
+}
+
 /**
  * Checks the match call's result against what was sent (ADR 0018): every requirement answered exactly once and no
  * other, every evidence id one the list holds, Strong and Partial with evidence and Missing without. A result that
- * fails is rejected whole, never corrected; one that passes gets the years check. The order of the answers is the
- * order of the requirements sent.
+ * fails is rejected whole, never corrected; one that passes gets the related skills, then the years check. The order
+ * of the answers is the order of the requirements sent.
  */
 export function checkMatch(
   sent: readonly SentRequirement[],
@@ -90,6 +148,7 @@ export function checkMatch(
   const requirementOf = new Map(sent.map(({ id, requirement }) => [id, requirement]));
   const knownEvidence = new Set(evidence.items.map(({ id }) => id));
   const answered = new Map<string, CheckedMatch>();
+  const skills = skillsOf(evidence);
 
   for (const answer of result.matches) {
     const requirement = requirementOf.get(answer.requirementId);
@@ -108,20 +167,25 @@ export function checkMatch(
       return fail("match-without-evidence");
     }
 
+    const related = checkRelated(answer.match, requirement, skills, knownEvidence);
+    const raised = related ?? { match: answer.match, evidenceIds, similarTo: [] };
+    // The years check runs after: "3 years of Vue" raised to Partial stays Partial, and a raised Strong
+    // ("3 years of React Query") keeps it only if the skill's own years reach the ask.
     const { match, years } =
       requirement.minMonths === null
-        ? { match: answer.match, years: null }
+        ? { match: raised.match, years: null }
         : checkYears(
-            answer.match,
-            evidenceIds,
+            raised.match,
+            raised.evidenceIds,
             { ...requirement, minMonths: requirement.minMonths },
             evidence,
           );
     answered.set(answer.requirementId, {
       requirementId: answer.requirementId,
       match,
-      evidenceIds,
+      evidenceIds: raised.evidenceIds,
       years,
+      similarTo: raised.similarTo,
     });
   }
 

@@ -12,6 +12,7 @@ function row(text: string, match: MatchLevel): ResultRow {
     minMonths: null,
     match,
     years: null,
+    similarTo: [],
     evidence: [],
   };
 }

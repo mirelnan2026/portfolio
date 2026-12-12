@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkMatch, withRequirementIds, type SentRequirement } from "./check-match";
+import { checkMatch, skillsOf, withRequirementIds, type SentRequirement } from "./check-match";
 import type { EvidenceList } from "./evidence";
 import type { ExtractedRequirement, RequirementMatch } from "./schemas";
 
@@ -22,13 +22,26 @@ const answer = (overrides: Partial<RequirementMatch> = {}): RequirementMatch => 
 const evidence: EvidenceList = {
   items: [
     { id: "career", text: "Professional experience: more than 17 years." },
-    { id: "skill:react", text: "React: used 4 years." },
-    { id: "skill:angular", text: "Angular: used more than 10 years." },
+    { id: "skill:react", text: "React.js (frontend): used 4 years, in roles at JWP Connatix." },
+    {
+      id: "skill:angular",
+      text: "Angular (frontend): used more than 10 years, in roles at JWP Connatix.",
+    },
+    {
+      id: "skill:tanstack-query",
+      text: "TanStack Query (frontend): used 2 years, in roles at JWP Connatix.",
+    },
+    {
+      id: "skill:aws",
+      text: "Amazon Web Services (AWS) (cloud): used 2 years, in roles at JWP Connatix.",
+    },
     { id: "highlight:jwp-connatix:2", text: "Owned the metering and billing surface." },
   ],
   skillMonths: new Map([
     ["react", 48],
     ["angular", 125],
+    ["tanstack-query", 24],
+    ["aws", 24],
   ]),
   careerMonths: 210,
 };
@@ -64,8 +77,9 @@ describe("checkMatch", () => {
           match: "strong",
           evidenceIds: ["skill:react"],
           years: null,
+          similarTo: [],
         },
-        { requirementId: "r2", match: "missing", evidenceIds: [], years: null },
+        { requirementId: "r2", match: "missing", evidenceIds: [], years: null, similarTo: [] },
       ],
     });
   });
@@ -221,5 +235,117 @@ describe("checkMatch, the years check", () => {
     expect(yearsOf(12, {}).years).not.toBeNull();
     const result = check([answer(), answer({ requirementId: "r2" })]);
     expect(result.ok && result.value.map(({ years }) => years)).toEqual([null, null]);
+  });
+});
+
+describe("skillsOf", () => {
+  it.each([
+    ["no category", "React.js: used 4 years"],
+    ["a category that is not a slug", "React.js (Front End): used 4 years"],
+    ["no name", " (frontend): used 4 years"],
+  ])("reads no name from a line with %s", (_, text) => {
+    expect(skillsOf({ items: [{ id: "skill:react", text }] })).toEqual([]);
+  });
+
+  it("reads a line of repeated brackets in linear time", () => {
+    const started = performance.now();
+    skillsOf({ items: [{ id: "skill:odd", text: " (".repeat(50_000) + "): used " }] });
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
+  it("reads each skill's name from its line, a name with its own bracket included", () => {
+    expect(skillsOf(evidence)).toEqual([
+      { slug: "react", name: "React.js" },
+      { slug: "angular", name: "Angular" },
+      { slug: "tanstack-query", name: "TanStack Query" },
+      { slug: "aws", name: "Amazon Web Services (AWS)" },
+    ]);
+  });
+});
+
+describe("checkMatch, the related skills", () => {
+  const one = (
+    text: string,
+    kind: ExtractedRequirement["kind"] = "technology",
+    minMonths: number | null = null,
+  ) => withRequirementIds([requirement({ text, kind, minMonths })]);
+  const missing = answer({ match: "missing", evidenceIds: [] });
+  const only = (result: ReturnType<typeof check>) => (result.ok ? result.value[0] : undefined);
+
+  it.each(["Vue.js", "vue", "VUE", "Experience with VueJS"])(
+    "raises a Missing on %j to Partial, citing the CV skills that do the same job",
+    (text) => {
+      expect(only(check([missing], one(text)))).toEqual({
+        requirementId: "r1",
+        match: "partial",
+        evidenceIds: ["skill:react", "skill:angular"],
+        years: null,
+        similarTo: ["Vue.js"],
+      });
+    },
+  );
+
+  it("raises a Missing on another name for a CV skill to Strong, with nothing similar to name", () => {
+    expect(only(check([missing], one("React Query")))).toMatchObject({
+      match: "strong",
+      evidenceIds: ["skill:tanstack-query"],
+      similarTo: [],
+    });
+  });
+
+  it("applies to a practice too (CI tools, ways of working)", () => {
+    expect(only(check([missing], one("AWS Lambda", "practice")))).toMatchObject({
+      match: "partial",
+      evidenceIds: ["skill:aws"],
+    });
+  });
+
+  it.each([
+    ["a technology with no equivalent beside it", "Vue.js and Docker"],
+    ["a CV skill beside it: the model judged that one", "Vue.js and React"],
+    ["no technology at all", "Writing clean code"],
+  ])("keeps Missing with %s (%j)", (_case, text) => {
+    expect(only(check([missing], one(text)))).toMatchObject({
+      match: "missing",
+      evidenceIds: [],
+      similarTo: [],
+    });
+  });
+
+  it.each(["leadership", "domain", "other"] as const)(
+    "never applies to a %s requirement: leading or knowing a field is not a tool",
+    (kind) => {
+      expect(only(check([missing], one("Leading the move to Vue.js", kind)))).toMatchObject({
+        match: "missing",
+      });
+    },
+  );
+
+  it.each(["strong", "partial"] as const)("never touches a %s answer", (match) => {
+    const given = answer({ match, evidenceIds: ["skill:react"] });
+    expect(only(check([given], one("Vue.js")))).toMatchObject({
+      match,
+      evidenceIds: ["skill:react"],
+      similarTo: [],
+    });
+  });
+
+  it("cites only skills the evidence holds: none, and the row stays Missing", () => {
+    const withoutFrontend = {
+      ...evidence,
+      items: evidence.items.filter(({ id }) => id !== "skill:react" && id !== "skill:angular"),
+    };
+    const result = checkMatch(one("Vue.js"), withoutFrontend, { matches: [missing] });
+    expect(result.ok && result.value[0]).toMatchObject({ match: "missing", similarTo: [] });
+  });
+
+  it("runs the years check after: a raised Strong without the years asked becomes Partial", () => {
+    expect(only(check([missing], one("3 years of React Query", "technology", 36)))).toEqual({
+      requirementId: "r1",
+      match: "partial",
+      evidenceIds: ["skill:tanstack-query"],
+      years: { asked: 36, shown: 24 },
+      similarTo: [],
+    });
   });
 });

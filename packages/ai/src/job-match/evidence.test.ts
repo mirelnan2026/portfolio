@@ -8,6 +8,7 @@ import type {
   Skill,
 } from "@mirelnan/domain";
 import { describe, expect, it } from "vitest";
+import { skillsOf } from "./check-match";
 import {
   buildEvidence,
   careerEvidenceId,
@@ -313,6 +314,17 @@ describe("buildEvidence", () => {
 
   it("lists a role without phases with no phase record", () => {
     expect(evidence.items.some(({ id }) => id.startsWith("phase:softelligence"))).toBe(false);
+  });
+
+  it("writes each skill's line so the match check reads its name back (the related skills match on it)", () => {
+    const listed = evidence.items.filter(({ id }) => id.startsWith("skill:"));
+    expect(skillsOf(evidence)).toEqual(
+      listed.map(({ id }) => {
+        const slug = id.slice("skill:".length);
+        return { slug, name: data.skills.find((skill) => skill.slug === slug)?.name };
+      }),
+    );
+    expect(listed.length).toBeGreaterThan(0);
   });
 
   it("never carries a product: products are site context only", () => {

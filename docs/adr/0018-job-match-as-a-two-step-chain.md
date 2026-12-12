@@ -1192,3 +1192,44 @@ skill, a known variation). To watch: a level above the one shown now reads furth
 Missing 2 of 3 in the full run (Partial 5 of 5 in the targeted one) and "Native English speaker" Missing 3 of 3; the
 cases keep Partial for both, since the page then shows the level the CV has, and the counters planned for likely
 wrong answers will show how often it happens with real descriptions.
+
+## Amendment (2026-12-12): related skills, applied by code after the match
+
+The rule "a technology the CV does not name is Missing, however close to one it names" kept answers honest, but left a
+recruiter without what the CV does show: "Vue.js" read "Not in the CV." beside React and Angular, and the real
+descriptions the owner tried asked often for an equivalent of a skill the CV has (another cloud, AI coding tool, CI
+service, test runner or state library).
+
+Decided on 2026-12-12 (owner): **a list of related skills, the owner's, applied by code after the match**, the way the
+years check is. `technologiesIn` (`domain/rules/related-skills.ts`, shared with the chat) reads which technologies a
+requirement names and, for each, whether it is a CV skill, another name for one (React Query, TanStack Query), one
+that does the same job (Vue.js: React.js, Angular) or one with no equivalent (Docker). A row the model answered
+Missing, on a technology or a practice, whose every technology is in the lists becomes **Partial**, citing the CV
+skills that do the job, or **Strong** for another name; the row carries `similarTo` and the page shows "React.js · 4
+years · similar to Vue.js". The years check runs after it.
+
+- The model never judges what is similar: the match prompt keeps its rule, so its answers do not move, and the same
+  description gives the same rows.
+- Only the owner's lists, kept short; a name that is also a common English word ("Less", "Flow", "SAFe") stays out.
+  Matching ignores case and spelling ("vue js") and finds whole words only; the longest name wins ("GitHub Actions"
+  is not GitHub). An entry names only what the CV does not: `cv-data`'s tests fail when one becomes a skill, and at
+  run time a skill wins over an entry anyway.
+- Never for leading, a domain or anything else: a requirement to lead a move to Vue is not shown by React. A CV skill
+  named beside it leaves the row to the model; one with no equivalent ("Vue.js and Docker") keeps it Missing. It
+  never lowers a match and never touches one the model did not answer Missing.
+- The lists sit in the domain, not in the data: they are a rule for matching, like the chat's abbreviations, not a
+  claim about the owner, and CI must read them (the skills matrix is private).
+
+Alternatives considered: the lists in the skills matrix or the database (a rule stored as a claim, unreadable by CI,
+one more migration); the lists given to the model (any new text in the prompt or the evidence moved other answers,
+measured on 2026-12-11); keeping Missing (honest, but silent on what the CV shows).
+
+Measured without a model call: every saved full run regraded with the new code and the cases updated to the rule
+(`neighbouring`, `ai-not-shown`, `adjacent-tools`, `years-wrong-skill` and `name-confusion` now expect Partial on the
+CV skill, never Strong) scores at least what it scored on main: 94, 84, 100, 96, 93, 99, 93, 97 and 99 against 92,
+81, 100, 96, 93, 99, 92, 97 and 99; critical 37, 36, 36, 34, 33, 38, 37, 37, 37 against 35, 33, 36, 34, 33, 38, 36,
+37, 37. A new case, `related-skills`, needs a live run.
+
+Consequences: + a recruiter reads what the CV shows instead of a bare Missing, the same in job match and the chat; +
+deterministic, measured for free on saved runs; + nothing new for the model to weigh; − the coverage rises by half a
+point per such row; − the lists need care, and a missed equivalent stays Missing until it is added.
