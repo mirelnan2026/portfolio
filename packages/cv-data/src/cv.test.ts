@@ -164,11 +164,11 @@ describe("related skills", () => {
     const withoutNotes = JSON.parse(
       JSON.stringify(cvData, (key, value: unknown) => (key === "contextNote" ? undefined : value)),
     ) as unknown;
-    const named = textsOf(withoutNotes).flatMap((text) =>
-      technologiesIn(text, cvData.skills)
-        .filter(({ kind }) => kind === "related" || kind === "missing")
-        .map(({ name }) => `${name}: ${text.slice(0, 60)}`),
-    );
+    // One call over every text (0.6 ms a call, and a call per text timed out under turbo): " | " stays in the
+    // normalised text, so no name is read across two texts.
+    const named = technologiesIn(textsOf(withoutNotes).join(" | "), cvData.skills)
+      .filter(({ kind }) => kind === "related" || kind === "missing")
+      .map(({ name }) => name);
     expect(named).toEqual([]);
   });
 });
