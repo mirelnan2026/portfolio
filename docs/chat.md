@@ -219,7 +219,8 @@ answers, and the measurements that led to them. How it is watched in production 
   once per technology: right, if clumsy.
 - **NgRx left the CV (2026-12-12).** The Sware brief showed the store there was NGXS, so the CV dropped NgRx and the
   lists made it a related technology of NGXS and Redux. `related-ngrx` asks for it and expects "not in the CV" with
-  NGXS named; job match's `neighbouring` case is its twin. Not run yet.
+  NGXS named; job match's `neighbouring` case is its twin. It passed 3 of 3 ($0.0020), each answer "NgRx is not in
+  the CV. He has used NGXS and Redux, similar technologies."
 - Every run records the answer, the tools called, the number of model requests, the cost and the time per question.
 - Runs are repeated after each change to the prompt, the tools or the data, and periodically, to notice changes made
   by the model provider.
