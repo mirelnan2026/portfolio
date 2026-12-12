@@ -20,7 +20,6 @@ export const ranking = [
   "AI-Driven Development",
   "JavaScript",
   "RxJS",
-  "NgRx",
   "Next.js",
   "Web Content Accessibility Guidelines (WCAG)",
   "GraphQL",

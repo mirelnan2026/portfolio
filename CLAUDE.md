@@ -830,7 +830,7 @@ code review checks security.
   `{ kind: "alias", technology, skill }` (without it the model said "React Query is not in the CV under that name",
   1 run in 3); the
   prompt answers it "<technology> is not in the CV. He has used <similarSkills>, similar technologies." and names no
-  other skill as similar (cases `related-vue`, `related-vue-ro`, `not-in-cv-java`, `related-cypress`, `related-jenkins`, `related-and-missing`,
+  other skill as similar (cases `related-vue`, `related-vue-ro`, `not-in-cv-java`, `related-cypress`, `related-jenkins`, `related-ngrx`, `related-and-missing`,
   `alias-react-query`, `ai-not-in-cv-copilot`; data fact `expect: "related"`). The similar skills get source chips
   when the answer names them.
 - **Database:** the runtime uses a read-only Postgres role; migrations/seed use a separate role; TLS required; queries
@@ -898,12 +898,12 @@ Claims about the owner come **only** from registered sources ([ADR 0006](docs/ad
 [0008](docs/adr/0008-skills-matrix-source.md)). Each source is a record in `cv-data` (`{ slug, kind, title }`); every
 claim points to one with `sourceSlug`. The kinds are fixed in `domain`:
 
-| Kind               | Document                                                                                                                                                   | Rules                                    |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `cv`               | the owner's CV                                                                                                                                             | used as written                          |
-| `employment-brief` | owner's notes on client work, today `jwx-brief` (the JWX work and its phases, the four case studies, owned vs contributed, context notes, the AI workflow) | exclusions + confidentiality rules below |
-| `project-brief`    | owner's notes on a personal project they fully own                                                                                                         | only released, public facts              |
-| `skills-matrix`    | owner's list of the technologies used in each role, the full version of the CV's "Technologies" lines                                                      | names as in the CV                       |
+| Kind               | Document                                                                                                                                                                                                                                         | Rules                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| `cv`               | the owner's CV                                                                                                                                                                                                                                   | used as written                          |
+| `employment-brief` | owner's notes on client work, today `jwx-brief` (the JWX work and its phases, the four case studies, owned vs contributed, context notes, the AI workflow) and `sware-brief` (the Sware contract, its two phases, ten highlights, context notes) | exclusions + confidentiality rules below |
+| `project-brief`    | owner's notes on a personal project they fully own                                                                                                                                                                                               | only released, public facts              |
+| `skills-matrix`    | owner's list of the technologies used in each role, the full version of the CV's "Technologies" lines                                                                                                                                            | names as in the CV                       |
 
 Documents are transcription material only: the app and the AI never read them, and their location is never stored in
 the data. Adding a source is approving it, so it goes through review. Never add a claim without a `sourceSlug` that
@@ -917,8 +917,10 @@ points to a registered source.
   `profile.competencies`, used only for SEO (`knowsAbout`) and never shown.
 - Every skill is linked to at least one experience or personal project (a content test). A skill used only in a
   project (the site's own stack) is linked there, with the project brief as its source. A link's source is `cv` when the role's
-  "Technologies" line names it (that line is also the card order), the JWX brief when the brief states it (with its
-  context note), otherwise `skills-matrix`. JWX links carry the phase where the skill was used in only one.
+  "Technologies" line names it (that line is also the card order), an employment brief when the brief states it (with
+  its context note), otherwise `skills-matrix`. A link carries the phase where the skill was used in only one: the
+  matrix's (a skill on two phases' rows is the whole experience), or the brief's where the matrix row has none (Sware).
+  NgRx left the CV on 2026-12-12 (the Sware brief: the store was NGXS); it is a related technology of NGXS and Redux.
 - Years per skill come from these links: the union of the periods (the phase's when there is one, the project's for a
   project link), so overlaps count once ([ADR 0009](docs/adr/0009-personal-projects-in-skill-years.md)). Never state
   years that the links don't give.
@@ -974,6 +976,14 @@ the suite's advertising side) and `video-platform-dashboard` (2025-01 – 2026-1
 Dashboard product); the first phase is linked to the JWX Portal product. The phase months come from the brief. A CV
 bullet the brief places in a phase gets that `phaseSlug`; a CV bullet the brief does not place stays on the experience.
 The brief adds only work the CV does not mention; its details on work the CV already lists go into the case studies.
+
+### Sware phases
+
+Two phases, as in `sware-brief` (approved 2026-12-12): `document-authoring` (2020-09 – 2021-04) and
+`validation-platform` (2021-09 – 2023-02), both `life-sciences`; the months between them belong to neither, and the
+Res_Q product stays on the experience. The CV's two bullets cover the whole contract (`phaseSlug: null`); the brief adds
+ten highlights (the Angular 11 upgrade and the Jest setup owned, the rest contributed) and nine context notes. No case
+study.
 
 ### Confidentiality (applies to site, data, chat, job match, MCP)
 
