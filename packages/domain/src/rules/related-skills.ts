@@ -188,12 +188,16 @@ export const skillAliases: readonly SkillAlias[] = [
   { names: ["Accessibility", "a11y"], skill: "wcag" },
   { names: ["Agile"], skill: "scrum" },
   // The forms job descriptions use where the CV's name has another word or number (2026-12-12). A bare word that is
-  // also plain English stays out: "REST" ("the rest of"), "end-to-end" ("end-to-end ownership").
+  // also plain English or Romanian stays out: "REST" ("the rest of"), "end-to-end" ("end-to-end ownership"), "CI".
   { names: ["Apollo Client", "Apollo"], skill: "apollo-graphql" },
   { names: ["Tailwind"], skill: "tailwind-css" },
   { names: ["WebSocket"], skill: "websockets" },
   { names: ["REST API", "RESTful"], skill: "rest-apis" },
-  { names: ["Continuous Integration", "Continuous Delivery", "CI"], skill: "ci-cd" },
+  // Never a bare "CI": in Romanian "ci" means "but" ("nu doar React, ci și…").
+  {
+    names: ["Continuous Integration", "Continuous Delivery", "CI pipeline", "CI pipelines"],
+    skill: "ci-cd",
+  },
   { names: ["LLMs", "Large Language Model"], skill: "llm" },
   { names: ["AI Agent"], skill: "ai-agents" },
   { names: ["Agentic AI", "Agentic Development"], skill: "agentic-ai-development" },
@@ -256,13 +260,16 @@ export interface TechnologyHit {
  * space, and a trailing "js" joined to its word ("Vue.js", "vue js", "VueJS" all read "vuejs"). Exported for its tests.
  */
 export function normalizeTechText(text: string): string {
-  return text
-    .normalize("NFKC")
-    .toLowerCase()
-    .replace(/[._/\-–—()]+/g, " ")
-    .replace(/(\w) js\b/g, "$1js")
-    .replace(/\s+/g, " ")
-    .trim();
+  return (
+    text
+      .normalize("NFKC")
+      .toLowerCase()
+      // "Vue.js", "Vue-js", "Vue js" and "VueJS" are one word; "TS/JS" is two, so the join comes before "/" is a space.
+      .replace(/(\w)[. _-]js\b/g, "$1js")
+      .replace(/[._/\-–—()]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+  );
 }
 
 /**

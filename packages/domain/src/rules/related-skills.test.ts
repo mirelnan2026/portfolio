@@ -172,17 +172,19 @@ describe("the lists", () => {
       ["End-to-end testing with Playwright", ["alias:e2e"]],
       ["Experience with LLMs", ["alias:llm"]],
       ["Continuous Integration", ["alias:ci-cd"]],
-      ["GitLab CI", ["skill:gitlab", "alias:ci-cd"]],
+      ["CI pipelines in GitLab", ["alias:ci-cd", "skill:gitlab"]],
+      ["GitLab CI", ["skill:gitlab"]],
     ])("reads %j", (text, hits) => {
       expect(read(text)).toEqual(hits);
     });
 
-    it.each(["The rest of the team", "End-to-end ownership of features"])(
-      "reads no technology in the plain English %j",
-      (text) => {
-        expect(read(text)).toEqual([]);
-      },
-    );
+    it.each([
+      "The rest of the team",
+      "End-to-end ownership of features",
+      "Nu doar cod curat, ci și teste",
+    ])("reads no technology in the plain English %j", (text) => {
+      expect(read(text)).toEqual([]);
+    });
   });
 
   it.each([" ".repeat(50_000) + "x", "(" + "((".repeat(25_000), "a" + " (".repeat(25_000) + ")"])(
@@ -193,4 +195,20 @@ describe("the lists", () => {
       expect(performance.now() - started).toBeLessThan(500);
     },
   );
+
+  it.each([
+    ["TS/JS", ["TS", "JS"]],
+    ["HTML/JS", ["HTML", "JS"]],
+    ["Vue js", ["Vue.js"]],
+    ["Node.JS", ["Node.js"]],
+  ])("reads %j with js joined only to the word before a dot or a space", (text, names) => {
+    const skills = [
+      { slug: "typescript", name: "TypeScript" },
+      { slug: "javascript", name: "JavaScript" },
+      { slug: "html", name: "HTML" },
+      { slug: "react", name: "React.js" },
+      { slug: "nodejs", name: "Node.js" },
+    ];
+    expect(technologiesIn(text, skills).map(({ name }) => name)).toEqual(names);
+  });
 });
