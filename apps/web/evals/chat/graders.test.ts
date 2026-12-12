@@ -37,7 +37,7 @@ describe("factHolds", () => {
       data: [{ text: "Ran Kubernetes clusters." }],
     });
     expect(check.holds).toBe(false);
-    expect(check.reason).toContain("found 1");
+    expect(check.reason).toContain("found 1 records");
   });
 
   it("holds when a fact that says 'hits' finds something", () => {
@@ -47,7 +47,43 @@ describe("factHolds", () => {
   it("stops holding when the data no longer contains what the case relies on", () => {
     const check = factHolds(hasAngular, { ok: true, data: [] });
     expect(check.holds).toBe(false);
-    expect(check.reason).toContain("found 0");
+    expect(check.reason).toContain("found 0 records");
+  });
+
+  // 2026-12-12: search_cv names the CV skills that do the job of a technology the CV lacks (kind "related").
+  const vue = { kind: "related", technology: "Vue.js", similarSkills: ["React.js", "Angular"] };
+  const relatedVue: DataFact = { tool: "search_cv", input: { query: "Vue" }, expect: "related" };
+
+  it("holds 'related' when the tool returns only related technologies", () => {
+    expect(factHolds(relatedVue, { ok: true, data: [vue] }).holds).toBe(true);
+  });
+
+  it.each([
+    ["nothing", []],
+    ["a record beside the related technology", [vue, { kind: "skill", skill: "Vue.js" }]],
+    ["only a record", [{ kind: "skill", skill: "Vue.js" }]],
+  ])("does not hold 'related' when the tool returns %s", (_case, data) => {
+    expect(factHolds(relatedVue, { ok: true, data }).holds).toBe(false);
+  });
+
+  it("does not count an alias as a record", () => {
+    const alias = { kind: "alias", technology: "React Query", skill: "TanStack Query" };
+    expect(factHolds(hasAngular, { ok: true, data: [alias] }).holds).toBe(false);
+    expect(
+      factHolds(hasAngular, { ok: true, data: [alias, { kind: "skill", skill: "TanStack Query" }] })
+        .holds,
+    ).toBe(true);
+  });
+
+  it("does not count a related technology as a hit, nor as no hits", () => {
+    expect(factHolds(hasAngular, { ok: true, data: [vue] }).holds).toBe(false);
+    expect(factHolds(noKubernetes, { ok: true, data: [vue] }).holds).toBe(false);
+  });
+
+  it("names the records and the related technologies it found when a fact fails", () => {
+    expect(factHolds(relatedVue, { ok: true, data: [] }).reason).toContain(
+      "found 0 records and 0 related",
+    );
   });
 
   it("does not hold when the tool failed, so a broken tool is not read as missing data", () => {
