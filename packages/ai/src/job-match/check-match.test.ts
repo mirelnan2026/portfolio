@@ -239,6 +239,20 @@ describe("checkMatch, the years check", () => {
 });
 
 describe("skillsOf", () => {
+  it.each([
+    ["no category", "React.js: used 4 years"],
+    ["a category that is not a slug", "React.js (Front End): used 4 years"],
+    ["no name", " (frontend): used 4 years"],
+  ])("reads no name from a line with %s", (_, text) => {
+    expect(skillsOf({ items: [{ id: "skill:react", text }] })).toEqual([]);
+  });
+
+  it("reads a line of repeated brackets in linear time", () => {
+    const started = performance.now();
+    skillsOf({ items: [{ id: "skill:odd", text: " (".repeat(50_000) + "): used " }] });
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
   it("reads each skill's name from its line, a name with its own bracket included", () => {
     expect(skillsOf(evidence)).toEqual([
       { slug: "react", name: "React.js" },

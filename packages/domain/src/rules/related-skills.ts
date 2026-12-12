@@ -273,15 +273,28 @@ const commonWords: ReadonlySet<string> = new Set(["next", "express"]);
 
 function skillForms(name: string): string[] {
   const forms = new Set([normalizeTechText(name)]);
-  const bracket = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(name);
+  const bracket = splitBracket(name);
   if (bracket) {
-    forms.add(normalizeTechText(bracket[1] ?? ""));
-    forms.add(normalizeTechText(bracket[2] ?? ""));
+    forms.add(normalizeTechText(bracket.before));
+    forms.add(normalizeTechText(bracket.inside));
   }
   const withoutJs = /^(.{3,})js$/.exec(normalizeTechText(name).replace(/ /g, ""));
   if (withoutJs?.[1] !== undefined && !commonWords.has(withoutJs[1])) forms.add(withoutJs[1]);
   forms.delete("");
   return [...forms];
+}
+
+/**
+ * A name ending in a bracket, split in two ("Amazon Web Services (AWS)"). String searches, not a regular expression:
+ * one with a lazy group before optional spaces backtracks polynomially on many spaces or brackets (CodeQL).
+ */
+function splitBracket(name: string): { before: string; inside: string } | null {
+  const trimmed = name.trim();
+  if (!trimmed.endsWith(")")) return null;
+  const open = trimmed.lastIndexOf("(");
+  const inside = trimmed.slice(open + 1, -1);
+  if (open < 0 || inside.trim() === "") return null;
+  return { before: trimmed.slice(0, open), inside };
 }
 
 function escapeRegExp(text: string): string {

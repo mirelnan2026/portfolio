@@ -184,4 +184,13 @@ describe("the lists", () => {
       },
     );
   });
+
+  it.each([" ".repeat(50_000) + "x", "(" + "((".repeat(25_000), "a" + " (".repeat(25_000) + ")"])(
+    "reads a skill name of repeated spaces or brackets in linear time",
+    (name) => {
+      const started = performance.now();
+      technologiesIn("React", [{ slug: "odd", name }]);
+      expect(performance.now() - started).toBeLessThan(500);
+    },
+  );
 });

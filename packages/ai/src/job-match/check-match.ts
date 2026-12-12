@@ -85,13 +85,24 @@ function checkYears(
 const relatedKinds: ReadonlySet<ExtractedRequirement["kind"]> = new Set(["technology", "practice"]);
 
 /**
+ * A skill's name from its evidence line, "<name> (<category>): used …". String searches, not a regular expression with
+ * a greedy group (CodeQL flags those as polynomial on repeated input).
+ */
+function skillName(text: string): string | undefined {
+  const end = text.indexOf("): used ");
+  const open = end < 0 ? -1 : text.lastIndexOf(" (", end);
+  if (open <= 0 || !/^[a-z-]+$/.test(text.slice(open + 2, end))) return undefined;
+  return text.slice(0, open);
+}
+
+/**
  * The CV skills the evidence lists, read from their lines ("React.js (frontend): used …"): the names the related
  * skills are matched against, the same in a saved evaluation record as in a live analysis. Exported for its tests.
  */
 export function skillsOf(evidence: Pick<EvidenceList, "items">): NamedSkill[] {
   return evidence.items.flatMap(({ id, text }) => {
     if (!id.startsWith(skillPrefix)) return [];
-    const name = /^(.*) \([a-z-]+\): used /.exec(text)?.[1];
+    const name = skillName(text);
     return name === undefined ? [] : [{ slug: id.slice(skillPrefix.length), name }];
   });
 }
