@@ -75,6 +75,7 @@ export const skills: Skill[] = [
   skill("code-review", "Code Review", "practices"),
   skill("pair-programming", "Pair Programming", "practices"),
   skill("jira", "JIRA", "testing-and-tooling"),
+  skill("figma", "Figma", "testing-and-tooling"),
   skill("selenium", "Selenium", "testing-and-tooling"),
   skill("nightwatch-js", "Nightwatch.js", "testing-and-tooling"),
   skill("angularjs", "AngularJS", "frontend"),
