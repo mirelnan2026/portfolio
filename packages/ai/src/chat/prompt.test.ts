@@ -100,6 +100,13 @@ describe("buildChatPrompt", () => {
     expect(prompt).not.toMatch(/Elixir/);
   });
 
+  // Owner decision, 2026-12-12: the chat names what is similar from the same lists job match reads, never by itself.
+  it("answers a related result with the missing technology, then the similar skills it lists, and no other", () => {
+    expect(prompt).toContain(
+      '- A "related" result: say "<technology> is not in the CV. He has used <similarSkills>, similar technologies." Name no\n  other skill as similar.',
+    );
+  });
+
   // 2026-12-07: "after answering any part of the question that is not confidential" made "Why did your last contract
   // end?" open with the role in 2 runs of 5 (one rewording the sentence), so the whole-reply rule came back.
   it("asks for the confidentiality sentence exactly, and nothing else", () => {

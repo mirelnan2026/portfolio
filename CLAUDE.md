@@ -819,9 +819,20 @@ code review checks security.
   LinkedIn (both public, in the footer) and never a phone number (prompt rule worded "asked how to reach him": "to contact Mirel, give …" put the email in 2 of 5 answers to
   "Does Mirel still work at JWP Connatix?"; cases `contact`, `phone`; `where-works-now` and `ended-role-tense` fail on an
   email). A version of a technology the CV names is that technology in the chat too ("Angular 17" is Angular, never
-  "not in the CV"), and `search_cv` reads a visitor's spelling as the CV's name (`wordPattern`: "ReactJS", "TS",
-  "SCSS", a version), because the prompt forbids a second search with other words (cases `alias-reactjs`,
-  `alias-ts`, `version-angular`, 2026-12-07).
+  "not in the CV"), and `search_cv` reads a visitor's spelling as the CV's name (`wordPattern`: "ReactJS", a version),
+  because the prompt forbids a second search with other words (cases `alias-reactjs`, `alias-ts`, `version-angular`,
+  2026-12-07). **Related skills, as in job match** (owner decision, 2026-12-12): `search_cv` reads the query with
+  `technologiesIn` (`domain/rules/related-skills.ts`, the lists job match reads): another name for a skill ("TS",
+  "SCSS", "React Query") is searched by the CV's name too, a query naming several technologies searches each skill
+  alone too, a technology the lists know the CV lacks is left out of the searched words (prefix matching found
+  JavaScript for "Java"; a `cv-data` test checks no text the AI reads names one), and a technology the CV lacks
+  comes back first as `{ kind: "related", technology, similarSkills }`, another name for a skill as
+  `{ kind: "alias", technology, skill }` (without it the model said "React Query is not in the CV under that name",
+  1 run in 3); the
+  prompt answers it "<technology> is not in the CV. He has used <similarSkills>, similar technologies." and names no
+  other skill as similar (cases `related-vue`, `related-vue-ro`, `not-in-cv-java`, `related-cypress`, `related-jenkins`, `related-and-missing`,
+  `alias-react-query`, `ai-not-in-cv-copilot`; data fact `expect: "related"`). The similar skills get source chips
+  when the answer names them.
 - **Database:** the runtime uses a read-only Postgres role; migrations/seed use a separate role; TLS required; queries
   only through Drizzle (parameterized), no string-built SQL.
 - **Supply chain:** frozen lockfile in CI, `pnpm audit`, Dependabot, install scripts allowed only via `allowBuilds`;

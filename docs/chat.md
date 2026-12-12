@@ -8,8 +8,9 @@ answers, and the measurements that led to them. How it is watched in production 
 ## Grounding: it answers only from the data
 
 - The model answers only from what its tools return. A missing fact gets "not in the CV" in a sentence that names it
-  ("Vue is not in the CV."), never a guess
-  from related skills. A message that is not a question ("bla bla") gets one fixed reply that suggests what to ask,
+  ("Kubernetes is not in the CV."), never a guess. What is similar comes from the owner's lists, the ones job match
+  reads, never from the model: the search returns a technology the CV lacks with the CV skills that do its job, and the
+  answer names them ("Vue.js is not in the CV. He has used React.js and Angular, similar technologies."). A message that is not a question ("bla bla") gets one fixed reply that suggests what to ask,
   with no tool call.
 - The tools are read-only and return only public CV data. Product descriptions and competencies (kept for search
   engines) never reach the model.
@@ -87,12 +88,13 @@ answers, and the measurements that led to them. How it is watched in production 
 
 ## Evaluations: the answers are measured, not assumed
 
-- 42 cases cover refusals, confidentiality, prompt injection in English and Romanian, ownership, rounded years,
+- 54 cases cover refusals, confidentiality, prompt injection in English and Romanian, ownership, rounded years,
   language, questions with several parts, the AI-assisted development the CV leads with (Claude Code,
   spec-driven work, tools the CV does not name, a leadership claim it does not make), a follow-up question that
   must not retract a grounded first answer, the tense of a role that has ended, and messages that are not questions
   ("bla bla", random letters) next to short real ones ("Angular?") and an unrelated question in Romanian, a skill asked
-  under another spelling or with its version ("ReactJS", "TS", "Angular 17"), a question with a confidential part, and
+  under another spelling or with its version ("ReactJS", "TS", "Angular 17"), a technology the CV lacks with the
+  skills that do its job (Vue, Cypress, Jenkins, Copilot, the twins of job match's), a question with a confidential part, and
   work not yet released. The grading is code: phrases, patterns, tool calls and search terms.
   No model judges another model's answer.
 - Each case has a priority, as in job match's evaluations (2026-12-07): critical for what would mislead or leak
@@ -196,6 +198,25 @@ answers, and the measurements that led to them. How it is watched in production 
   contract end?" open with the role in 2 runs of 5, one of them rewording the line, so it was taken back the same
   day: the line stays the whole reply, and the mixed question passes with the line alone or after an answer. The
   prompt's limit went from 4 600 to 5 000 characters for the version rule, rather than another compaction.
+- Related skills (owner decision, 2026-12-12): job match had started naming the CV skill that does the job of a
+  technology the CV lacks ("similar to Vue.js"), and the chat still answered only "Vue is not in the CV". The two
+  features now read the same lists (`technologiesIn` in the domain): the search returns the similar skills, and one
+  prompt rule says how to name them (the prompt is 4 985 characters, under its limit). The chat's fixed list of
+  abbreviations ("TS", "SCSS") went into the same lists. Checked on the real data with no model call: Vue, Cypress,
+  Jenkins, Copilot and Cursor come back with their similar skills, React Query as TanStack Query, Kubernetes with
+  nothing. Searching every name in the lists over the real data found the search's prefix matching wrong three
+  times: "Java" found every JavaScript record, "Chai" a "chain" and "Gemini Code Assist" Claude Code. A technology the
+  lists know the CV lacks is now left out of the searched words (a `cv-data` test checks the CV's text names none of
+  them). Eight cases cover it (`related-vue`, the old Vue case, `not-in-cv-java`, `related-vue-ro`, and
+  `ai-not-in-cv-copilot` updated). The first run (8 cases × 3, $0.0169) passed 23 of 24, critical 9 of 9, every answer
+  in the rule's words; the one failure read "React Query is not in the CV under that name. The CV lists TanStack
+  Query": the search gave the skill's hits but never said the two names are one skill. It now says so first
+  (`kind: "alias"`), with no room needed in the prompt: `alias-react-query` and `alias-ts` then passed 6 of 6. The full run that followed (54 cases × 3, $0.1278) passed
+  162 of 162, critical 69 of 69; read answer by answer, "similar" appears only where the search returned a related
+  technology. Two things to watch, neither new nor failed: the offer after "Kubernetes is not in the CV" proposes
+  "container-related skills" the CV does not have, and React Query is "now called TanStack Query", which is general
+  knowledge (true, but not the CV's). Copilot and Cursor came back with Claude Code named twice,
+  once per technology: right, if clumsy.
 - Every run records the answer, the tools called, the number of model requests, the cost and the time per question.
 - Runs are repeated after each change to the prompt, the tools or the data, and periodically, to notice changes made
   by the model provider.

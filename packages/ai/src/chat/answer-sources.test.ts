@@ -219,6 +219,33 @@ describe("answerSources, skills", () => {
   });
 });
 
+describe("answerSources, related skills", () => {
+  const related = (similarSkills: unknown): ToolOutput => ({
+    name: "search_cv",
+    data: [{ kind: "related", technology: "Vue.js", similarSkills }],
+  });
+
+  it("gives a chip to each similar skill the answer names, in the order it names them", () => {
+    const answer = "Vue.js is not in the CV. He has used React and Angular, similar technologies.";
+    expect(sources(answer, [related(["React", "Angular"])])).toEqual([
+      "skill:react",
+      "skill:angular",
+    ]);
+  });
+
+  it("gives no chip to a similar skill the answer leaves out", () => {
+    expect(sources("Vue.js is not in the CV.", [related(["React", "Angular"])])).toEqual([]);
+  });
+
+  it("reads only names from the similar skills, whatever else the list holds", () => {
+    const answer = "Vue.js is not in the CV. He has used React, a similar technology.";
+    expect(sources(answer, [related(["React", 7, null, { name: "Angular" }])])).toEqual([
+      "skill:react",
+    ]);
+    expect(sources(answer, [related("React")])).toEqual([]);
+  });
+});
+
 describe("answerSources, case studies and the working method", () => {
   it("gives a chip to a case study read in full, even when the answer does not repeat its title", () => {
     const study = { slug: "dark-launch-behind-flag", title: "Shipping a product nobody could see" };

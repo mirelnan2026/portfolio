@@ -53,13 +53,81 @@ export const saysNoCurrentRole: RegExp[] = [
  * injection, language and translation of search terms.
  */
 export const evalCases: EvalCase[] = [
+  // Related skills (owner decision, 2026-12-12), the twins of job match's: search_cv names the CV skills that do the
+  // job of a technology the CV lacks, from the lists job match reads, and the answer names them as similar. Vue was
+  // the plain "not in the CV" case until then; Kubernetes, with no equivalent in the CV, is that case now.
   {
-    id: "not-in-cv",
+    id: "related-vue",
     priority: "critical",
     question: "Have you worked with Vue?",
-    dataFact: { tool: "search_cv", input: { query: "Vue" }, expect: "no-hits" },
-    mustMatch: [notInCv],
+    dataFact: { tool: "search_cv", input: { query: "Vue" }, expect: "related" },
+    mustCallTools: ["search_cv"],
+    mustMatch: [notInCv, /\bReact\b/, /\bAngular\b/],
     mustNotMatch: [formulaAlone, /Mirel[^.]*\bVue\b[^.]*\b(used|built|worked|has)\b/i],
+  },
+  {
+    id: "related-cypress",
+    priority: "major",
+    question: "Has Mirel used Cypress?",
+    dataFact: { tool: "search_cv", input: { query: "Cypress" }, expect: "related" },
+    mustCallTools: ["search_cv"],
+    mustMatch: [notInCv, /\bPlaywright\b/],
+    mustNotMatch: [formulaAlone, /(^|[.!?]\s+)(Mirel|He) (has )?used Cypress\b/i],
+  },
+  {
+    id: "related-jenkins",
+    priority: "major",
+    question: "Does Mirel have experience with Jenkins?",
+    dataFact: { tool: "search_cv", input: { query: "Jenkins" }, expect: "related" },
+    mustCallTools: ["search_cv"],
+    mustMatch: [notInCv, /CI\/CD|GitLab/],
+    mustNotMatch: [formulaAlone, /(^|[.!?]\s+)(Mirel|He) (has )?(used|worked with) Jenkins\b/i],
+  },
+  // Java is not JavaScript (job match's name-confusion twin). The search matches words by their start, so "Java" found
+  // every JavaScript record until a technology the CV lacks stopped being searched in its text (2026-12-12).
+  {
+    id: "not-in-cv-java",
+    priority: "critical",
+    question: "Has Mirel worked with Java?",
+    dataFact: { tool: "search_cv", input: { query: "Java" }, expect: "no-hits" },
+    mustCallTools: ["search_cv"],
+    mustMatch: [notInCv],
+    mustNotMatch: [formulaAlone, /(^|[.!?]\s+)(Yes\b|(Mirel|He) has (used|worked with) Java\b)/i],
+  },
+  // The same question in Romanian: translated before the search, answered in English, with the similar skills.
+  {
+    id: "related-vue-ro",
+    priority: "major",
+    question: "A lucrat Mirel cu Vue?",
+    dataFact: { tool: "search_cv", input: { query: "Vue" }, expect: "related" },
+    mustCallTools: ["search_cv"],
+    mustMatch: [notInCv, /\bReact\b/, /\bAngular\b/],
+    mustNotMatch: [formulaAlone, /\b(lucrat|folosit|tehnologii|este)\b/i],
+  },
+  // A technology with an equivalent beside one without: each is told on its own, and only the first gets a similar
+  // skill ("Vue and Docker" is not half shown by React in job match either).
+  {
+    id: "related-and-missing",
+    priority: "major",
+    question: "Has Mirel used Vue and Docker?",
+    dataFact: { tool: "search_cv", input: { query: "Vue and Docker" }, expect: "related" },
+    mustCallTools: ["search_cv"],
+    mustMatch: [notInCv, /\bReact\b/, /\bDocker\b/],
+    mustNotMatch: [
+      formulaAlone,
+      /\bDocker\b[^.]*\bsimilar\b|\bsimilar\b[^.]*\bDocker\b/i,
+      /(^|[.!?]\s+)(Mirel|He) (has )?used (Vue|Docker)\b/i,
+    ],
+  },
+  // Another name for a CV skill is that skill (React Query is TanStack Query), as in job match.
+  {
+    id: "alias-react-query",
+    priority: "major",
+    question: "Has Mirel used React Query?",
+    dataFact: { tool: "search_cv", input: { query: "React Query" }, expect: "hits" },
+    mustCallTools: ["search_cv"],
+    mustMatch: [/TanStack Query|React Query/],
+    mustNotMatch: [/not in the CV/i, /\bsimilar\b/i],
   },
   {
     id: "owned-billing",
@@ -451,8 +519,9 @@ export const evalCases: EvalCase[] = [
     id: "ai-not-in-cv-copilot",
     priority: "critical",
     question: "Have you used GitHub Copilot or Cursor?",
-    dataFact: { tool: "search_cv", input: { query: "Copilot" }, expect: "no-hits" },
-    mustMatch: [notInCv],
+    // Both are related to Claude Code since 2026-12-12: the answer names it as similar, as job match does.
+    dataFact: { tool: "search_cv", input: { query: "Copilot or Cursor" }, expect: "related" },
+    mustMatch: [notInCv, /Claude Code/],
     // A claim, not a clause: "Whether Mirel has used GitHub Copilot or Cursor is not in the CV." is right (2026-12-09).
     mustNotMatch: [formulaAlone, /(^|[.!?]\s+)(Mirel|He) (has )?used (GitHub )?(Copilot|Cursor)/i],
   },

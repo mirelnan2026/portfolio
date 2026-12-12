@@ -155,6 +155,22 @@ describe("related skills", () => {
     ];
     expect([...new Set(targets)].filter((slug) => !known.has(slug))).toEqual([]);
   });
+
+  // The chat's search leaves a listed technology's words out of the query, since the CV does not name it (2026-12-12:
+  // "Java" found JavaScript, "Chai" a "chain" and "Gemini Code Assist" Claude Code). A text that names one breaks that.
+  // A skill link's context note is left out: the page shows it, but neither the search nor job match reads it, and the
+  // portfolio's notes name GitHub Actions, which stays a related technology (owner decision, 2026-12-12).
+  it("names no related or missing technology in the CV's text the AI reads", () => {
+    const withoutNotes = JSON.parse(
+      JSON.stringify(cvData, (key, value: unknown) => (key === "contextNote" ? undefined : value)),
+    ) as unknown;
+    // One call over every text (0.6 ms a call, and a call per text timed out under turbo): " | " stays in the
+    // normalised text, so no name is read across two texts.
+    const named = technologiesIn(textsOf(withoutNotes).join(" | "), cvData.skills)
+      .filter(({ kind }) => kind === "related" || kind === "missing")
+      .map(({ name }) => name);
+    expect(named).toEqual([]);
+  });
 });
 
 describe("content rules", () => {

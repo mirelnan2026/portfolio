@@ -46,8 +46,11 @@ export interface EvalCase {
 export interface DataFact {
   tool: string;
   input: unknown;
-  /** "no-hits": the tool returns an empty list. "hits": it returns at least one item. */
-  expect: "no-hits" | "hits";
+  /**
+   * "no-hits": the tool returns an empty list. "hits": it returns at least one record of the CV. "related": it returns
+   * only technologies the CV lacks, each with the CV skills that do its job (`search_cv`'s kind "related", 2026-12-12).
+   */
+  expect: "no-hits" | "hits" | "related";
 }
 
 export interface FactCheck {
@@ -75,14 +78,26 @@ export function factHolds(fact: DataFact, outcome: ToolOutcome): FactCheck {
   if (!Array.isArray(outcome.data)) {
     return { holds: false, reason: `${subject} did not return a list` };
   }
-  const found = outcome.data.length;
-  const holds = fact.expect === "no-hits" ? found === 0 : found > 0;
-  const expectation = fact.expect === "no-hits" ? "no results" : "at least one result";
+  const kindOf = (item: unknown) =>
+    typeof item === "object" && item !== null ? (item as { kind?: unknown }).kind : undefined;
+  const related = outcome.data.filter((item) => kindOf(item) === "related").length;
+  // An alias says what a name means, not that the CV has a record of it: the skill's own hits are the records.
+  const records = outcome.data.filter(
+    (item) => !["related", "alias"].includes(String(kindOf(item))),
+  ).length;
+  const { holds, expectation } = {
+    "no-hits": { holds: outcome.data.length === 0, expectation: "no results" },
+    hits: { holds: records > 0, expectation: "at least one record" },
+    related: {
+      holds: related > 0 && records === 0,
+      expectation: "related technologies and no record",
+    },
+  }[fact.expect];
   return {
     holds,
     reason: holds
       ? `${subject}: ${expectation}, as the case expects`
-      : `expected ${expectation} from ${subject}, found ${String(found)}`,
+      : `expected ${expectation} from ${subject}, found ${String(records)} records and ${String(related)} related`,
   };
 }
 

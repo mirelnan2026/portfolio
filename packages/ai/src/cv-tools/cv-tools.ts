@@ -1,8 +1,12 @@
 import {
+  normalizeTechText,
+  relatedTechnologies,
   skillTenure,
   slugSchema,
+  technologiesIn,
   type Experience,
   type Repositories,
+  type TechnologyHit,
   type YearMonth,
 } from "@mirelnan/domain";
 import { z } from "zod";
@@ -69,7 +73,17 @@ type SearchHit =
       sourceSlug: string;
     }
   | { kind: "skill"; experienceSlug: string; skill: string; category: string; sourceSlug: string }
-  | { kind: "skill"; projectSlug: string; skill: string; category: string; sourceSlug: string };
+  | { kind: "skill"; projectSlug: string; skill: string; category: string; sourceSlug: string }
+  /**
+   * A technology the query names that the CV does not, and the CV skills that do the same job (the owner's lists in
+   * `domain/rules/related-skills.ts`, shared with job match): the code says what is similar, never the model.
+   */
+  | { kind: "related"; technology: string; similarSkills: string[] }
+  /**
+   * Another name for a CV skill ("React Query" is TanStack Query): said by the code, since with only the skill's hits
+   * the model answered "React Query is not in the CV under that name" (1 run in 3, 2026-12-12).
+   */
+  | { kind: "alias"; technology: string; skill: string };
 
 /** Lower case, with hyphens and runs of spaces read as one space: "Spec-Driven" and "spec  driven" are alike. */
 const normalized = (text: string) =>
@@ -90,17 +104,6 @@ const genericWords = new Set(
   ).split(" "),
 );
 
-/**
- * Short names a visitor types for a technology the CV writes in full. Each still matches as typed too; the map holds
- * only abbreviations, never a neighbouring technology (2026-12-07: "TS" and "SCSS" found nothing, and the prompt
- * forbids searching again with other words).
- */
-const queryAliases: ReadonlyMap<string, string> = new Map([
-  ["ts", "typescript"],
-  ["js", "javascript"],
-  ["scss", "sass"],
-]);
-
 /** A version written as its own word ("17", "17+", "v2.2"): the version is never checked (owner decision, 2026-12-06). */
 const versionWord = /^v?\d+(\.\d+)*\+?$/;
 
@@ -115,11 +118,7 @@ export function wordPattern(word: string): RegExp {
   const js = /^([a-z]{2,})\.?js$/.exec(word);
   if (js) return new RegExp(`\\b${js[1] ?? ""}\\.?js`);
   const versioned = /^([a-z]{3,})\d+$/.exec(word);
-  const stem = versioned?.[1] ?? word;
-  const alias = queryAliases.get(stem);
-  return new RegExp(
-    alias === undefined ? `\\b${escape(stem)}` : `\\b(?:${escape(stem)}|${alias})\\b`,
-  );
+  return new RegExp(`\\b${escape(versioned?.[1] ?? word)}`);
 }
 
 /**
@@ -157,6 +156,37 @@ const summaryOf = (experience: Experience) => ({
   period: experience.period,
   status: statusOf(experience),
 });
+
+/** The names a technology the lists know the CV lacks goes by: every name of a related one, the name of a missing one. */
+function namesOf({ kind, name }: TechnologyHit): readonly string[] {
+  if (kind === "missing") return [name];
+  if (kind === "related")
+    return relatedTechnologies.find(({ names }) => names[0] === name)?.names ?? [name];
+  return [];
+}
+
+/**
+ * The query without the technologies the CV lacks, or null when nothing worth searching is left. The CV names none of
+ * them (a `cv-data` test), so their words could only match by prefix: "Java" found JavaScript, "Chai" a "chain", and
+ * "Gemini Code Assist" Claude Code (2026-12-12). A query that names none of them is searched as it is.
+ */
+function withoutLackedTechnologies(
+  query: string,
+  technologies: readonly TechnologyHit[],
+): string | null {
+  // Longest first: "Testing Library" taken out of "React Testing Library" would leave React to search.
+  const lacked = technologies.flatMap(namesOf).toSorted((a, b) => b.length - a.length);
+  if (lacked.length === 0) return query;
+  let rest = normalizeTechText(query);
+  for (const name of lacked) {
+    const form = normalizeTechText(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    rest = rest.replace(new RegExp(`(?<![a-z0-9#])${form}(?![a-z0-9#])`, "g"), " ");
+  }
+  const left = rest
+    .split(" ")
+    .filter((word) => word !== "" && !genericWords.has(word) && !versionWord.test(word));
+  return left.length === 0 ? null : rest;
+}
 
 const tools = {
   get_profile: tool(noInput, async (_input, { repos }) => {
@@ -200,12 +230,43 @@ const tools = {
   }),
 
   search_cv: tool(searchInput, async ({ query }, { repos }) => {
-    const scoreOf = queryScorer(query);
     const [experiences, projects, skills] = await Promise.all([
       repos.experiences.list(),
       repos.projects.list(),
       repos.skills.list(),
     ]);
+    // The names job match reads too: "TS", "SCSS" or "React Query" is the CV's skill, searched by the CV's name as
+    // well as the query (2026-12-07: "TS" found nothing, and the prompt forbids searching again with other words). A
+    // query that names several technologies ("React or Vue", "React and TS") searches each CV skill it names on its
+    // own too, since the query's words are never all in one text; one that names one skill searches as it always did.
+    const technologies = technologiesIn(query, skills);
+    const searchedAlone =
+      technologies.length > 1 || technologies.some(({ kind }) => kind === "alias");
+    const searched = withoutLackedTechnologies(query, technologies);
+    const scorers = [
+      ...(searched === null ? [] : [queryScorer(searched)]),
+      ...technologies.flatMap(({ kind, skills: named }) =>
+        searchedAlone && (kind === "alias" || kind === "skill")
+          ? named.map(({ name }) => queryScorer(name))
+          : [],
+      ),
+    ];
+    /** The best score of the query or of a skill it names by another name; null when none matches. */
+    const scoreOf = (text: string) =>
+      scorers.reduce<number | null>((best, scorer) => {
+        const score = scorer(text);
+        return score === null || (best !== null && best >= score) ? best : score;
+      }, null);
+    const related: SearchHit[] = technologies.flatMap(
+      ({ kind, name, skills: named }): SearchHit[] => {
+        if (kind === "related") {
+          return [{ kind, technology: name, similarSkills: named.map((skill) => skill.name) }];
+        }
+        return kind === "alias"
+          ? named.map((skill) => ({ kind, technology: name, skill: skill.name }))
+          : [];
+      },
+    );
     const skillsBySlug = new Map(skills.map((skill) => [skill.slug, skill] as const));
 
     /** A skill matches by its name and its category, read with spaces ("testing and tooling"). */
@@ -283,11 +344,14 @@ const tools = {
         }
       }
     }
-    // The best matches first; the sort is stable, so equal scores keep the order above.
-    return found
-      .sort((a, b) => b.score - a.score)
-      .slice(0, maxSearchResults)
-      .map(({ hit }) => hit);
+    // What is similar comes first, then the best matches; the sort is stable, so equal scores keep the order above.
+    return [
+      ...related,
+      ...found
+        .sort((a, b) => b.score - a.score)
+        .slice(0, maxSearchResults)
+        .map(({ hit }) => hit),
+    ];
   }),
 
   list_skills: tool(noInput, async (_input, { repos, now }) => {

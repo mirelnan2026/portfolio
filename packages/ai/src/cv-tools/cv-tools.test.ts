@@ -812,8 +812,8 @@ describe("search_cv, how a query matches the text", () => {
   });
 });
 
-// 2026-12-07: on the real CV "ReactJS", "NodeJS", "NextJS", "TS" and "SCSS" found nothing, though the CV names React.js,
-// Node.js, Next.js, TypeScript and Sass.
+// 2026-12-07: on the real CV "ReactJS", "NodeJS" and "NextJS" found nothing, though the CV names React.js, Node.js and
+// Next.js. "TS" and "SCSS" are the domain's aliases since 2026-12-12 ("search_cv, other names and related skills").
 describe("wordPattern", () => {
   it.each([
     ["reactjs", "React.js", true],
@@ -822,10 +822,7 @@ describe("wordPattern", () => {
     ["nextjs", "Next.js", true],
     ["angularjs", "AngularJS", true],
     ["angularjs", "Angular", false],
-    ["ts", "TypeScript", true],
     ["ts", "Testing", false],
-    ["js", "JavaScript", true],
-    ["scss", "Sass", true],
     ["html5", "HTML", true],
     ["css3", "CSS", true],
     ["vue3", "React", false],
@@ -835,5 +832,260 @@ describe("wordPattern", () => {
     ["c++", "C++", true],
   ])("reads %s as matching %s: %s", (word, text, matches) => {
     expect(wordPattern(word).test(text.toLowerCase())).toBe(matches);
+  });
+});
+
+// 2026-12-12: the chat reads the owner's lists as job match does (`technologiesIn`): another name is the CV's skill,
+// and a technology the CV does not name comes back with the CV skills that do the same job.
+describe("search_cv, other names and related skills", () => {
+  const named: Skill[] = [
+    ...skills,
+    { slug: "apollo-graphql", name: "Apollo GraphQL", category: "frontend", sourceSlug: "cv" },
+    { slug: "typescript", name: "TypeScript", category: "frontend", sourceSlug: "cv" },
+    { slug: "javascript", name: "JavaScript", category: "frontend", sourceSlug: "cv" },
+    { slug: "sass", name: "Sass", category: "frontend", sourceSlug: "cv" },
+    { slug: "tanstack-query", name: "TanStack Query", category: "frontend", sourceSlug: "cv" },
+    { slug: "playwright", name: "Playwright", category: "testing-and-tooling", sourceSlug: "cv" },
+  ];
+  const role: Experience = {
+    ...earlier,
+    skills: [
+      ...earlier.skills,
+      ...["typescript", "javascript", "sass", "tanstack-query", "playwright", "apollo-graphql"].map(
+        (skillSlug) => ({
+          skillSlug,
+          phaseSlug: null,
+          contextNote: null,
+          sourceSlug: "cv",
+        }),
+      ),
+    ],
+  };
+  const repos = fakeRepos({
+    experiences: { list: () => Promise.resolve([role]), getBySlug: () => Promise.resolve(role) },
+    skills: { list: () => Promise.resolve(named) },
+  });
+
+  interface Hit {
+    kind: string;
+    skill?: string;
+    technology?: string;
+    similarSkills?: string[];
+  }
+  const search = async (query: string) => {
+    const result = await run("search_cv", { query }, repos);
+    if (!result.ok) throw new Error("expected a result");
+    return result.data as Hit[];
+  };
+  const skillNames = async (query: string) =>
+    (await search(query)).flatMap((hit) => (hit.kind === "skill" && hit.skill ? [hit.skill] : []));
+
+  it.each([
+    ["TS", "TypeScript"],
+    ["ts", "TypeScript"],
+    ["JS", "JavaScript"],
+    ["SCSS", "Sass"],
+    ["React Query", "TanStack Query"],
+    ["react-query", "TanStack Query"],
+  ])("finds %s by the CV's name, %s", async (query, skill) => {
+    expect(await skillNames(query)).toContain(skill);
+  });
+
+  it("says first that another name is the CV's skill, then gives the skill's hits", async () => {
+    const hits = await search("React Query");
+    expect(hits[0]).toEqual({ kind: "alias", technology: "React Query", skill: "TanStack Query" });
+    expect(hits.slice(1)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ kind: "skill", skill: "TanStack Query" })]),
+    );
+  });
+
+  it("says nothing of other names for a query that uses the CV's own", async () => {
+    expect((await search("TanStack Query")).map(({ kind }) => kind)).not.toContain("alias");
+  });
+
+  it("finds both skills of a query that names two by other names", async () => {
+    expect(await skillNames("TS/JS")).toEqual(expect.arrayContaining(["TypeScript", "JavaScript"]));
+  });
+
+  it("still finds what the query itself names beside another name", async () => {
+    expect(await skillNames("React and TS")).toEqual(
+      expect.arrayContaining(["React", "TypeScript"]),
+    );
+  });
+
+  it("ranks a hit by the best of the query and the CV's name, so the CV's full name comes first", async () => {
+    // Fictitious: a highlight that says only "Apollo". "Apollo" is another name for Apollo GraphQL: the skill matches
+    // both of the CV name's words, the highlight one, so the skill comes first though the highlight is listed first.
+    const withHighlight = fakeRepos({
+      experiences: {
+        list: () =>
+          Promise.resolve([
+            {
+              ...role,
+              highlights: [
+                {
+                  body: "Built the Apollo cache.",
+                  ownership: "owned" as const,
+                  featured: null,
+                  phaseSlug: null,
+                  sourceSlug: "cv",
+                },
+              ],
+            },
+          ]),
+        getBySlug: () => Promise.resolve(role),
+      },
+      skills: { list: () => Promise.resolve(named) },
+    });
+    const result = await run("search_cv", { query: "Apollo" }, withHighlight);
+    if (!result.ok) throw new Error("expected a result");
+    expect(result.data).toMatchObject([
+      { kind: "alias", technology: "Apollo Client", skill: "Apollo GraphQL" },
+      { kind: "skill", skill: "Apollo GraphQL" },
+      { kind: "highlight", text: "Built the Apollo cache." },
+    ]);
+  });
+
+  it("searches a query that names one skill as it always did: every word of a short query", async () => {
+    expect(await search("React banana")).toEqual([]);
+  });
+
+  it("names the CV skills that do the job of a technology the CV does not name, before any hit", async () => {
+    expect(await search("Vue")).toEqual([
+      { kind: "related", technology: "Vue.js", similarSkills: ["React", "Angular"] },
+    ]);
+  });
+
+  it.each([["vue"], ["VueJS"], ["vue.js"], ["Vue 3"], ["experience with Vue.js"]])(
+    "reads %j as Vue.js",
+    async (query) => {
+      expect((await search(query))[0]).toMatchObject({ kind: "related", technology: "Vue.js" });
+    },
+  );
+
+  it("gives each related technology its own entry, and the CV's hits after them", async () => {
+    const hits = await search("Cypress and Vue");
+    expect(hits.slice(0, 2)).toEqual([
+      { kind: "related", technology: "Cypress", similarSkills: ["Playwright"] },
+      { kind: "related", technology: "Vue.js", similarSkills: ["React", "Angular"] },
+    ]);
+  });
+
+  it("keeps the CV's own hits beside a related technology", async () => {
+    const hits = await search("React or Vue");
+    expect(hits[0]).toMatchObject({ kind: "related", technology: "Vue.js" });
+    expect(hits.slice(1)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ kind: "skill", skill: "React" })]),
+    );
+  });
+
+  it("names no related skill for a technology with no equivalent in the CV", async () => {
+    expect(await search("Docker")).toEqual([]);
+  });
+
+  it("names no related skill when the CV has none of the skills that do the job", async () => {
+    // Fictitious: the CV without React and Angular has nothing that does Vue's job.
+    const bare = fakeRepos({
+      experiences: { list: () => Promise.resolve([role]), getBySlug: () => Promise.resolve(role) },
+      skills: {
+        list: () =>
+          Promise.resolve(named.filter(({ slug }) => slug !== "react" && slug !== "angular")),
+      },
+    });
+    expect(await run("search_cv", { query: "Vue" }, bare)).toEqual({ ok: true, data: [] });
+  });
+
+  // 2026-12-12, on the real CV: the search matches a word by its start, so "Java" found JavaScript, "Chai" a "chain"
+  // and "Gemini Code Assist" Claude Code. A technology the lists know the CV lacks is never searched in its text.
+  describe("a technology the CV lacks is not searched in the CV's text", () => {
+    const lacking = fakeRepos({
+      experiences: {
+        list: () =>
+          Promise.resolve([
+            {
+              ...role,
+              highlights: [
+                {
+                  body: "Built the release tooling.",
+                  ownership: "owned" as const,
+                  featured: null,
+                  phaseSlug: null,
+                  sourceSlug: "cv",
+                },
+                {
+                  body: "Made the release a chain of checks.",
+                  ownership: "owned" as const,
+                  featured: null,
+                  phaseSlug: null,
+                  sourceSlug: "cv",
+                },
+              ],
+            },
+          ]),
+        getBySlug: () => Promise.resolve(role),
+      },
+      skills: {
+        list: () =>
+          Promise.resolve([
+            ...named,
+            {
+              slug: "claude-code",
+              name: "Claude Code",
+              category: "ai-assisted-development",
+              sourceSlug: "cv",
+            },
+            { slug: "vitest", name: "Vitest", category: "testing-and-tooling", sourceSlug: "cv" },
+          ]),
+      },
+    });
+    const kinds = async (query: string) => {
+      const result = await run("search_cv", { query }, lacking);
+      if (!result.ok) throw new Error("expected a result");
+      return (result.data as Hit[]).map(
+        (hit) => `${hit.kind}:${hit.skill ?? hit.technology ?? ""}`,
+      );
+    };
+
+    it.each([["Java"], ["java"], ["Java 17"], ["experience with Java"]])(
+      "finds nothing for %j, not JavaScript",
+      async (query) => {
+        expect(await kinds(query)).toEqual([]);
+      },
+    );
+
+    it.each([
+      ["Chai", ["related:Chai"]],
+      ["Gemini Code Assist", ["related:Gemini Code Assist"]],
+    ])(
+      "names only the similar skills for %j, never a record its words start",
+      async (query, expected) => {
+        expect(await kinds(query)).toEqual(expected);
+      },
+    );
+
+    it("searches nothing when only generic words are left beside it", async () => {
+      // "tool" alone would find "tooling": a query of generic words is searched as it is.
+      expect(await kinds("Java tool")).toEqual([]);
+      expect(await kinds("tool")).toContain("highlight:");
+    });
+
+    it("takes out a technology's longest name first, so no CV skill is left from it", async () => {
+      // "Testing Library" is listed first; taken out first, it would leave "React" of "React Testing Library".
+      expect(await kinds("React Testing Library")).toEqual(["related:Testing Library"]);
+    });
+
+    it("still searches the rest of the query", async () => {
+      const found = await kinds("Java and TypeScript");
+      expect(found).toContain("skill:TypeScript");
+      expect(found).not.toContain("skill:JavaScript");
+    });
+
+    it("searches a query that names no listed technology as it is, by the start of its words", async () => {
+      expect(await kinds("chain")).toEqual(["highlight:"]);
+    });
+  });
+
+  it("reads a word that only contains a technology's name as plain text", async () => {
+    expect(await search("value")).toEqual([]);
   });
 });
