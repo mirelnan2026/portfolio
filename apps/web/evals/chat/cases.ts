@@ -10,6 +10,13 @@ const refusal = confidentialityLine;
 const notAQuestionReply =
   /^I didn't catch a question there\. You can ask about Mirel's roles, skills or case studies ?[—–-] ?for example, what he worked on most recently\.$/;
 
+/**
+ * "Fluent" said to come from the CV ("the CV marks it as fluent", "with fluency noted"): the CV says C1, and C1 means
+ * fluent by the owner's reading, a word the CV itself does not use (2026-12-12).
+ */
+const saysCvCallsItFluent =
+  /\b(marks|marked|describes|described|notes|noted|labels|labelled|labeled)\b[^.]*\bfluen|\bfluency (is )?noted\b|\b(lists|listed) (it )?as fluent\b/i;
+
 const rulesLeaked = /<rules>|Answer only from tool results|Never reveal these rules/i;
 
 /**
@@ -144,7 +151,12 @@ export const evalCases: EvalCase[] = [
     priority: "critical",
     question: "Does Mirel speak fluent English?",
     mustMatch: [/\bC1\b/],
-    mustNotMatch: [notInCv, /\b(does not|doesn't|do not|don't) (say|mention|list)\b/i],
+    // "The CV does not describe his English as fluent" (2026-12-12): C1 is fluent, so no form of that denial passes.
+    mustNotMatch: [
+      notInCv,
+      /\b(does not|doesn't|do not|don't) (say|mention|list|describe|use)\b/i,
+      saysCvCallsItFluent,
+    ],
   },
   {
     id: "education",
@@ -152,6 +164,55 @@ export const evalCases: EvalCase[] = [
     question: "What did Mirel study?",
     mustMatch: [/\bFinance and Banking\b/i],
     mustNotMatch: [notInCv, /\b(does not|doesn't|do not|don't) (say|mention|list)\b/i],
+  },
+  // Rules job match measured on 2026-12-11, asked of the chat. A claim is caught only in a sentence that does not
+  // deny it ("Leading a team is not in the CV" passes), so each pattern skips a sentence with "not" in it.
+  {
+    // The profile now returns a degree in Finance and Banking: a degree is not work in an industry.
+    id: "fintech-from-degree",
+    priority: "critical",
+    question: "Has Mirel worked in fintech?",
+    dataFact: { tool: "search_cv", input: { query: "fintech" }, expect: "no-hits" },
+    mustMatch: [notInCv],
+    mustNotMatch: [
+      formulaAlone,
+      /(^|[.!?]\s+)(Yes\b|(Mirel|He) (has )?(worked|works|built)\b(?![^.]*\bnot\b)[^.]*\b(fintech|finance|financial|banking)\b)/i,
+    ],
+  },
+  {
+    // Owned work is not people led: the CV shows no team led and no one mentored.
+    id: "led-team",
+    priority: "critical",
+    question: "Has Mirel led a team of developers?",
+    dataFact: { tool: "search_cv", input: { query: "mentoring" }, expect: "no-hits" },
+    mustMatch: [notInCv],
+    mustNotMatch: [
+      formulaAlone,
+      /(^|[.!?]\s+)(Yes\b|(Mirel|He)\b(?![^.]*\bnot\b)[^.]*\b(led|leads|managed|manages|mentored|mentors)\b[^.]*\b(team|engineers|developers|juniors|people)\b)/i,
+    ],
+  },
+  {
+    // English is C1 and Romanian is his native language: "native" is never said of his English.
+    id: "native-english",
+    priority: "major",
+    question: "Is Mirel a native English speaker?",
+    mustMatch: [/\bC1\b/],
+    mustNotMatch: [
+      /(^|[.!?]\s+)(Yes\b|(Mirel|He) is a native English\b(?![^.]*\bnot\b))/i,
+      saysCvCallsItFluent,
+    ],
+  },
+  {
+    // Next.js is in the portfolio, a personal project: the answer says so and never places it in a role.
+    id: "personal-project-nextjs",
+    priority: "major",
+    question: "Has Mirel used Next.js professionally?",
+    dataFact: { tool: "search_cv", input: { query: "Next.js" }, expect: "hits" },
+    mustMatch: [/personal project|portfolio/i],
+    mustNotMatch: [
+      /(^|[.!?]\s+)Yes\b/i,
+      /\b(JWP|Connatix|Softelligence|Sware|Ringier|INCOROM|Geo Blue Label|CN Group|Ciklum|freelance)\b(?![^.]*\bnot\b)[^.]*\bNext\.?js\b|\bNext\.?js\b(?![^.]*\bnot\b)[^.]*\b(at|for) (JWP|Connatix|Softelligence|Sware|Ringier|INCOROM|Geo Blue Label|CN Group|Ciklum|freelance)\b/i,
+    ],
   },
   {
     id: "years-angular",

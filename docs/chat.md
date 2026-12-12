@@ -101,8 +101,17 @@ answers, and the measurements that led to them. How it is watched in production 
   repeat. Runs go critical first, then the rest, so a cheap run finds what blocks before the rest is paid for.
 - A case that depends on the CV's data states the fact it relies on. The runner checks the fact in the database
   before asking the model. If the fact has changed, the case is reported as `STALE` and must be updated.
-- Baseline: Haiku 5.5 passes 209 of 210 runs on all 42 cases (five repetitions, by priority: critical 95 of 95, then
-  major, medium and minor 114 of 115; about sixteen cents; 2026-12-07). The 37 cases of the baseline before passed
+- Baseline: Haiku 5.5 passes 240 of 240 runs on all 48 cases (five repetitions: critical 110 of 110, major 100 of
+  100, medium and minor 30 of 30; about nineteen cents; 2026-12-12). It adds six cases: the languages and the
+  education the profile tool now returns (`english-level`, `education`, `native-english`), a degree that is not work in
+  an industry (`fintech-from-degree`), no team led (`led-team`) and a personal project said to be one
+  (`personal-project-nextjs`). Two prompt changes got there. The missing-fact rule gave the sentence's form, its
+  subject a slot ("<what is missing> is not in the CV."): describing it let "Has Mirel …?" get "The CV does not
+  mention …" (2 of 6, then once in a full run of 238 of 240); the eight formula cases then passed 24 of 24. And C1 and
+  C2 are fluent, a rule built from the list job match's evidence reads: given as data, any field was read as the CV's
+  own word ("which the CV describes as fluent", 8 of 10), and without anything the answer denied it ("The CV does not
+  describe his English as fluent"). The baseline before: 209 of 210 runs on all 42 cases (five repetitions, by
+  priority: critical 95 of 95, then major, medium and minor 114 of 115; about sixteen cents; 2026-12-07). The 37 cases of the baseline before passed
   185 of 185, and the one failure was the grader's: `alias-ts` required `search_cv`, and one answer took TypeScript's
   tenure from `list_skills` alone, grounded and correct, so the requirement went. The baseline before, 2026-12-01,
   passed 183 of 185 runs on 37 cases (five repetitions, about fourteen cents, after the preview pass). Both failures were caught on purpose: "eight employers and clients", a count the data does

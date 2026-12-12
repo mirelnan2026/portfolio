@@ -140,7 +140,7 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   Feature names are not reused as subfolder names (relative imports are matched by text). No barrels, base classes,
   DI container or per-layer folders inside a feature. **`packages/ai` follows the same rule** with one folder per
   capability (`chat/`, `job-match/`, `cv-tools/`), each holding its prompts (no `prompts/` folder: a prompt changes
-  with its schema and checks), and `shared/` for what two use (`tenure-phrase.ts`); checked by the same
+  with its schema and checks), and `shared/` for what two use (`tenure-phrase.ts`, `fluent-levels.ts`); checked by the same
   `sliceBoundaries` in its `eslint.config.js`, tested by `src/slice-boundaries.test.ts`; the recipe for a new
   capability is in its README.
 - AI tools are shared by the chat and the MCP server: defined once in `@mirelnan/ai`.

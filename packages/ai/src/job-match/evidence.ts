@@ -3,7 +3,6 @@ import {
   type Ownership,
   skillTenure,
   type CaseStudy,
-  type CefrLevel,
   type Education,
   type Experience,
   type Industry,
@@ -14,6 +13,7 @@ import {
   type Skill,
   type YearMonth,
 } from "@mirelnan/domain";
+import { fluentLevels } from "../shared/fluent-levels";
 import { tenurePhrase } from "../shared/tenure-phrase";
 
 /** The CV records job match judges against. Never products: their text is site context only. */
@@ -64,9 +64,6 @@ export type BuiltEvidence = EvidenceList & { views: ReadonlyMap<string, Evidence
 
 /** The id of the career record: the experience asked in general ("3+ years in software development"). */
 export const careerEvidenceId = "career";
-
-/** The CEFR levels the evidence also calls fluent: what "fluent English" asks, as the match prompt reads it. */
-const fluentLevels: ReadonlySet<CefrLevel> = new Set(["C1", "C2"]);
 
 /** "2023–2024", "2026", or "2025–present" for an ongoing period. */
 function years({ start, end }: Period): string {

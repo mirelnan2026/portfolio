@@ -167,7 +167,8 @@ const tools = {
       repos.education.list(),
     ]);
     // Languages and education are on the page; without them the chat said the CV mentions no language (2026-12-11).
-    // A language keeps the CV's words and its level, never a word the CV does not use ("fluent").
+    // A language keeps the CV's words and its level, nothing more: any field here is read as the CV's ("the CV marks it
+    // as fluent", "which the CV describes as fluent", 2026-12-12). What a level means is the prompt's rule.
     return {
       ...profile,
       languages: languages.map(({ name, proficiency, cefrLevel }) => ({
