@@ -18,6 +18,14 @@ describe("cvToolDefinitions", () => {
     expect(definition?.input_schema).toMatchObject({ type: "object", additionalProperties: false });
   });
 
+  it("tells the model a technology the CV lacks comes back with the skills that do its job", () => {
+    const search = cvToolDefinitions.find((item) => item.name === "search_cv");
+    expect(search?.description).toMatch(
+      /First comes any technology the CV lacks \(kind "related", with the CV skills that do its job\)/,
+    );
+    expect(search?.description).toMatch(/other name of a CV skill \(kind "alias"\)/);
+  });
+
   it("tells the model what search_cv does not cover, so it looks elsewhere for those", () => {
     const search = cvToolDefinitions.find((item) => item.name === "search_cv");
     expect(search?.description).toMatch(/does not search case studies or the workflow/i);

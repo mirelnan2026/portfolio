@@ -90,9 +90,19 @@ The Anthropic client, the request and the call stay in the app (`features/<x>/mo
   word ("AI" does not find "campaign"), generic words are dropped ("AI tools" searches "AI"), and from three words on
   one may be missing ("spec driven development"); hits that match more words come first. A visitor's spelling of a
   name the CV writes another way still finds it (`wordPattern`): "ReactJS" and "NodeJS" find "React.js" and "Node.js"
-  ("AngularJS" stays AngularJS), "TS", "JS" and "SCSS" find TypeScript, JavaScript and Sass (a fixed list of
-  abbreviations, never a neighbouring technology), and a version is not searched ("Angular 17" and "HTML5" find
-  Angular and HTML), since the prompt forbids searching again with other words. The trade-off of prefix
+  ("AngularJS" stays AngularJS), and a version is not searched ("Angular 17" and "HTML5" find Angular and HTML),
+  since the prompt forbids searching again with other words.
+- **Search reads the related skills job match reads.** `search_cv` runs `technologiesIn` from `@mirelnan/domain` on
+  the query: another name for a skill ("TS", "SCSS", "React Query") is also searched by the CV's name, a query that
+  names several technologies ("React or Vue") also searches each CV skill alone (its words are never all in one
+  text), a technology the lists know the CV lacks is left out of the searched words (the search matches by the start
+  of a word, so "Java" found JavaScript and "Chai" a "chain"), and a technology the CV lacks but whose job a CV skill
+  does comes back first, before the hits, as
+  `{ kind: "related", technology: "Vue.js", similarSkills: ["React.js", "Angular"] }` (one per technology, outside the
+  ten hits); another name comes back the same way, as `{ kind: "alias", technology: "React Query", skill:
+"TanStack Query" }`, since with only the skill's hits the model once answered "React Query is not in the CV under
+  that name". The code says what is similar, never the model; `answerSources` gives the similar skills a chip when the
+  answer names them. The trade-off of prefix
   matching: "React" also finds "reactive", and a category match ("testing") lists every skill in that category.
 - **A role says whether it has ended.** `list_experiences` and `get_experience` give each role `status`: `"ended"`
   when its period has an end month, `"ongoing"` otherwise. With dates alone the model described an ended role in the

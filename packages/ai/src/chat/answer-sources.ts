@@ -65,6 +65,11 @@ function returnedBy(outputs: readonly ToolOutput[]): Returned {
         for (const hit of listOf(data)) {
           add(returned.experiences, text(hit, "experienceSlug"));
           if (hit.kind === "skill") add(returned.skillNames, text(hit, "skill"));
+          // A technology the CV lacks comes back with the CV skills that do its job: the answer names them as similar.
+          if (hit.kind === "related" && Array.isArray(hit.similarSkills)) {
+            for (const name of hit.similarSkills)
+              if (typeof name === "string") add(returned.skillNames, name);
+          }
         }
         break;
       case "list_skills":

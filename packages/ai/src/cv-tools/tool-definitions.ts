@@ -17,7 +17,7 @@ const descriptions: Record<(typeof cvToolNames)[number], string> = {
   get_experience:
     "Returns one role with its phases and highlights. Each highlight carries its ownership (owned or contributed) and its sourceSlug.",
   search_cv:
-    'Searches the highlights of the roles, and the skills of the roles and personal projects by name or category (for example "cloud"), ignoring case. It does not search case studies or the workflow. Returns at most 10 hits, each with its ownership or skill and category, and its sourceSlug.',
+    'Searches role highlights and the skills of roles and personal projects, by name or category (e.g. "cloud"), ignoring case. It does not search case studies or the workflow. Returns at most 10 hits, each with its ownership or skill and category, and its sourceSlug. First comes any technology the CV lacks (kind "related", with the CV skills that do its job) or other name of a CV skill (kind "alias").',
   list_skills:
     'Lists the skills Mirel has used, each with its tenure as a phrase that never overstates it (for example "more than 5 years").',
   list_case_studies:
