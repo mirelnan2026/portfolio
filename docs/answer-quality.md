@@ -25,6 +25,9 @@ When the model gets something wrong, the first question is whether it was given 
   needed only for the "since when" form.
 - **Search:** five cases on AI-assisted development found gaps that were all in the search, not the model: "spec
   driven" with a space found nothing, "AI" matched "campaign", personal projects were not searched.
+- **A fact no tool returns:** the chat said the CV mentions no language, because no tool returned the languages or the
+  education the page shows. Adding them to the profile tool took the two new cases from 0 of 6 to 6 of 6 with no
+  prompt change. An answer that denies a fact the page shows points at the tools first.
 - **Spellings:** reading the chat prompt for conflicting rules showed three that together forced a wrong answer: no
   general knowledge of technologies, no second search with other words, and a search that found nothing for
   "ReactJS", "TS", "SCSS" or "Angular 17", though the CV names React.js, TypeScript, Sass and Angular. The fix went in
@@ -150,6 +153,13 @@ The model judges; the server checks, counts and formats.
   Partial, two decided Partials Strong): 92 of 114 against 99. The phase with its industry alone kept the fix and
   scored 97. A new record is measured on the full set, never on its targets alone, and carries only the fact it is
   for.
+- A tool's result is read as the CV's own words, whatever a field is called. The chat's profile tool marked C1 as
+  `fluent`, then as `cefrMeans: "fluent"`: the answers said "the CV marks it as fluent" and "which the CV describes as
+  fluent", a word the CV does not use (8 answers of 10). What a fact means is a rule for the prompt; the data carries
+  only the source's words. Built from the list job match's evidence reads, the rule passed 10 of 10.
+- A rule that describes a sentence is paraphrased; a rule that gives its form is not. "Your first sentence says what
+  is missing is 'not in the CV'" let "The CV does not mention fintech" through; "your first sentence is '<what is
+  missing> is not in the CV.'", with a slot rather than an example, passed 24 of 24 and a full run of 240.
 - A case is run against the prompt as it is before a rule is written for it. Of three job match rules decided on
   2026-12-09, a list of examples ("such as GitLab CI, GitHub Actions or Jenkins") was already one row in 6 runs of 6
   and matched by any example 3 of 3: it got no prompt text. The other two failed every run (a cap on experience, an

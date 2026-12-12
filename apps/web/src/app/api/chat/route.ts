@@ -34,7 +34,8 @@ const perDay = createRateLimit({
 });
 
 // Only the ports the CV tools read: the products never reach the AI layer.
-const { profile, experiences, projects, skills, caseStudies, workflow } = repositories;
+const { profile, experiences, projects, skills, caseStudies, workflow, languages, education } =
+  repositories;
 const cvRepositories: CvRepositories = {
   profile,
   experiences,
@@ -42,6 +43,8 @@ const cvRepositories: CvRepositories = {
   skills,
   caseStudies,
   workflow,
+  languages,
+  education,
 };
 
 /** The names the source chips are matched on (ADR 0016), read for each answer written with tools. */

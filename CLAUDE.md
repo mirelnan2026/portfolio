@@ -140,7 +140,7 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   Feature names are not reused as subfolder names (relative imports are matched by text). No barrels, base classes,
   DI container or per-layer folders inside a feature. **`packages/ai` follows the same rule** with one folder per
   capability (`chat/`, `job-match/`, `cv-tools/`), each holding its prompts (no `prompts/` folder: a prompt changes
-  with its schema and checks), and `shared/` for what two use (`tenure-phrase.ts`); checked by the same
+  with its schema and checks), and `shared/` for what two use (`tenure-phrase.ts`, `fluent-levels.ts`); checked by the same
   `sliceBoundaries` in its `eslint.config.js`, tested by `src/slice-boundaries.test.ts`; the recipe for a new
   capability is in its README.
 - AI tools are shared by the chat and the MCP server: defined once in `@mirelnan/ai`.
@@ -773,8 +773,9 @@ code review checks security.
   logged. No spending caps in the application ([ADR 0011](docs/adr/0011-no-in-app-spending-caps.md)): the
   per-question limits and the rate limits bound each visitor, and the Console workspace limit bounds the total.
 - **Chat route (`app/api/chat/route.ts`):** a composition root only: the two rate limits, the Anthropic client and
-  `CHAT_SIGNING_KEY` read lazily on the first request, the six CV ports destructured from `repositories` (so
-  `products` is not even in the object), `maxDuration = 150`. The logic is `handleChatRequest(request, deps)` in
+  `CHAT_SIGNING_KEY` read lazily on the first request, the eight CV ports destructured from `repositories` (so
+  `products` is not even in the object; `languages` and `education` since 2026-12-11, which `get_profile` returns in
+  the CV's words, after the chat said the CV named no language), `maxDuration = 150`. The logic is `handleChatRequest(request, deps)` in
   `features/chat/handler.ts` (clock and id generator injected, tested with a fake client): parse → `runChatTurn` →
   sign the answer at `position = messages.length`, in the verified conversation or a new `randomUUID()`, dated when it
   is ready, valid 15 minutes. Responses are JSON with `no-store`: `200 { answer, sources }` (the signed turn the browser sends

@@ -1,6 +1,8 @@
 import type {
   CaseStudy,
+  Education,
   Experience,
+  Language,
   Profile,
   Project,
   Skill,
@@ -113,6 +115,33 @@ const workflow: WorkflowStep[] = [
 ];
 
 /** Repositories with the ports the tools may use. There is deliberately no `products`. */
+const languages: Language[] = [
+  {
+    code: "en",
+    name: "English",
+    proficiency: "Professional working proficiency",
+    cefrLevel: "C1",
+    sourceSlug: "cv",
+  },
+  {
+    code: "ro",
+    name: "Romanian",
+    proficiency: "Native speaker",
+    cefrLevel: null,
+    sourceSlug: "cv",
+  },
+];
+
+const degree: Education = {
+  slug: "finance-and-banking",
+  degree: "Bachelor's Degree in Finance and Banking",
+  institution: "A university",
+  location: "A city",
+  startYear: 2006,
+  endYear: 2009,
+  sourceSlug: "cv",
+};
+
 function fakeRepos(overrides: Partial<CvRepositories> = {}): CvRepositories {
   const experiences = [jwx, earlier];
   return {
@@ -128,6 +157,8 @@ function fakeRepos(overrides: Partial<CvRepositories> = {}): CvRepositories {
       getBySlug: (slug) => Promise.resolve(slug === caseStudy.slug ? caseStudy : null),
     },
     workflow: { list: () => Promise.resolve(workflow) },
+    languages: { list: () => Promise.resolve(languages) },
+    education: { list: () => Promise.resolve([degree]) },
     ...overrides,
   };
 }
@@ -145,6 +176,8 @@ function throwingRepos(): CvRepositories {
     skills: port,
     caseStudies: port,
     workflow: port,
+    languages: port,
+    education: port,
   };
 }
 
@@ -210,9 +243,39 @@ describe("get_profile", () => {
     });
   });
 
-  it("never returns the competencies: they exist for search engines and are not shown", async () => {
+  it("returns the languages in the CV's words with their level, and the education, without slugs or sources", async () => {
     const result = await run("get_profile", {}, fakeRepos());
-    expect(result.ok && result.data).not.toHaveProperty("competencies");
+    expect(result.ok && result.data).toMatchObject({
+      languages: [
+        {
+          name: "English",
+          proficiency: "Professional working proficiency",
+          cefrLevel: "C1",
+        },
+        { name: "Romanian", proficiency: "Native speaker", cefrLevel: null },
+      ],
+      education: [
+        {
+          degree: "Bachelor's Degree in Finance and Banking",
+          institution: "A university",
+          startYear: 2006,
+          endYear: 2009,
+        },
+      ],
+    });
+    const data = (result.ok ? result.data : {}) as { languages: unknown; education: unknown };
+    const text = JSON.stringify([data.languages, data.education]);
+    expect(text).not.toMatch(/sourceSlug|finance-and-banking|"code"|A city/);
+  });
+
+  it("adds no word of its own to a language: what a level means is the prompt's rule", async () => {
+    const result = await run("get_profile", {}, fakeRepos());
+    const data = (result.ok ? result.data : {}) as { languages: object[] };
+    expect(data.languages.map((language) => Object.keys(language).toSorted())).toEqual([
+      ["cefrLevel", "name", "proficiency"],
+      ["cefrLevel", "name", "proficiency"],
+    ]);
+    expect(JSON.stringify(data.languages)).not.toMatch(/fluent/i);
   });
 });
 

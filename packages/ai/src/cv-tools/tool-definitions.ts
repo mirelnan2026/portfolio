@@ -11,7 +11,7 @@ export interface ToolDefinition {
 /** What each tool is for, in the words the model uses to choose it. */
 const descriptions: Record<(typeof cvToolNames)[number], string> = {
   get_profile:
-    "Returns Mirel's public profile: name, headline, summary, location and availability.",
+    "Returns Mirel's public profile: name, headline, summary, location, availability, contact links, the languages he speaks with their level, and his education.",
   list_experiences:
     "Lists the roles Mirel has held, most recent first, with company, role and period. Use it to find a role's slug.",
   get_experience:

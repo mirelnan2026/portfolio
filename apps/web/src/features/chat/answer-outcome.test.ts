@@ -58,6 +58,6 @@ describe("answerOutcome", () => {
     const prompt = buildChatPrompt();
     expect(prompt).toContain(confidentialReply);
     expect(prompt).toContain(notAQuestionOpening);
-    expect(prompt).toContain('"not in the CV"');
+    expect(prompt).toContain('is not in the CV."');
   });
 });

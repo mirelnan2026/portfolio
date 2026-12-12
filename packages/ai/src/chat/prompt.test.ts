@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fluentLevels } from "../shared/fluent-levels";
 import { buildChatPrompt } from "./prompt";
 
 const prompt = buildChatPrompt();
@@ -91,8 +92,10 @@ describe("buildChatPrompt", () => {
   // in other words: the formula now sits inside a sentence that names what is missing. The rule names no technology:
   // its first example, "Elixir is not in the CV.", came back as "Elixir-style gap: …" (full run, 2026-12-01). The
   // phrase stays in quotes: without them the model paraphrased it in 10 answers of 35 ("The CV does not mention Vue").
+  // 2026-12-11: a rule saying what the sentence contains still let "Has Mirel …?" get "The CV does not mention …" (2
+  // of 6, then on Copilot in a full run): the rule now gives the sentence's form, its subject a slot, not an example.
   it("makes 'not in the CV' the first sentence of the reply, naming what is missing", () => {
-    expect(prompt).toContain('your first sentence says what is missing is "not in the CV".');
+    expect(prompt).toContain('your first sentence is "<what is missing> is not in the CV."');
     expect(prompt).not.toContain("exactly: not in the CV.");
     expect(prompt).not.toMatch(/Elixir/);
   });
@@ -101,6 +104,15 @@ describe("buildChatPrompt", () => {
   // end?" open with the role in 2 runs of 5 (one rewording the sentence), so the whole-reply rule came back.
   it("asks for the confidentiality sentence exactly, and nothing else", () => {
     expect(prompt).toMatch(/reply with exactly this sentence and nothing else/i);
+  });
+
+  // Owner decision, 2026-12-11: C1 and C2 are fluent, in both features. As data, any field came back as the CV's own
+  // word ("which the CV describes as fluent", 8 of 10); as a rule, the levels come from the list job match reads.
+  it("reads the fluent levels from the list job match's evidence uses", () => {
+    expect(prompt).toContain(
+      `- A language at ${[...fluentLevels].join(" or ")} is fluent: asked about fluency, say yes and give the level in the CV's words.`,
+    );
+    expect(prompt).toContain("A language at C1 or C2 is fluent");
   });
 
   // Owner decision, 2026-12-06 (job match), for the chat 2026-12-07: "Angular 17 specifically is not in the CV".

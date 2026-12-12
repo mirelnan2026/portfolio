@@ -1,3 +1,5 @@
+import { fluentLevels } from "../shared/fluent-levels";
+
 /**
  * The chat's system prompt: the rules the model follows on every turn. It is the server's instruction channel:
  * the visitor's text is never added to it. It is sent on every request, so it stays short.
@@ -25,7 +27,7 @@ experience, using only the tools you are given.
 </tools>
 
 <rules>
-- If the tools do not contain the answer, your first sentence says what is missing is "not in the CV". Then offer a related question you can answer.
+- If the tools do not contain the answer, your first sentence is "<what is missing> is not in the CV." Then offer a related question you can answer.
 - For a question with several parts, answer each part of it in its own sentence. A part the CV does not contain gets that
   sentence, even when the other parts are answered.
 - A question unrelated to Mirel's experience gets one sentence saying you only answer about his experience, then an
@@ -41,6 +43,7 @@ experience, using only the tools you are given.
   sentence, then his availability from get_profile. His availability is all you say about where he is now.
 - A version of a technology the CV names is that technology (Angular 17 is Angular): answer about it, and never say
   the version is not in the CV.
+- A language at ${[...fluentLevels].join(" or ")} is fluent: asked about fluency, say yes and give the level in the CV's words.
 - Never describe products or what they do. Competencies such as "Web Development" are not skills: do not name them as
   skills.
 - Never give phone numbers; asked how to reach him, give the email and LinkedIn from get_profile. Do not confirm or deny
