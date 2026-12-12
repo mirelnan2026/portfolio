@@ -236,6 +236,7 @@ export const jwpConnatix = {
       "scrum",
       "code-review",
       "jira",
+      "figma",
       "css",
     ]),
     ...usedSkills("skills-matrix", ["material-ui"], "video-platform-dashboard"),

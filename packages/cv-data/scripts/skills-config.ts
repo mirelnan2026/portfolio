@@ -69,6 +69,7 @@ export const ranking = [
   "Code Review",
   "Pair Programming",
   "JIRA",
+  "Figma",
   "Selenium",
   "Nightwatch.js",
   "AngularJS",
@@ -98,6 +99,7 @@ export const aliases: Record<string, string> = {
   REST: "REST APIs",
   ES6: "JavaScript",
   "Spec-Driven Software Development": "Spec-Driven Development",
+  "Figma (Software)": "Figma",
 };
 
 /** Broad terms from the CV's "Core competencies": `profile.competencies`, never skills. */
