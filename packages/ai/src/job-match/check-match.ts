@@ -1,6 +1,18 @@
-import { fail, ok, technologiesIn, type NamedSkill, type Result } from "@mirelnan/domain";
+import {
+  fail,
+  ok,
+  technologiesIn,
+  type NamedSkill,
+  type Result,
+  type TechnologyHit,
+} from "@mirelnan/domain";
 import { careerEvidenceId, type EvidenceList } from "./evidence";
-import type { ExtractedRequirement, MatchLevel, MatchResult } from "./schemas";
+import {
+  jobMatchLimits,
+  type ExtractedRequirement,
+  type MatchLevel,
+  type MatchResult,
+} from "./schemas";
 
 /** A checkable requirement as the match call receives it, with the id it must answer with. */
 export interface SentRequirement {
@@ -107,6 +119,36 @@ export function skillsOf(evidence: Pick<EvidenceList, "items">): NamedSkill[] {
   });
 }
 
+/** The evidence ids of the CV skills behind some technologies, each once, at most as many as a row may cite. */
+function skillIdsOf(hits: readonly TechnologyHit[], knownEvidence: ReadonlySet<string>): string[] {
+  return [...new Set(hits.flatMap((hit) => hit.skills.map(({ slug }) => `${skillPrefix}${slug}`)))]
+    .filter((id) => knownEvidence.has(id))
+    .slice(0, jobMatchLimits.maxEvidencePerRequirement);
+}
+
+/**
+ * The CV skills a requirement names (ADR 0018, 2026-12-12 named-skill amendment), when the model found it shown:
+ * "2+ years of experience with LLMs" names Large Language Models, through "LLMs". They are cited first, and a duration
+ * is checked against them alone, so another skill the model cited (AI-Driven Development, with more years) cannot
+ * carry the years. Null when the model answered Missing (this never raises), for a kind the related skills skip, and
+ * when the requirement names nothing in the CV or also a technology the CV lacks ("LLMs and Python" stays the
+ * model's).
+ */
+function namedSkills(
+  match: MatchLevel,
+  requirement: ExtractedRequirement,
+  skills: readonly NamedSkill[],
+  knownEvidence: ReadonlySet<string>,
+): string[] | null {
+  if (match === "missing" || !relatedKinds.has(requirement.kind)) return null;
+  const hits = technologiesIn(requirement.text, skills);
+  if (hits.length === 0 || hits.some(({ kind }) => kind === "related" || kind === "missing")) {
+    return null;
+  }
+  const ids = skillIdsOf(hits, knownEvidence);
+  return ids.length === 0 ? null : ids;
+}
+
 /**
  * The related skills (owner decision, 2026-12-12; ADR 0018): a Missing on a technology or a practice the CV does not
  * name, but whose job a CV skill does, becomes Partial and cites those skills ("Vue.js" with React.js and Angular); a
@@ -126,9 +168,7 @@ function checkRelated(
   if (hits.length === 0 || hits.some(({ kind }) => kind === "skill" || kind === "missing")) {
     return null;
   }
-  const evidenceIds = [
-    ...new Set(hits.flatMap((hit) => hit.skills.map(({ slug }) => `${skillPrefix}${slug}`))),
-  ].filter((id) => knownEvidence.has(id));
+  const evidenceIds = skillIdsOf(hits, knownEvidence);
   if (evidenceIds.length === 0) return null;
   const similarTo = hits.filter(({ kind }) => kind === "related").map(({ name }) => name);
   return { match: similarTo.length > 0 ? "partial" : "strong", evidenceIds, similarTo };
@@ -137,7 +177,8 @@ function checkRelated(
 /**
  * Checks the match call's result against what was sent (ADR 0018): every requirement answered exactly once and no
  * other, every evidence id one the list holds, Strong and Partial with evidence and Missing without. A result that
- * fails is rejected whole, never corrected; one that passes gets the related skills, then the years check. The order
+ * fails is rejected whole, never corrected; one that passes gets the related skills or the named skills, then the years
+ * check. The order
  * of the answers is the order of the requirements sent.
  */
 export function checkMatch(
@@ -168,15 +209,28 @@ export function checkMatch(
     }
 
     const related = checkRelated(answer.match, requirement, skills, knownEvidence);
-    const raised = related ?? { match: answer.match, evidenceIds, similarTo: [] };
-    // The years check runs after: "3 years of Vue" raised to Partial stays Partial, and a raised Strong
-    // ("3 years of React Query") keeps it only if the skill's own years reach the ask.
+    const named =
+      related === null ? namedSkills(answer.match, requirement, skills, knownEvidence) : null;
+    const raised = related ?? {
+      match: answer.match,
+      evidenceIds:
+        named === null
+          ? evidenceIds
+          : [...new Set([...named, ...evidenceIds])].slice(
+              0,
+              jobMatchLimits.maxEvidencePerRequirement,
+            ),
+      similarTo: [],
+    };
+    // The years check runs after: "3 years of Vue" raised to Partial stays Partial, a raised Strong ("3 years of
+    // React Query") keeps it only if the skill's own years reach the ask, and a named skill's years are the only ones
+    // that count.
     const { match, years } =
       requirement.minMonths === null
         ? { match: raised.match, years: null }
         : checkYears(
             raised.match,
-            raised.evidenceIds,
+            named ?? raised.evidenceIds,
             { ...requirement, minMonths: requirement.minMonths },
             evidence,
           );

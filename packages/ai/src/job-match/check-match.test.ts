@@ -147,10 +147,10 @@ describe("checkMatch", () => {
 });
 
 describe("checkMatch, the years check", () => {
-  const withMonths = (minMonths: number) =>
-    withRequirementIds([requirement({ text: "React", minMonths })]);
-  const yearsOf = (minMonths: number, cited: Partial<RequirementMatch>) => {
-    const result = check([answer(cited)], withMonths(minMonths));
+  const withMonths = (minMonths: number, text: string) =>
+    withRequirementIds([requirement({ text, minMonths })]);
+  const yearsOf = (minMonths: number, cited: Partial<RequirementMatch>, text = "React") => {
+    const result = check([answer(cited)], withMonths(minMonths, text));
     if (!result.ok) throw new Error(result.failure);
     const [match] = result.value;
     return { match: match?.match, years: match?.years };
@@ -165,7 +165,9 @@ describe("checkMatch, the years check", () => {
   });
 
   it('takes the cited skill that shows the most: one of an "or" list is enough', () => {
-    expect(yearsOf(60, { evidenceIds: ["skill:react", "skill:angular"] })).toEqual({
+    expect(
+      yearsOf(60, { evidenceIds: ["skill:react", "skill:angular"] }, "React or Angular"),
+    ).toEqual({
       match: "strong",
       years: { asked: 60, shown: 125 },
     });
@@ -190,7 +192,9 @@ describe("checkMatch, the years check", () => {
 
   // Owner decision, 2026-12-06: the career's 17 years would claim seven years of TypeScript the CV does not show.
   it("never meets a technology's duration with the career: Strong becomes Partial, nothing shown", () => {
-    expect(yearsOf(120, { evidenceIds: ["career", "highlight:jwp-connatix:2"] })).toEqual({
+    expect(
+      yearsOf(120, { evidenceIds: ["career", "highlight:jwp-connatix:2"] }, "A frontend stack"),
+    ).toEqual({
       match: "partial",
       years: { asked: 120, shown: null },
     });
@@ -211,7 +215,7 @@ describe("checkMatch, the years check", () => {
   });
 
   it("lowers Strong to Partial when only highlights are cited, with no count shown", () => {
-    expect(yearsOf(12, { evidenceIds: ["highlight:jwp-connatix:2"] })).toEqual({
+    expect(yearsOf(12, { evidenceIds: ["highlight:jwp-connatix:2"] }, "A frontend stack")).toEqual({
       match: "partial",
       years: { asked: 12, shown: null },
     });
@@ -293,6 +297,26 @@ describe("checkMatch, the related skills", () => {
     });
   });
 
+  it("never cites more than a row may hold, however many skills do the job", () => {
+    const skillLines = ["Redux", "NgRx", "NGXS", "Playwright", "Selenium", "Nightwatch.js"].map(
+      (name) => ({
+        id: `skill:${name.toLowerCase().replace(".", "-")}`,
+        text: `${name} (frontend): used 2 years, in roles at JWP Connatix.`,
+      }),
+    );
+    const wider: EvidenceList = { ...evidence, items: [...evidence.items, ...skillLines] };
+    const result = checkMatch(one("MobX and Cypress"), wider, {
+      matches: [answer({ match: "missing", evidenceIds: [] })],
+    });
+    expect(result.ok && result.value[0]?.evidenceIds).toEqual([
+      "skill:redux",
+      "skill:ngrx",
+      "skill:ngxs",
+      "skill:playwright",
+      "skill:selenium",
+    ]);
+  });
+
   it("applies to a practice too (CI tools, ways of working)", () => {
     expect(only(check([missing], one("AWS Lambda", "practice")))).toMatchObject({
       match: "partial",
@@ -348,4 +372,126 @@ describe("checkMatch, the related skills", () => {
       similarTo: [],
     });
   });
+});
+
+describe("checkMatch, the named skills", () => {
+  const one = (
+    text: string,
+    kind: ExtractedRequirement["kind"] = "technology",
+    minMonths: number | null = null,
+  ) => withRequirementIds([requirement({ text, kind, minMonths })]);
+  const only = (result: ReturnType<typeof check>) => (result.ok ? result.value[0] : undefined);
+
+  it("checks a duration against the skill the requirement names, never another one the model cited", () => {
+    // Angular shows more than 10 years; React.js, the skill asked, 4.
+    expect(
+      only(
+        check(
+          [answer({ evidenceIds: ["skill:angular"] })],
+          one("5+ years of React", "technology", 60),
+        ),
+      ),
+    ).toEqual({
+      requirementId: "r1",
+      match: "partial",
+      evidenceIds: ["skill:react", "skill:angular"],
+      years: { asked: 60, shown: 48 },
+      similarTo: [],
+    });
+  });
+
+  it("reads the skill through another of its names", () => {
+    expect(
+      only(
+        check(
+          [answer({ evidenceIds: ["skill:angular"] })],
+          one("3+ years of React Query", "technology", 36),
+        ),
+      ),
+    ).toMatchObject({
+      match: "partial",
+      evidenceIds: ["skill:tanstack-query", "skill:angular"],
+      years: { asked: 36, shown: 24 },
+    });
+  });
+
+  it("keeps Strong when the named skill's own years reach the ask", () => {
+    expect(
+      only(
+        check(
+          [answer({ evidenceIds: ["skill:angular"] })],
+          one("3+ years of React", "technology", 36),
+        ),
+      ),
+    ).toMatchObject({ match: "strong", years: { asked: 36, shown: 48 } });
+  });
+
+  it("cites the named skill first without a duration, and keeps the model's level", () => {
+    expect(
+      only(
+        check(
+          [answer({ match: "partial", evidenceIds: ["highlight:jwp-connatix:2"] })],
+          one("React"),
+        ),
+      ),
+    ).toMatchObject({
+      match: "partial",
+      evidenceIds: ["skill:react", "highlight:jwp-connatix:2"],
+      years: null,
+    });
+  });
+
+  it("cites the named skill once when the model cited it already", () => {
+    expect(only(check([answer({ evidenceIds: ["skill:react"] })], one("React")))).toMatchObject({
+      evidenceIds: ["skill:react"],
+    });
+  });
+
+  it("never cites more than a row may hold", () => {
+    const many = [
+      "skill:aws",
+      "skill:angular",
+      "skill:tanstack-query",
+      "highlight:jwp-connatix:2",
+      "career",
+    ];
+    const checked = only(check([answer({ evidenceIds: many })], one("React")));
+    expect(checked?.evidenceIds).toEqual([
+      "skill:react",
+      "skill:aws",
+      "skill:angular",
+      "skill:tanstack-query",
+      "highlight:jwp-connatix:2",
+    ]);
+  });
+
+  it("never raises a Missing on a CV skill: the model may have read more in the requirement", () => {
+    expect(
+      only(check([answer({ match: "missing", evidenceIds: [] })], one("Fine-tuning React"))),
+    ).toMatchObject({ match: "missing", evidenceIds: [] });
+  });
+
+  it.each([
+    ["a related technology beside it", "React and Vue.js"],
+    ["a technology the CV lacks beside it", "React and Docker"],
+    ["no technology at all", "Building a design system"],
+  ])("leaves the model's citations with %s", (_, text) => {
+    expect(
+      only(check([answer({ evidenceIds: ["skill:angular"] })], one(text, "technology", 60))),
+    ).toMatchObject({ evidenceIds: ["skill:angular"], years: { asked: 60, shown: 125 } });
+  });
+
+  it.each(["leadership", "domain", "other"] as const)(
+    "leaves a %s requirement to the model",
+    (kind) => {
+      expect(
+        only(
+          check(
+            [answer({ evidenceIds: ["skill:angular"] })],
+            one("Leading a React team", kind, 60),
+          ),
+        ),
+      ).toMatchObject({ evidenceIds: ["skill:angular"], years: { asked: 60, shown: 125 } });
+    },
+  );
 });

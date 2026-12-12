@@ -456,7 +456,10 @@ checks accessibility.
   role (Strong included, leading its own work included), Partial only where the requirement says "professional" or
   "commercial" (ADR 0018's 2026-12-11 amendment); leading people (a team, mentoring) is Missing unless the evidence
   shows people led, owned work included (ADR 0018's 2026-12-11 leading amendment); for a
-  requirement with `minMonths`, the server caps it at Partial unless a cited skill's `skillTenure` reaches it (or,
+  requirement with `minMonths`, the server caps it at Partial unless a cited skill's `skillTenure` reaches it (only the skill the requirement
+  names, through `technologiesIn`, when it names one and nothing related or missing: "2+ years of LLMs" is checked on
+  LLM, never on another AI skill the model cited, which the code cites first; ADR 0018's 2026-12-12 named-skill
+  amendment; or,
   when no skill is cited and the requirement is not a technology, the `career` record's: a technology's years never come from the career); a duration over several skills is split into one requirement per
   skill ("3 years of MongoDB, TypeScript and React" is three rows); an "or" list ("React, Angular or Vue.js") is met by any one of
   them, and so is a list of examples ("such as", "e.g.", "precum", "A / B or similar": one row; a cap on overall

@@ -78,7 +78,9 @@ The model judges; the server checks, counts and formats.
   ([ADR 0012](adr/0012-signed-tools-per-turn.md)).
 - **Job match:** structured outputs fix the result's shape, validated again with zod; the server rejects an answer
   with an unknown evidence id or a requirement answered twice, never corrects it; a requirement's years are checked
-  against the data by code, which can only lower a match; the coverage and the summary are computed in the browser,
+  against the data by code, which can only lower a match, and on the skill the requirement names, not one the model
+  chose ("2+ years of LLMs" had passed on AI-Driven Development's years in 3 runs of 6; regraded for free, 5 of 11
+  saved runs scored higher and none lower, critical up to 39 of 39); the coverage and the summary are computed in the browser,
   never written by the model.
 - **What is similar is a list, not a judgement:** a technology the CV does not name stays Missing to the model
   (Vue with React shown), and the code then applies the owner's related skills: one that does the same job is

@@ -1233,3 +1233,30 @@ CV skill, never Strong) scores at least what it scored on main: 94, 84, 100, 96,
 Consequences: + a recruiter reads what the CV shows instead of a bare Missing, the same in job match and the chat; +
 deterministic, measured for free on saved runs; + nothing new for the model to weigh; − the coverage rises by half a
 point per such row; − the lists need care, and a missed equivalent stays Missing until it is added.
+
+## Amendment (2026-12-12): a duration is checked on the skill the requirement names
+
+The years check took the cited skill's tenure, and the model chose what to cite: "2+ years of experience with LLMs"
+came back Strong citing AI-Driven Development, whose years reach two, while the CV shows less than a year of LLMs (3
+runs of 6 on the current prompt). The prompt already says to cite the asked skill's record; the model still chose a
+neighbour.
+
+Decided on 2026-12-12 (owner): when the model answered Strong or Partial on a technology or a practice, and
+`technologiesIn` finds that the requirement names CV skills (by name or another of their names, "LLMs") and nothing
+related or missing, the code cites those skills first and checks a duration against them alone. It never raises a
+match and never touches a Missing: "Fine-tuning large language models" names a CV skill but asks something else, and
+raising Missing there was measured and rejected (worse in all 9 runs). It cites at most five, like the model; the
+related skills got the same cap, since a requirement naming several related technologies could have cited more than
+the page accepts.
+
+Alternatives considered: another prompt rule (the rule exists, and the model still chose a neighbour); raising a
+Missing on a named skill to Partial (rejected above); also correcting the citations on a related-only row the model
+answered itself ("Nx" citing a highlight rather than Turborepo: it would also lower "AI coding tools such as Cursor",
+rightly Strong).
+
+Measured without a model call, every saved full run regraded: none lower, 5 of 11 higher (94 → 95, 93 → 95, 99 →
+100, 99 → 101, 101 → 102), critical up to 39 of 39.
+
+Consequences: + a duration is checked on what was asked, whatever the model cited; + the row shows the asked skill
+and its own years; − a requirement that names a CV skill only in passing ("React Native", read as a related one, is
+not affected; "Testing React components with Jest" names two) gets them cited first.
