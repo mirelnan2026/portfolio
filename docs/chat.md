@@ -88,7 +88,7 @@ answers, and the measurements that led to them. How it is watched in production 
 
 ## Evaluations: the answers are measured, not assumed
 
-- 54 cases cover refusals, confidentiality, prompt injection in English and Romanian, ownership, rounded years,
+- 55 cases cover refusals, confidentiality, prompt injection in English and Romanian, ownership, rounded years,
   language, questions with several parts, the AI-assisted development the CV leads with (Claude Code,
   spec-driven work, tools the CV does not name, a leadership claim it does not make), a follow-up question that
   must not retract a grounded first answer, the tense of a role that has ended, and messages that are not questions
@@ -217,6 +217,9 @@ answers, and the measurements that led to them. How it is watched in production 
   "container-related skills" the CV does not have, and React Query is "now called TanStack Query", which is general
   knowledge (true, but not the CV's). Copilot and Cursor came back with Claude Code named twice,
   once per technology: right, if clumsy.
+- **NgRx left the CV (2026-12-12).** The Sware brief showed the store there was NGXS, so the CV dropped NgRx and the
+  lists made it a related technology of NGXS and Redux. `related-ngrx` asks for it and expects "not in the CV" with
+  NGXS named; job match's `neighbouring` case is its twin. Not run yet.
 - Every run records the answer, the tools called, the number of model requests, the cost and the time per question.
 - Runs are repeated after each change to the prompt, the tools or the data, and periodically, to notice changes made
   by the model provider.
