@@ -149,4 +149,39 @@ describe("the lists", () => {
       expect(all.map(normalizeTechText)).not.toContain(word);
     },
   );
+
+  describe("the forms job descriptions use", () => {
+    const named = [
+      { slug: "apollo-graphql", name: "Apollo GraphQL" },
+      { slug: "rest-apis", name: "REST APIs" },
+      { slug: "e2e", name: "E2E" },
+      { slug: "llm", name: "Large Language Models (LLM)" },
+      { slug: "ci-cd", name: "Continuous Integration and Continuous Delivery (CI/CD)" },
+      { slug: "gitlab", name: "GitLab" },
+    ];
+    const read = (text: string) =>
+      technologiesIn(text, named).map(
+        ({ kind, skills }) => `${kind}:${skills.map(({ slug }) => slug).join()}`,
+      );
+
+    it.each([
+      ["Apollo Client", ["alias:apollo-graphql"]],
+      ["GraphQL with Apollo", ["alias:apollo-graphql"]],
+      ["RESTful services", ["alias:rest-apis"]],
+      ["Designing a REST API", ["alias:rest-apis"]],
+      ["End-to-end testing with Playwright", ["alias:e2e"]],
+      ["Experience with LLMs", ["alias:llm"]],
+      ["Continuous Integration", ["alias:ci-cd"]],
+      ["GitLab CI", ["skill:gitlab", "alias:ci-cd"]],
+    ])("reads %j", (text, hits) => {
+      expect(read(text)).toEqual(hits);
+    });
+
+    it.each(["The rest of the team", "End-to-end ownership of features"])(
+      "reads no technology in the plain English %j",
+      (text) => {
+        expect(read(text)).toEqual([]);
+      },
+    );
+  });
 });

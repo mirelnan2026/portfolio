@@ -187,6 +187,26 @@ export const skillAliases: readonly SkillAlias[] = [
   // WCAG is the accessibility standard, and Scrum is an Agile method: each shows the broader name.
   { names: ["Accessibility", "a11y"], skill: "wcag" },
   { names: ["Agile"], skill: "scrum" },
+  // The forms job descriptions use where the CV's name has another word or number (2026-12-12). A bare word that is
+  // also plain English stays out: "REST" ("the rest of"), "end-to-end" ("end-to-end ownership").
+  { names: ["Apollo Client", "Apollo"], skill: "apollo-graphql" },
+  { names: ["Tailwind"], skill: "tailwind-css" },
+  { names: ["WebSocket"], skill: "websockets" },
+  { names: ["REST API", "RESTful"], skill: "rest-apis" },
+  { names: ["Continuous Integration", "Continuous Delivery", "CI"], skill: "ci-cd" },
+  { names: ["LLMs", "Large Language Model"], skill: "llm" },
+  { names: ["AI Agent"], skill: "ai-agents" },
+  { names: ["Agentic AI", "Agentic Development"], skill: "agentic-ai-development" },
+  { names: ["LLM Evaluations", "LLM evals"], skill: "llm-evaluation" },
+  { names: ["Structured Output"], skill: "structured-outputs" },
+  { names: ["Anthropic API"], skill: "claude-api" },
+  { names: ["Single Page Application", "SPA", "SPAs"], skill: "single-page-applications" },
+  { names: ["Responsive Design"], skill: "responsive-web-design" },
+  { names: ["End-to-end testing", "End-to-end tests"], skill: "e2e" },
+  { names: ["Observability"], skill: "software-observability" },
+  { names: ["Code Reviews"], skill: "code-review" },
+  { names: ["Object-Oriented Programming"], skill: "oop" },
+  { names: ["Spec-driven"], skill: "spec-driven-development" },
 ];
 
 /**

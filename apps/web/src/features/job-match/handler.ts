@@ -194,6 +194,7 @@ function responseOf(analysis: Analysis): JobMatchResponse {
       minMonths: requirement.minMonths,
       match: checked.match,
       years: checked.years,
+      similarTo: checked.similarTo,
       evidence,
     })),
     forInterview: analysis.forInterview.map(({ text, kind, importance }) => ({

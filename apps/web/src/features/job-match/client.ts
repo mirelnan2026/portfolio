@@ -40,6 +40,7 @@ const rowSchema = z.object({
   minMonths: z.int().min(1).max(jobMatchLimits.maxMonthsAsked).nullable(),
   match: z.enum(matchLevels),
   years: z.object({ asked: z.int().min(1), shown: z.int().min(0).nullable() }).nullable(),
+  similarTo: z.array(z.string().min(1).max(jobMatchLimits.maxRequirementLength)).max(10),
   evidence: z.array(evidenceSchema).max(jobMatchLimits.maxEvidencePerRequirement),
 });
 

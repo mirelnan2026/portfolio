@@ -110,8 +110,9 @@ describe("readMatch", () => {
           match: "partial",
           evidenceIds: ["skill:react"],
           years: { asked: 60, shown: 48 },
+          similarTo: [],
         },
-        { requirementId: "r2", match: "missing", evidenceIds: [], years: null },
+        { requirementId: "r2", match: "missing", evidenceIds: [], years: null, similarTo: [] },
       ],
     });
   });
