@@ -78,8 +78,18 @@ The model judges; the server checks, counts and formats.
   ([ADR 0012](adr/0012-signed-tools-per-turn.md)).
 - **Job match:** structured outputs fix the result's shape, validated again with zod; the server rejects an answer
   with an unknown evidence id or a requirement answered twice, never corrects it; a requirement's years are checked
-  against the data by code, which can only lower a match; the coverage and the summary are computed in the browser,
+  against the data by code, which can only lower a match, and on the skill the requirement names, not one the model
+  chose ("2+ years of LLMs" had passed on AI-Driven Development's years in 3 runs of 6; regraded for free, 5 of 11
+  saved runs scored higher and none lower, critical up to 39 of 39); the coverage and the summary are computed in the browser,
   never written by the model.
+- **What is similar is a list, not a judgement:** a technology the CV does not name stays Missing to the model
+  (Vue with React shown), and the code then applies the owner's related skills: one that does the same job is
+  Partial citing that skill ("React.js · 4 years · similar to Vue.js"), another name for a skill is Strong (React
+  Query, "LLMs"), and one with no equivalent keeps the row Missing. The prompt did not change, so no other answer
+  moved: every saved full run, regraded for free with the new code, scored as well as on main or better (92 → 94,
+  81 → 84, 92 → 93, the other six equal), and the new case passed 3 of 3. Giving the lists to the model was ruled
+  out, since any new text in its prompt or evidence had moved unrelated answers the day before; the same lists will
+  serve the chat ([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md), 2026-12-12 amendment).
 - **A limit in the schema is an instruction:** structured outputs pass a count limit to the model through the
   schema's description, and the model keeps to it. Given 45 requirements it returned the first 40, twice in two
   runs, so the server's "more than 40 is an error" check never fired. Code cannot see what was left out; it can see

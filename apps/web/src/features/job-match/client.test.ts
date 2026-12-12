@@ -11,6 +11,7 @@ const row: ResultRow = {
   minMonths: 60,
   match: "partial",
   years: { asked: 60, shown: 48 },
+  similarTo: [],
   evidence: [
     {
       id: "skill:react",
@@ -34,6 +35,7 @@ const matched: JobMatchResponse = {
       minMonths: null,
       match: "missing",
       years: null,
+      similarTo: [],
       evidence: [],
     },
   ],

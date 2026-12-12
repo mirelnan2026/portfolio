@@ -120,7 +120,15 @@ describe("createAnthropicJobMatchModel, match", () => {
     expect(await match.match(sent, evidence, new AbortController().signal)).toEqual({
       usage,
       ok: true,
-      value: [{ requirementId: "r1", match: "strong", evidenceIds: ["skill:react"], years: null }],
+      value: [
+        {
+          requirementId: "r1",
+          match: "strong",
+          evidenceIds: ["skill:react"],
+          years: null,
+          similarTo: [],
+        },
+      ],
     });
   });
 });

@@ -162,8 +162,9 @@ describe("handleJobMatchRequest, an analysis", () => {
           match: "strong",
           evidenceIds: ["highlight:jwp-connatix:0", "skill:react"],
           years: null,
+          similarTo: [],
         },
-        { requirementId: "r2", match: "missing", evidenceIds: [], years: null },
+        { requirementId: "r2", match: "missing", evidenceIds: [], years: null, similarTo: [] },
       ]),
     );
 
@@ -186,6 +187,7 @@ describe("handleJobMatchRequest, an analysis", () => {
             minMonths: null,
             match: "strong",
             years: null,
+            similarTo: [],
             evidence: [
               {
                 id: "highlight:jwp-connatix:0",
@@ -210,6 +212,7 @@ describe("handleJobMatchRequest, an analysis", () => {
             minMonths: null,
             match: "missing",
             years: null,
+            similarTo: [],
             evidence: [],
           },
         ],
@@ -304,7 +307,9 @@ describe("handleJobMatchRequest, an analysis", () => {
   it("passes on that the list was at the limit", async () => {
     const fake = fakeModel(
       extracted([react], { atLimit: true }),
-      matched([{ requirementId: "r1", match: "missing", evidenceIds: [], years: null }]),
+      matched([
+        { requirementId: "r1", match: "missing", evidenceIds: [], years: null, similarTo: [] },
+      ]),
     );
     const { deps: all, recorded } = deps(fake);
     const { last } = await handle(post(), all);
@@ -587,7 +592,13 @@ describe("handleJobMatchRequest, a failed step", () => {
     const fake = fakeModel(
       extracted([react]),
       matched([
-        { requirementId: "r1", match: "strong", evidenceIds: ["skill:react"], years: null },
+        {
+          requirementId: "r1",
+          match: "strong",
+          evidenceIds: ["skill:react"],
+          years: null,
+          similarTo: [],
+        },
       ]),
     );
     const { deps: all, recorded } = deps(fake, {
@@ -701,7 +712,13 @@ describe("handleJobMatchRequest, the stream", () => {
       after(
         9_000,
         matched([
-          { requirementId: "r1", match: "strong", evidenceIds: ["skill:react"], years: null },
+          {
+            requirementId: "r1",
+            match: "strong",
+            evidenceIds: ["skill:react"],
+            years: null,
+            similarTo: [],
+          },
         ]),
       ),
     );
@@ -760,7 +777,13 @@ describe("handleJobMatchRequest, the stream", () => {
     );
     fake.match.mockResolvedValue(
       matched([
-        { requirementId: "r1", match: "strong", evidenceIds: ["skill:react"], years: null },
+        {
+          requirementId: "r1",
+          match: "strong",
+          evidenceIds: ["skill:react"],
+          years: null,
+          similarTo: [],
+        },
       ]),
     );
     const { deps: all, recorded } = deps(fake);
@@ -783,7 +806,13 @@ describe("handleJobMatchRequest, the stream", () => {
     const fake = fakeModel(
       extracted([react]),
       matched([
-        { requirementId: "r1", match: "strong", evidenceIds: ["skill:react"], years: null },
+        {
+          requirementId: "r1",
+          match: "strong",
+          evidenceIds: ["skill:react"],
+          years: null,
+          similarTo: [],
+        },
       ]),
     );
     const { deps: all } = deps(fake, {
@@ -808,7 +837,13 @@ describe("handleJobMatchRequest, the stream", () => {
     const fake = fakeModel(
       extracted([broken]),
       matched([
-        { requirementId: "r1", match: "strong", evidenceIds: ["skill:react"], years: null },
+        {
+          requirementId: "r1",
+          match: "strong",
+          evidenceIds: ["skill:react"],
+          years: null,
+          similarTo: [],
+        },
       ]),
     );
     const { deps: all, recorded } = deps(fake);

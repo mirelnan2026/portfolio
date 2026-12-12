@@ -29,6 +29,7 @@ function row(
     minMonths: null,
     match,
     years: null,
+    similarTo: [],
     evidence: [],
   };
 }

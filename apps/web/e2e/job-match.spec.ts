@@ -29,6 +29,7 @@ const matched = {
       minMonths: null,
       match: "strong",
       years: null,
+      similarTo: [],
       evidence: [],
     },
   ],
@@ -375,6 +376,7 @@ const requirement = (
   importance: "required" | "nice-to-have" = "required",
   years: { asked: number; shown: number | null } | null = null,
   evidence: Evidence[] = [],
+  similarTo: string[] = [],
 ) => ({
   text,
   kind: "technology",
@@ -382,6 +384,7 @@ const requirement = (
   minMonths: years?.asked ?? null,
   match,
   years,
+  similarTo,
   evidence,
 });
 
@@ -765,6 +768,28 @@ test.describe("a matched result", () => {
           .filter({ visible: true }),
       ).toHaveCount(0);
     await expectNoViolations(page);
+  });
+
+  test("names what a related skill is similar to, after its years", async ({ page }) => {
+    await analyseWith(page, {
+      ...mockResult,
+      rows: [
+        requirement(
+          "Vue.js",
+          "partial",
+          "required",
+          null,
+          [skill("react", "React.js", "4 years"), skill("angular", "Angular", "10+ yrs")],
+          ["Vue.js"],
+        ),
+      ],
+    });
+    await expect(shown(page, "React.js").locator("..")).toHaveText(
+      "React.js · 4 years · similar to Vue.js",
+    );
+    await expect(shown(page, "Angular").locator("..")).toHaveText(
+      "Angular · 10+ yrs · similar to Vue.js",
+    );
   });
 
   test("shows the first pieces of evidence, the rest behind a toggle", async ({

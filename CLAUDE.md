@@ -456,7 +456,10 @@ checks accessibility.
   role (Strong included, leading its own work included), Partial only where the requirement says "professional" or
   "commercial" (ADR 0018's 2026-12-11 amendment); leading people (a team, mentoring) is Missing unless the evidence
   shows people led, owned work included (ADR 0018's 2026-12-11 leading amendment); for a
-  requirement with `minMonths`, the server caps it at Partial unless a cited skill's `skillTenure` reaches it (or,
+  requirement with `minMonths`, the server caps it at Partial unless a cited skill's `skillTenure` reaches it (only the skill the requirement
+  names, through `technologiesIn`, when it names one and nothing related or missing: "2+ years of LLMs" is checked on
+  LLM, never on another AI skill the model cited, which the code cites first; ADR 0018's 2026-12-12 named-skill
+  amendment; or,
   when no skill is cited and the requirement is not a technology, the `career` record's: a technology's years never come from the career); a duration over several skills is split into one requirement per
   skill ("3 years of MongoDB, TypeScript and React" is three rows); an "or" list ("React, Angular or Vue.js") is met by any one of
   them, and so is a list of examples ("such as", "e.g.", "precum", "A / B or similar": one row; a cap on overall
@@ -465,7 +468,12 @@ checks accessibility.
   that names no technology, practice or domain, or only a technology already asked: "write clean code", "build the
   checkout in React") is for the interview, a stack the description lists or describes is always nice to have, and
   where and in which language the team works are read from the presentation too (ADR 0018's 2026-12-11 amendment);
-  a technology the CV does not name is Missing however close to one it names (Vue with React shown), and a
+  a technology the CV does not name is Missing to the model however close to one it names (Vue with React shown),
+  then the code applies the owner's related skills (`technologiesIn` in `domain/rules/related-skills.ts`, shared with
+  the chat): a Missing technology or practice whose job a CV skill does becomes Partial citing that skill ("React.js ·
+  4 years · similar to Vue.js", `similarTo` on the row), another name for a skill Strong (React Query), only when
+  every technology the requirement names is in the lists, never for leading or a domain (ADR 0018's 2026-12-12
+  amendment), and a
   version, syntax or part of one it names is that technology, the version never checked (React 18, HTML5, CSS3,
   SCSS, Apollo Client). Under the field, always visible and tied by `aria-describedby`, one guide sentence, the page's one instruction (the intro only says what it does): "Paste one job description:
   its requirements and responsibilities." (no prefilled example, no placeholder alone; ADR 0018's 2026-12-10

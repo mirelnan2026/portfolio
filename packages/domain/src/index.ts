@@ -86,4 +86,18 @@ export { formatDuration, monthsBetween, toDuration } from "./rules/duration";
 export type { Duration } from "./rules/duration";
 export { visibleLinks } from "./rules/project-links";
 export { monthsCovered, skillTenure } from "./rules/skill-tenure";
+export {
+  normalizeTechText,
+  relatedTechnologies,
+  skillAliases,
+  technologiesIn,
+  unmatchedTechnologies,
+} from "./rules/related-skills";
+export type {
+  NamedSkill,
+  RelatedTechnology,
+  SkillAlias,
+  TechnologyHit,
+  TechnologyKind,
+} from "./rules/related-skills";
 export type { SkillTenure } from "./rules/skill-tenure";

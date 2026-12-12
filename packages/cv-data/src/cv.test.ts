@@ -1,4 +1,11 @@
-import { cvDataSchema, toYearMonth } from "@mirelnan/domain";
+import {
+  cvDataSchema,
+  relatedTechnologies,
+  skillAliases,
+  technologiesIn,
+  toYearMonth,
+  unmatchedTechnologies,
+} from "@mirelnan/domain";
 import { describe, expect, it } from "vitest";
 import { cvData } from "./cv";
 
@@ -120,6 +127,33 @@ describe("references", () => {
       );
     });
     expect(unknown.map((caseStudy) => caseStudy.slug)).toEqual([]);
+  });
+});
+
+// The related skills (domain/rules/related-skills.ts) name only what the CV does not: a technology added to the CV
+// fails here until it leaves the lists, and a list pointing at a skill that is gone fails too (owner decision,
+// 2026-12-12). The comparison is the one job match and the chat use: case and spelling do not matter.
+describe("related skills", () => {
+  const listed = [
+    ...relatedTechnologies.flatMap(({ names }) => names.map((name) => ["related", name] as const)),
+    ...skillAliases.flatMap(({ names }) => names.map((name) => ["alias", name] as const)),
+    ...unmatchedTechnologies.map((name) => ["missing", name] as const),
+  ];
+
+  it("lists no technology that is a CV skill (the skill wins: remove it from the lists)", () => {
+    const isSkill = listed.filter(([, name]) =>
+      technologiesIn(name, cvData.skills).some(({ kind }) => kind === "skill"),
+    );
+    expect(isSkill).toEqual([]);
+  });
+
+  it("points every related technology and alias at a skill in the CV", () => {
+    const known = new Set(slugs(cvData.skills));
+    const targets = [
+      ...relatedTechnologies.flatMap(({ relatedTo }) => relatedTo),
+      ...skillAliases.map(({ skill }) => skill),
+    ];
+    expect([...new Set(targets)].filter((slug) => !known.has(slug))).toEqual([]);
   });
 });
 

@@ -12,6 +12,7 @@ const react: ResultRow = {
   minMonths: 60,
   match: "partial",
   years: { asked: 60, shown: 48 },
+  similarTo: [],
   evidence: [
     {
       id: "skill:react",
@@ -30,6 +31,7 @@ const graphql: ResultRow = {
   minMonths: null,
   match: "strong",
   years: null,
+  similarTo: [],
   evidence: [],
 };
 

@@ -69,6 +69,8 @@ describe("buildMatchPrompt", () => {
       /only a personal project where the requirement says "professional" or "commercial"/,
     );
     expect(flat).toMatch(/contributed work where leading or owning that work is asked/);
+    // The related skills rest on this rule (ADR 0018, 2026-12-12): the model answers Missing, and the code alone,
+    // from the owner's lists, raises it to Partial. Without it the model would judge what is similar itself.
     expect(flat).toMatch(
       /- missing: nothing in the evidence shows it\. A technology the evidence does not name is missing, however close to one it names \(Vue asked, React shown\)/,
     );

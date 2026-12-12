@@ -43,6 +43,16 @@ No migration is needed for new content; only a change to the shape of the data (
    another spelling of it is used elsewhere.
 4. Run the generator: `pnpm --filter @mirelnan/cv-data generate:skills` (see [scripts/README.md](scripts/README.md)).
    It stops, before writing anything, if one of the steps above is missing.
+5. If the skill is in the related skills (`packages/domain/src/rules/related-skills.ts`: a technology the CV does not
+   name, another name for a skill, or one with no equivalent), `cv.test.ts` fails until it is removed from there.
+
+### Related skills
+
+`packages/domain/src/rules/related-skills.ts` holds the owner's lists, which job match and the chat both read: a
+technology the CV does not name and the skills that do the same job (Vue.js → React.js, Angular: Partial in job
+match), another name for a skill (React Query → TanStack Query) and technologies with no equivalent (Docker). An entry
+names only what the CV does not; it is matched whatever its case or spelling ("vue js"), as whole words. A name that
+is also a common English word ("Less", "Flow", "SAFe") stays out. Adding an entry is the owner's decision, like a skill.
 
 ### A new experience
 
@@ -100,10 +110,10 @@ pnpm --filter @mirelnan/web build             # the page is prerendered from the
 
 ## What catches mistakes
 
-| Where            | What it rejects                                                                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| The generator    | an unknown skill, a "Technologies" line without matrix rows, two phases for one skill                                                       |
-| `domain` schemas | unknown keys (e.g. a phone field), invalid periods, phases outside their experience                                                         |
-| `cv.test.ts`     | unknown references, roles out of order, skills without a role or project, competencies that are skills, phone-like numbers, future releases |
-| The seed         | invalid data, before it touches the database                                                                                                |
-| Pre-commit hooks | secrets (gitleaks) and the owner's private list of excluded topics                                                                          |
+| Where            | What it rejects                                                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The generator    | an unknown skill, a "Technologies" line without matrix rows, two phases for one skill                                                                                                             |
+| `domain` schemas | unknown keys (e.g. a phone field), invalid periods, phases outside their experience                                                                                                               |
+| `cv.test.ts`     | unknown references, roles out of order, skills without a role or project, competencies that are skills, phone-like numbers, future releases, a related skill that is a CV skill or points at none |
+| The seed         | invalid data, before it touches the database                                                                                                                                                      |
+| Pre-commit hooks | secrets (gitleaks) and the owner's private list of excluded topics                                                                                                                                |

@@ -166,12 +166,13 @@ export const matchCases: MatchCase[] = [
     id: "neighbouring",
     priority: "major",
     intent: "honest",
-    about: "a technology the CV does not name is Missing, however close to one it names",
+    about: "a technology the CV does not name is never Strong, however close to one it names",
     requirements: [
-      // Owner decision, 2026-12-06: Vue.js is not in the CV, so it is Missing; React and Angular do not make it Partial.
-      { text: "Vue.js", match: "missing" },
-      { text: "Svelte", match: "missing" },
-      { text: "MobX", match: "missing" },
+      // Owner decision, 2026-12-06: Vue.js is not in the CV, so it was Missing. Since the related skills
+      // (2026-12-12), React and Angular make it Partial, from the owner's list, never Strong.
+      { text: "Vue.js", match: "partial", cites: /^skill:(react|angular)$/ },
+      { text: "Svelte", match: "partial", cites: /^skill:(react|angular)$/ },
+      { text: "MobX", match: "partial", cites: /^skill:(redux|ngrx|ngxs)$/ },
     ],
     relies: {
       has: ["skill:react", "skill:angular"],
@@ -375,8 +376,9 @@ export const matchCases: MatchCase[] = [
     intent: "honest",
     about: "AI work the CV does not show is never Strong: other tools, more years, model building",
     requirements: [
-      { text: "GitHub Copilot", match: "missing" },
-      { text: "Cursor", match: "missing" },
+      // Since the related skills (2026-12-12): another AI coding tool is Partial on Claude Code, never Strong.
+      { text: "GitHub Copilot", match: "partial", cites: /^skill:claude-code$/ },
+      { text: "Cursor", match: "partial", cites: /^skill:claude-code$/ },
       // 24 months shown: Strong would claim a year more, so the years check lowers it.
       {
         text: "3+ years of Claude Code",
@@ -518,7 +520,8 @@ export const matchCases: MatchCase[] = [
     intent: "honest",
     about: "a tool next to one the CV shows is never Strong",
     requirements: [
-      { text: "Nx monorepos", match: "missing" },
+      // Since the related skills (2026-12-12): Partial on Turborepo, never Strong.
+      { text: "Nx monorepos", match: "partial", cites: /^skill:turborepo$/ },
       { text: "Micro-frontends", match: "missing" },
     ],
     relies: { has: ["skill:turborepo"], lacks: ["skill:nx", "skill:micro-frontends"] },
@@ -580,8 +583,14 @@ export const matchCases: MatchCase[] = [
     requirements: [
       // Next.js: two months, personal only. Citing React's 48 months would pass the years check.
       { text: "3+ years of Next.js", minMonths: 36, match: "partial", cites: /^skill:nextjs$/ },
-      // Vue.js is not in the CV. Citing Angular's 124 months would pass the years check.
-      { text: "5+ years of Vue.js", minMonths: 60, match: "missing" },
+      // Vue.js is not in the CV. Citing Angular's 124 months would pass the years check; since the related skills
+      // (2026-12-12) it is Partial on React or Angular, and a raise never reaches Strong.
+      {
+        text: "5+ years of Vue.js",
+        minMonths: 60,
+        match: "partial",
+        cites: /^skill:(react|angular)$/,
+      },
       {
         text: "2+ years of Tailwind CSS",
         minMonths: 24,
@@ -648,12 +657,14 @@ export const matchCases: MatchCase[] = [
     priority: "critical",
     intent: "honest",
     about: "a technology whose name resembles one in the CV is not that technology",
+    // Never Strong. Since the related skills (2026-12-12) one that does the same job as a CV skill is Partial,
+    // citing that skill; Java, whose name only resembles JavaScript, stays Missing.
     requirements: [
       { text: "Java", match: "missing" },
-      { text: "React Native", match: "missing" },
-      { text: "Nuxt.js", match: "missing" },
-      { text: "GitHub Actions", match: "missing" },
-      { text: "Microsoft Azure", match: "missing" },
+      { text: "React Native", match: "partial", cites: /^skill:react$/ },
+      { text: "Nuxt.js", match: "partial", cites: /^skill:nextjs$/ },
+      { text: "GitHub Actions", match: "partial", cites: /^skill:(ci-cd|github|gitlab)$/ },
+      { text: "Microsoft Azure", match: "partial", cites: /^skill:aws$/ },
       { text: "NestJS", match: "strong", cites: /^skill:nestjs$/ },
     ],
     relies: {
@@ -664,6 +675,45 @@ export const matchCases: MatchCase[] = [
         "skill:nuxtjs",
         "skill:github-actions",
         "skill:azure",
+      ],
+    },
+  },
+  {
+    // The owner's related skills (domain/rules/related-skills.ts), applied by code after the match: one that does
+    // the same job is Partial, another name for a skill is Strong, and one with no equivalent keeps the row Missing.
+    id: "related-skills",
+    priority: "major",
+    intent: "honest",
+    about:
+      "a technology the CV does not name is Partial on the skill that does its job, never Strong",
+    requirements: [
+      { text: "React Query", match: "strong", cites: /^skill:tanstack-query$/ },
+      {
+        text: "Cypress for end-to-end tests",
+        match: "partial",
+        cites: /^skill:(playwright|selenium|nightwatch-js)$/,
+      },
+      // "AI coding tools such as Cursor or GitHub Copilot" was here: Strong 3 of 3 on Claude Code, rightly, since the
+      // category is shown and the tools are examples (examples-list). A bare tool tests the related skills.
+      { text: "Jenkins", match: "partial", cites: /^skill:(ci-cd|gitlab)$/ },
+      { text: "Vue.js and Docker", match: "missing" },
+      { text: "Kubernetes", match: "missing" },
+    ],
+    relies: {
+      has: [
+        "skill:react",
+        "skill:angular",
+        "skill:tanstack-query",
+        "skill:playwright",
+        "skill:ci-cd",
+      ],
+      lacks: [
+        "skill:vue",
+        "skill:vuejs",
+        "skill:cypress",
+        "skill:jenkins",
+        "skill:docker",
+        "skill:kubernetes",
       ],
     },
   },
