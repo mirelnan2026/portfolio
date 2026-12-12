@@ -898,12 +898,12 @@ Claims about the owner come **only** from registered sources ([ADR 0006](docs/ad
 [0008](docs/adr/0008-skills-matrix-source.md)). Each source is a record in `cv-data` (`{ slug, kind, title }`); every
 claim points to one with `sourceSlug`. The kinds are fixed in `domain`:
 
-| Kind               | Document                                                                                                                                                                                                                                         | Rules                                    |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
-| `cv`               | the owner's CV                                                                                                                                                                                                                                   | used as written                          |
-| `employment-brief` | owner's notes on client work, today `jwx-brief` (the JWX work and its phases, the four case studies, owned vs contributed, context notes, the AI workflow) and `sware-brief` (the Sware contract, its two phases, ten highlights, context notes) | exclusions + confidentiality rules below |
-| `project-brief`    | owner's notes on a personal project they fully own                                                                                                                                                                                               | only released, public facts              |
-| `skills-matrix`    | owner's list of the technologies used in each role, the full version of the CV's "Technologies" lines                                                                                                                                            | names as in the CV                       |
+| Kind               | Document                                                                                                                                                                                                                                           | Rules                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `cv`               | the owner's CV                                                                                                                                                                                                                                     | used as written                          |
+| `employment-brief` | owner's notes on client work, today `jwx-brief` (the JWX work and its phases, the four case studies, owned vs contributed, context notes, the AI workflow) and `sware-brief` (the Sware contract, its two phases, three highlights, context notes) | exclusions + confidentiality rules below |
+| `project-brief`    | owner's notes on a personal project they fully own                                                                                                                                                                                                 | only released, public facts              |
+| `skills-matrix`    | owner's list of the technologies used in each role, the full version of the CV's "Technologies" lines                                                                                                                                              | names as in the CV                       |
 
 Documents are transcription material only: the app and the AI never read them, and their location is never stored in
 the data. Adding a source is approving it, so it goes through review. Never add a claim without a `sourceSlug` that
@@ -982,8 +982,9 @@ The brief adds only work the CV does not mention; its details on work the CV alr
 Two phases, as in `sware-brief` (approved 2026-12-12): `document-authoring` (2020-09 – 2021-04) and
 `validation-platform` (2021-09 – 2023-02), both `life-sciences`; the months between them belong to neither, and the
 Res_Q product stays on the experience. The CV's two bullets cover the whole contract (`phaseSlug: null`); the brief adds
-ten highlights (the Angular 11 upgrade and the Jest setup owned, the rest contributed) and nine context notes. No case
-study.
+three highlights (owner decision, 2026-12-12: five in all, so none is hidden behind "Show all"; the phases' summaries
+name the rest of the work): the Angular 11 upgrade with the Jest setup (owned), the canvas editor and the platform's
+features (contributed), and nine context notes. No case study.
 
 ### Confidentiality (applies to site, data, chat, job match, MCP)
 

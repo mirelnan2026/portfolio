@@ -3,7 +3,8 @@ import { usedSkills } from "./skill-usages";
 
 /**
  * One contract, two phases, as in the brief (the months between them belong to neither). The CV's bullets cover
- * the whole contract; the brief adds only the work the CV does not mention.
+ * the whole contract; the brief adds three highlights, so all five show without "Show all" (owner decision,
+ * 2026-12-12): the phases' summaries already name the rest of the work.
  */
 export const sware = {
   slug: "sware",
@@ -55,14 +56,7 @@ export const sware = {
       sourceSlug: "cv",
     },
     {
-      body: "Upgraded the Angular application from version 10 to 11 in a single change.",
-      ownership: "owned",
-      featured: null,
-      phaseSlug: "document-authoring",
-      sourceSlug: "sware-brief",
-    },
-    {
-      body: "Set up Jest for the application's unit tests in my first week on the project.",
+      body: "Upgraded the Angular application from version 10 to 11 and set up Jest for its unit tests.",
       ownership: "owned",
       featured: null,
       phaseSlug: "document-authoring",
@@ -70,61 +64,17 @@ export const sware = {
     },
     {
       body:
-        "A canvas editor on Syncfusion Diagrams where validation templates and documents are built, previewed " +
-        "and run.",
+        "A canvas editor on Syncfusion Diagrams for validation templates and documents, with links between " +
+        "documents and an impact assessment.",
       ownership: "contributed",
       featured: null,
       phaseSlug: "document-authoring",
-      sourceSlug: "sware-brief",
-    },
-    {
-      body: "Links between documents and an impact assessment, in the editor and in the runtime view.",
-      ownership: "contributed",
-      featured: null,
-      phaseSlug: "document-authoring",
-      sourceSlug: "sware-brief",
-    },
-    {
-      body: "Moving the screens to a new design: button styles, the component theme and a new icon set.",
-      ownership: "contributed",
-      featured: null,
-      phaseSlug: "document-authoring",
-      sourceSlug: "sware-brief",
-    },
-    {
-      body: "A marketplace of validation packages: creating, sharing, publishing, requesting and approving them.",
-      ownership: "contributed",
-      featured: null,
-      phaseSlug: "validation-platform",
-      sourceSlug: "sware-brief",
-    },
-    {
-      body: "Company administration with parent and child companies, and assigning users across them.",
-      ownership: "contributed",
-      featured: null,
-      phaseSlug: "validation-platform",
       sourceSlug: "sware-brief",
     },
     {
       body:
-        "Single sign-on users, several identity providers and multi-factor authentication in the user's " +
-        "profile.",
-      ownership: "contributed",
-      featured: null,
-      phaseSlug: "validation-platform",
-      sourceSlug: "sware-brief",
-    },
-    {
-      body:
-        "Traceability matrix generation, test execution with deviations, and audit trail filters for a " +
-        "GxP-regulated product.",
-      ownership: "contributed",
-      featured: null,
-      phaseSlug: "validation-platform",
-      sourceSlug: "sware-brief",
-    },
-    {
-      body: "Access control with user groups, access requests and grants.",
+        "A marketplace of validation packages, company administration, single sign-on with MFA and access " +
+        "control for a GxP-regulated product.",
       ownership: "contributed",
       featured: null,
       phaseSlug: "validation-platform",
