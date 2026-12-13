@@ -188,7 +188,7 @@ export const jwpConnatix = {
       "video-platform-dashboard",
     ),
     ...usedSkills("skills-matrix", ["javascript"]),
-    ...usedSkills("skills-matrix", ["rxjs", "ngrx"], "content-management-suite"),
+    ...usedSkills("skills-matrix", ["rxjs"], "content-management-suite"),
     ...usedSkills("skills-matrix", [
       "rest-apis",
       "ci-cd",

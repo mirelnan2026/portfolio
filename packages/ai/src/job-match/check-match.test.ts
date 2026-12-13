@@ -298,22 +298,29 @@ describe("checkMatch, the related skills", () => {
   });
 
   it("never cites more than a row may hold, however many skills do the job", () => {
-    const skillLines = ["Redux", "NgRx", "NGXS", "Playwright", "Selenium", "Nightwatch.js"].map(
-      (name) => ({
-        id: `skill:${name.toLowerCase().replace(".", "-")}`,
-        text: `${name} (frontend): used 2 years, in roles at JWP Connatix.`,
-      }),
-    );
+    const skillLines = [
+      "Redux",
+      "NGXS",
+      "Syncfusion",
+      "PrimeNG",
+      "Playwright",
+      "Selenium",
+      "Nightwatch.js",
+    ].map((name) => ({
+      id: `skill:${name.toLowerCase().replace(".", "-")}`,
+      text: `${name} (frontend): used 2 years, in roles at JWP Connatix.`,
+    }));
     const wider: EvidenceList = { ...evidence, items: [...evidence.items, ...skillLines] };
-    const result = checkMatch(one("MobX and Cypress"), wider, {
+    // Seven skills do the job of the three; the row keeps the first five, in the requirement's order.
+    const result = checkMatch(one("MobX, Kendo UI and Cypress"), wider, {
       matches: [answer({ match: "missing", evidenceIds: [] })],
     });
     expect(result.ok && result.value[0]?.evidenceIds).toEqual([
       "skill:redux",
-      "skill:ngrx",
       "skill:ngxs",
+      "skill:syncfusion",
+      "skill:primeng",
       "skill:playwright",
-      "skill:selenium",
     ]);
   });
 

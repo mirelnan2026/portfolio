@@ -112,7 +112,7 @@ pnpm --filter @mirelnan/web build             # the page is prerendered from the
 
 | Where            | What it rejects                                                                                                                                                                                   |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The generator    | an unknown skill, a "Technologies" line without matrix rows, two phases for one skill                                                                                                             |
+| The generator    | an unknown skill, a "Technologies" line without matrix rows, a brief and the matrix on different phases                                                                                           |
 | `domain` schemas | unknown keys (e.g. a phone field), invalid periods, phases outside their experience                                                                                                               |
 | `cv.test.ts`     | unknown references, roles out of order, skills without a role or project, competencies that are skills, phone-like numbers, future releases, a related skill that is a CV skill or points at none |
 | The seed         | invalid data, before it touches the database                                                                                                                                                      |

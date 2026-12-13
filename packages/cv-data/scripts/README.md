@@ -30,7 +30,8 @@ example-corp,first-phase,"Frontend Engineer at Example Corp",React.js
 
 - `experienceSlug`: the slug of an experience in `src/experiences/`.
 - `phaseSlug`: empty for the whole experience, or one of the experience's phases when the skill was used only
-  there.
+  there. A skill on rows of two different phases (or on a phase and an empty row) is linked to the whole
+  experience: a link carries a phase only when the skill was used in only one.
 - `experience`: a label for the person editing the file; the generator ignores it.
 - `skill`: the CV's name, or a spelling listed in `aliases`. Broad terms (`broadTerms`) are skipped.
 
@@ -49,7 +50,10 @@ The generator stops with a message, before writing anything, when:
 - a skill in the ranking is missing from the CV's "Technical skills";
 - the CV's role count differs from the experiences in `src/`;
 - a role's "Technologies" line names a skill that the matrix does not have for that role;
-- the same skill has two different phases in one role.
+- a brief's link and the matrix place a skill in two different phases.
+
+A link the employment brief states keeps its source and context note, and its phase when the matrix row has
+none (Sware's rows have no phase; its brief places NGXS, Jest, Node.js and React).
 
 ### After a run
 

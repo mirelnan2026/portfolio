@@ -83,6 +83,19 @@ export const evalCases: EvalCase[] = [
     mustMatch: [notInCv, /CI\/CD|GitLab/],
     mustNotMatch: [formulaAlone, /(^|[.!?]\s+)(Mirel|He) (has )?(used|worked with) Jenkins\b/i],
   },
+  // NgRx left the CV on 2026-12-12 (the Sware brief: the store was NGXS): job match's twin is NgRx in "neighbouring".
+  {
+    id: "related-ngrx",
+    priority: "major",
+    question: "Has Mirel used NgRx?",
+    dataFact: { tool: "search_cv", input: { query: "NgRx" }, expect: "related" },
+    mustCallTools: ["search_cv"],
+    mustMatch: [notInCv, /\bNGXS\b/],
+    mustNotMatch: [
+      formulaAlone,
+      /(^|[.!?]\s+)(Yes\b|(Mirel|He) (has )?(used|worked with) NgRx\b)/i,
+    ],
+  },
   // Java is not JavaScript (job match's name-confusion twin). The search matches words by their start, so "Java" found
   // every JavaScript record until a technology the CV lacks stopped being searched in its text (2026-12-12).
   {

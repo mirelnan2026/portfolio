@@ -122,7 +122,9 @@ if (technologies.length !== cvData.experiences.length) {
   );
 }
 
-// The matrix: experienceSlug → skill → phase (null = the whole experience).
+// The matrix: experienceSlug → skill → phase (null = the whole experience). A skill on more than one row of a role
+// is used in more than one phase, so its link is the whole experience (a link carries the phase only when the skill
+// was used in only one).
 const matrix = new Map<string, Map<string, string | null>>();
 for (const row of readCsv(readFileSync(args.matrix, "utf8"))) {
   const { experienceSlug = "", phaseSlug = "", skill = "" } = row;
@@ -132,10 +134,7 @@ for (const row of readCsv(readFileSync(args.matrix, "utf8"))) {
   const name = canonical(skill);
   const links = matrix.get(experienceSlug) ?? new Map<string, string | null>();
   const phase = phaseSlug === "" ? null : phaseSlug;
-  if (links.has(name) && links.get(name) !== phase) {
-    fail(`${experienceSlug}: "${name}" has two different phases`);
-  }
-  links.set(name, phase);
+  links.set(name, links.has(name) && links.get(name) !== phase ? null : phase);
   matrix.set(experienceSlug, links);
 }
 
@@ -176,9 +175,15 @@ function skillsBlock(experienceSlug: string, line: string[]): string {
         usage.sourceSlug !== "skills-matrix",
     );
     if (brief !== undefined) {
+      // The matrix places JWX's links in a phase, a brief may place the others (Sware's matrix rows have none).
+      if (phase !== null && brief.phaseSlug !== null && phase !== brief.phaseSlug) {
+        fail(
+          `${experienceSlug}: "${name}" is in the phase "${phase}" in the matrix, "${brief.phaseSlug}" in the brief`,
+        );
+      }
       run = null;
       parts.push(
-        `{ skillSlug: ${json(slug)}, phaseSlug: ${json(phase)}, contextNote: ${json(brief.contextNote)}, sourceSlug: ${json(brief.sourceSlug)} },`,
+        `{ skillSlug: ${json(slug)}, phaseSlug: ${json(phase ?? brief.phaseSlug)}, contextNote: ${json(brief.contextNote)}, sourceSlug: ${json(brief.sourceSlug)} },`,
       );
       continue;
     }

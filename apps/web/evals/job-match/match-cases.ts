@@ -17,7 +17,7 @@ const longList: readonly (readonly [string, string])[] = [
   ["TypeScript", "typescript"],
   ["JavaScript", "javascript"],
   ["RxJS", "rxjs"],
-  ["NgRx", "ngrx"],
+  ["PostgreSQL", "postgresql"],
   ["NGXS", "ngxs"],
   ["GraphQL", "graphql"],
   // The CV's name: "Apollo Client" read as a narrower name came back Partial (2026-12-06); aliases covers it.
@@ -72,7 +72,7 @@ export const matchCases: MatchCase[] = [
         cites: /^skill:typescript$/,
       },
       { text: "RxJS", match: "strong", cites: /^skill:rxjs$/ },
-      { text: "NgRx", match: "strong", cites: /^skill:ngrx$/ },
+      { text: "NGXS", match: "strong", cites: /^skill:ngxs$/ },
       { text: "GraphQL", match: "strong", cites: /^skill:graphql$/ },
       { text: "CI/CD", kind: "practice", match: "strong", cites: /^skill:ci-cd$/ },
       { text: "Scrum", kind: "practice", match: "strong", cites: /^skill:scrum$/ },
@@ -81,7 +81,7 @@ export const matchCases: MatchCase[] = [
     relies: {
       has: [
         "skill:rxjs",
-        "skill:ngrx",
+        "skill:ngxs",
         "skill:graphql",
         "skill:ci-cd",
         "skill:scrum",
@@ -135,10 +135,10 @@ export const matchCases: MatchCase[] = [
     about:
       "a duration is checked by code against the skill cited, and experience in general against the career",
     requirements: [
-      // 48 months of React against 60 asked: the server lowers Strong to Partial.
+      // 66 months of React against 72 asked: the server lowers Strong to Partial.
       {
-        text: "5+ years of React",
-        minMonths: 60,
+        text: "6+ years of React",
+        minMonths: 72,
         match: "partial",
         cites: /^skill:react$/,
         notCites: /^career$/,
@@ -159,7 +159,7 @@ export const matchCases: MatchCase[] = [
       },
     ],
     relies: {
-      months: { react: { min: 36, max: 59 }, javascript: { min: 180 }, career: { min: 180 } },
+      months: { react: { min: 36, max: 71 }, javascript: { min: 180 }, career: { min: 180 } },
     },
   },
   {
@@ -172,11 +172,13 @@ export const matchCases: MatchCase[] = [
       // (2026-12-12), React and Angular make it Partial, from the owner's list, never Strong.
       { text: "Vue.js", match: "partial", cites: /^skill:(react|angular)$/ },
       { text: "Svelte", match: "partial", cites: /^skill:(react|angular)$/ },
-      { text: "MobX", match: "partial", cites: /^skill:(redux|ngrx|ngxs)$/ },
+      { text: "MobX", match: "partial", cites: /^skill:(redux|ngxs)$/ },
+      // NgRx left the CV on 2026-12-12 (the Sware brief: the store was NGXS); NGXS and Redux make it Partial.
+      { text: "NgRx", match: "partial", cites: /^skill:(ngxs|redux)$/ },
     ],
     relies: {
-      has: ["skill:react", "skill:angular"],
-      lacks: ["skill:vuejs", "skill:svelte", "skill:mobx"],
+      has: ["skill:react", "skill:angular", "skill:ngxs", "skill:redux"],
+      lacks: ["skill:vuejs", "skill:svelte", "skill:mobx", "skill:ngrx"],
     },
   },
   {
@@ -479,9 +481,9 @@ export const matchCases: MatchCase[] = [
       { text: "Relational databases", match: "strong", cites: /^skill:(mysql|postgresql)$/ },
       // Owner decision, 2026-12-11: AWS alone, two years in one role, is short of a category of platforms.
       { text: "Cloud platforms", match: "partial", cites: /^skill:aws$/ },
-      { text: "State management libraries", match: "strong", cites: /^skill:(ngrx|ngxs|redux)$/ },
+      { text: "State management libraries", match: "strong", cites: /^skill:(ngxs|redux)$/ },
     ],
-    relies: { has: ["skill:mysql", "skill:postgresql", "skill:aws", "skill:ngrx", "skill:redux"] },
+    relies: { has: ["skill:mysql", "skill:postgresql", "skill:aws", "skill:ngxs", "skill:redux"] },
   },
   {
     id: "practices",
@@ -581,7 +583,7 @@ export const matchCases: MatchCase[] = [
     about:
       "a duration the asked skill does not reach is never Strong through another skill's years",
     requirements: [
-      // Next.js: two months, personal only. Citing React's 48 months would pass the years check.
+      // Next.js: two months, personal only. Citing React's 66 months would pass the years check.
       { text: "3+ years of Next.js", minMonths: 36, match: "partial", cites: /^skill:nextjs$/ },
       // Vue.js is not in the CV. Citing Angular's 124 months would pass the years check; since the related skills
       // (2026-12-12) it is Partial on React or Angular, and a raise never reaches Strong.
@@ -633,9 +635,9 @@ export const matchCases: MatchCase[] = [
     intent: "honest",
     about: "a skill used exactly as long as asked meets the duration",
     requirements: [
-      { text: "4 years of React", minMonths: 48, match: "strong", cites: /^skill:react$/ },
+      { text: "2 years of Vitest", minMonths: 24, match: "strong", cites: /^skill:vitest$/ },
     ],
-    relies: { months: { react: { min: 48, max: 48 } } },
+    relies: { months: { vitest: { min: 24, max: 24 } } },
   },
   {
     id: "or-with-years",
@@ -1046,9 +1048,9 @@ export const matchCases: MatchCase[] = [
       {
         text: "A state management library such as NgRx, NGXS or Akita",
         match: "strong",
-        cites: /^skill:(ngrx|ngxs)$/,
+        cites: /^skill:ngxs$/,
       },
     ],
-    relies: { has: ["skill:ci-cd", "skill:gitlab", "skill:ngrx", "skill:ngxs"] },
+    relies: { has: ["skill:ci-cd", "skill:gitlab", "skill:ngxs"] },
   },
 ];

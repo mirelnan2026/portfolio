@@ -96,6 +96,32 @@ describe("technologiesIn", () => {
     expect(brief(technologiesIn(text, skills))).toEqual([[name, "alias", slugs]]);
   });
 
+  it.each([
+    ["SOLID principles and clean code", "SOLID principles"],
+    ["APIs on AWS (EKS, SQS, Amazon Bedrock)", "Amazon EKS"],
+    ["tools over the Model Context Protocol", "Model Context Protocol"],
+    ["an MCP server", "Model Context Protocol"],
+  ])("reads %j as a related technology", (text, name) => {
+    const withTargets = [
+      ...skills,
+      { slug: "oop", name: "OOP" },
+      { slug: "ai-agents", name: "AI Agents" },
+      { slug: "claude-api", name: "Claude API" },
+    ];
+    expect(
+      technologiesIn(text, withTargets)
+        .filter(({ kind }) => kind === "related")
+        .map((hit) => hit.name),
+    ).toContain(name);
+  });
+
+  it.each(["A solid grasp of the domain", "the IAM team", "Bedrock of the platform"])(
+    "never reads a plain phrase as a technology: %j",
+    (text) => {
+      expect(technologiesIn(text, skills)).toEqual([]);
+    },
+  );
+
   it("takes the longest name: GitHub Actions is not GitHub, AWS Lambda is not AWS", () => {
     expect(brief(technologiesIn("GitHub Actions and AWS Lambda", skills))).toEqual([
       ["GitHub Actions", "related", ["ci-cd", "github", "gitlab"]],
@@ -143,12 +169,14 @@ describe("the lists", () => {
   });
 
   // Common English words were taken out (2026-12-12): an ordinary sentence must never read as a technology.
-  it.each(["less", "flow", "render", "safe", "express", "next", "lambda", "net", "node", "go"])(
-    "never lists the common word %j",
-    (word) => {
-      expect(all.map(normalizeTechText)).not.toContain(word);
-    },
-  );
+  it.each([
+    ...["less", "flow", "render", "safe", "express", "next", "lambda", "net", "node", "go"],
+    // From the job descriptions read on 2026-12-13.
+    ...["spring", "swift", "helm", "notion", "expo", "detox", "maven", "cucumber", "lit", "solid"],
+    ...["iam", "bedrock", "api gateway"],
+  ])("never lists the common word %j", (word) => {
+    expect(all.map(normalizeTechText)).not.toContain(word);
+  });
 
   describe("the forms job descriptions use", () => {
     const named = [

@@ -26,7 +26,6 @@ export const skills: Skill[] = [
   skill("ai-driven-development", "AI-Driven Development", "ai-assisted-development"),
   skill("javascript", "JavaScript", "frontend"),
   skill("rxjs", "RxJS", "frontend"),
-  skill("ngrx", "NgRx", "frontend"),
   skill("nextjs", "Next.js", "frontend"),
   skill("wcag", "Web Content Accessibility Guidelines (WCAG)", "frontend"),
   skill("graphql", "GraphQL", "backend-and-data"),
