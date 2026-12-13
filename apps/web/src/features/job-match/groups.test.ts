@@ -16,6 +16,7 @@ function row(
     match,
     years: null,
     similarTo: [],
+    checks: { rules: [], unlisted: false },
     evidence: [],
   };
 }

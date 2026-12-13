@@ -30,6 +30,7 @@ const matched = {
       match: "strong",
       years: null,
       similarTo: [],
+      checks: { rules: [], unlisted: false },
       evidence: [],
     },
   ],
@@ -385,6 +386,7 @@ const requirement = (
   match,
   years,
   similarTo,
+  checks: { rules: [], unlisted: false },
   evidence,
 });
 
@@ -1055,7 +1057,7 @@ test.describe("the ways in", () => {
   });
 });
 
-// ADR 0021: on every build but production's, a result ends with a debug tool that copies it as JSON. This build is
+// ADR 0021: on every build but production's, a result has a debug tool under its heading that copies it as JSON. This build is
 // local (no VERCEL_ENV), so it is on; the production build check is that "Copy debug data" is not in `.next/static`.
 test.describe("the debug copy, off production only", () => {
   test("copies the result as the page holds it, the importances set included, and says so", async ({
@@ -1088,6 +1090,25 @@ test.describe("the debug copy, off production only", () => {
       pageImportance: "medium",
     });
     await expectNoViolations(page);
+  });
+
+  test("sits under the result's heading, before the coverage, so it is on screen when the result arrives", async ({
+    page,
+  }) => {
+    await analyseWith(page, mockResult);
+    const debug = main(page).getByRole("complementary", { name: "Debug" });
+    await expect(debug).toBeInViewport();
+    const heading = await main(page)
+      .getByRole("heading", { name: "Requirements and evidence" })
+      .boundingBox();
+    const debugBox = await debug.boundingBox();
+    const coverage = await main(page)
+      .getByText("How it is calculated")
+      .filter({ visible: true })
+      .first()
+      .boundingBox();
+    expect(heading && debugBox && heading.y < debugBox.y).toBe(true);
+    expect(debugBox && coverage && debugBox.y < coverage.y).toBe(true);
   });
 
   test("is there when nothing was checkable too", async ({ page }) => {

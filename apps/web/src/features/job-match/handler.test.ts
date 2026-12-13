@@ -62,7 +62,7 @@ const matched = (matches: CheckedMatch[]): ModelOutcome<CheckedMatch[], never> =
 
 const evidence: BuiltEvidence = {
   items: [
-    { id: "skill:react", text: "React (Frontend): used 4 years, in roles at JWP Connatix." },
+    { id: "skill:react", text: "React (frontend): used 4 years, in roles at JWP Connatix." },
     { id: "highlight:jwp-connatix:0", text: "JWP Connatix, owned: Built metering and billing." },
   ],
   skillMonths: new Map([["react", 48]]),
@@ -165,8 +165,20 @@ describe("handleJobMatchRequest, an analysis", () => {
           evidenceIds: ["highlight:jwp-connatix:0", "skill:react"],
           years: null,
           similarTo: [],
+          rules: ["named-skill"],
+          namedSkills: ["react"],
+          unlisted: false,
         },
-        { requirementId: "r2", match: "missing", evidenceIds: [], years: null, similarTo: [] },
+        {
+          requirementId: "r2",
+          match: "missing",
+          evidenceIds: [],
+          years: null,
+          similarTo: [],
+          rules: [],
+          namedSkills: [],
+          unlisted: true,
+        },
       ]),
     );
 
@@ -190,6 +202,7 @@ describe("handleJobMatchRequest, an analysis", () => {
             match: "strong",
             years: null,
             similarTo: [],
+            checks: { rules: ["named-skill"], unlisted: false },
             evidence: [
               {
                 id: "highlight:jwp-connatix:0",
@@ -215,6 +228,7 @@ describe("handleJobMatchRequest, an analysis", () => {
             match: "missing",
             years: null,
             similarTo: [],
+            checks: { rules: [], unlisted: true },
             evidence: [],
           },
         ],
@@ -266,6 +280,9 @@ describe("handleJobMatchRequest, an analysis", () => {
             checkable: true,
             match: "strong",
             evidenceIds: ["highlight:jwp-connatix:0", "skill:react"],
+            rules: ["named-skill"],
+            unlisted: false,
+            namedSkills: ["react"],
           },
           {
             kind: "technology",
@@ -273,6 +290,9 @@ describe("handleJobMatchRequest, an analysis", () => {
             checkable: true,
             match: "missing",
             evidenceIds: [],
+            rules: [],
+            unlisted: true,
+            namedSkills: [],
           },
           {
             kind: "logistics",
@@ -280,6 +300,9 @@ describe("handleJobMatchRequest, an analysis", () => {
             checkable: false,
             match: null,
             evidenceIds: [],
+            rules: [],
+            unlisted: false,
+            namedSkills: [],
           },
         ],
         ...bothCost,
@@ -310,7 +333,16 @@ describe("handleJobMatchRequest, an analysis", () => {
     const fake = fakeModel(
       extracted([react], { atLimit: true }),
       matched([
-        { requirementId: "r1", match: "missing", evidenceIds: [], years: null, similarTo: [] },
+        {
+          requirementId: "r1",
+          match: "missing",
+          evidenceIds: [],
+          years: null,
+          similarTo: [],
+          rules: [],
+          namedSkills: [],
+          unlisted: false,
+        },
       ]),
     );
     const { deps: all, recorded } = deps(fake);
@@ -600,6 +632,9 @@ describe("handleJobMatchRequest, a failed step", () => {
           evidenceIds: ["skill:react"],
           years: null,
           similarTo: [],
+          rules: [],
+          namedSkills: [],
+          unlisted: false,
         },
       ]),
     );
@@ -720,6 +755,9 @@ describe("handleJobMatchRequest, the stream", () => {
             evidenceIds: ["skill:react"],
             years: null,
             similarTo: [],
+            rules: [],
+            namedSkills: [],
+            unlisted: false,
           },
         ]),
       ),
@@ -785,6 +823,9 @@ describe("handleJobMatchRequest, the stream", () => {
           evidenceIds: ["skill:react"],
           years: null,
           similarTo: [],
+          rules: [],
+          namedSkills: [],
+          unlisted: false,
         },
       ]),
     );
@@ -814,6 +855,9 @@ describe("handleJobMatchRequest, the stream", () => {
           evidenceIds: ["skill:react"],
           years: null,
           similarTo: [],
+          rules: [],
+          namedSkills: [],
+          unlisted: false,
         },
       ]),
     );
@@ -845,6 +889,9 @@ describe("handleJobMatchRequest, the stream", () => {
           evidenceIds: ["skill:react"],
           years: null,
           similarTo: [],
+          rules: [],
+          namedSkills: [],
+          unlisted: false,
         },
       ]),
     );

@@ -1,6 +1,7 @@
 import type {
   EvidenceView,
   MatchLevel,
+  MatchRule,
   RequirementImportance,
   RequirementKind,
   YearsCheck,
@@ -37,6 +38,14 @@ export interface ResultRow {
   /** What the CV does not name but its skills do the same job as, when the related skills made the row Partial. */
   similarTo: string[];
   evidence: ShownEvidence[];
+  /** What the code's checks did to the row (ADR 0018), for the debug data: never shown on the page. */
+  checks: RowChecks;
+}
+
+/** The rules that changed the model's answer, and whether a technology or practice names nothing the lists know. */
+export interface RowChecks {
+  rules: MatchRule[];
+  unlisted: boolean;
 }
 
 /** A requirement a CV cannot show: never judged, left for the interview. */
@@ -112,6 +121,12 @@ export interface CountedRequirement {
   /** Null for a requirement that is not checkable: it was never judged. */
   match: MatchLevel | null;
   evidenceIds: readonly string[];
+  /** The code's rules that changed the model's answer; empty for one not checkable. */
+  rules: readonly MatchRule[];
+  /** A technology or practice naming nothing the lists know: only the flag, never its name. */
+  unlisted: boolean;
+  /** The CV skills it names, by slug: one answered Missing is likely a wrong answer. */
+  namedSkills: readonly string[];
 }
 
 /**

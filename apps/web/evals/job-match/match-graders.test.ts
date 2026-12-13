@@ -28,7 +28,16 @@ const match = (
   requirementId: string,
   level: CheckedMatch["match"],
   evidenceIds: string[] = [],
-): CheckedMatch => ({ requirementId, match: level, evidenceIds, years: null, similarTo: [] });
+): CheckedMatch => ({
+  requirementId,
+  match: level,
+  evidenceIds,
+  years: null,
+  similarTo: [],
+  rules: [],
+  namedSkills: [],
+  unlisted: false,
+});
 
 const ok = (matches: CheckedMatch[]): MatchOutcome => ({ usage, ok: true, value: matches });
 

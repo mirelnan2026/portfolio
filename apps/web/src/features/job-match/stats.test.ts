@@ -14,6 +14,9 @@ const counted = (overrides: Partial<CountedRequirement> = {}): CountedRequiremen
   checkable: true,
   match: "strong",
   evidenceIds: ["skill:react"],
+  rules: [],
+  unlisted: false,
+  namedSkills: [],
   ...overrides,
 });
 
@@ -66,6 +69,43 @@ describe("analysisFields", () => {
       "evidence:skill:react": 1,
       "evidence:highlight:jwp-connatix:0": 1,
     });
+  });
+
+  it("counts the signals: each rule that changed a row, an unlisted technology by kind, a CV skill named but Missing", () => {
+    const fields = analysisFields(
+      matched([
+        counted({ rules: ["named-skill", "years"], namedSkills: ["react"], match: "partial" }),
+        counted({ rules: ["years"], namedSkills: ["react"], match: "partial" }),
+        counted({ match: "missing", evidenceIds: [], namedSkills: ["react", "aws"] }),
+        counted({ match: "missing", evidenceIds: [], unlisted: true }),
+        counted({ kind: "practice", match: "missing", evidenceIds: [], unlisted: true }),
+        // Never judged: its flags are never counted, whatever they say.
+        counted({
+          checkable: false,
+          match: null,
+          evidenceIds: [],
+          unlisted: true,
+          namedSkills: ["vue"],
+        }),
+      ]),
+    );
+    expect(
+      Object.fromEntries(
+        Object.entries(fields).filter(([key]) => /^(rule|unlisted|missingSkill):/.test(key)),
+      ),
+    ).toEqual({
+      "rule:named-skill": 1,
+      "rule:years": 2,
+      "unlisted:technology": 1,
+      "unlisted:practice": 1,
+      "missingSkill:react": 1,
+      "missingSkill:aws": 1,
+    });
+  });
+
+  it("counts a CV skill named only when the row is Missing", () => {
+    const fields = analysisFields(matched([counted({ namedSkills: ["react"] })]));
+    expect(Object.keys(fields).some((key) => key.startsWith("missingSkill:"))).toBe(false);
   });
 
   it("counts a record cited by several rows once: in how many analyses it was cited", () => {

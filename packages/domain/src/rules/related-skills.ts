@@ -248,6 +248,11 @@ export const unmatchedTechnologies: readonly string[] = [
   "Docker",
   "Kubernetes",
   "Terraform",
+  // The families those three stand for, as descriptions ask them (owner decision, 2026-12-13): none in the CV.
+  "Containerization",
+  "Containerisation",
+  "Infrastructure as Code",
+  "IaC",
   "Java",
   "Python",
   "ASP.NET",
