@@ -48,6 +48,10 @@ export function JobMatchResult({
     if (mayTakeFocus()) headingRef.current?.focus();
   }, [result.groups, mayTakeFocus]);
 
+  // Inline, never a helper: the build sees a constant and drops the debug code on production (ADR 0021). Right under
+  // the result's heading, so it is on screen when the page moves to the result (owner request, 2026-12-13).
+  const debug = process.env.DEBUG_TOOLS === "true" ? <DebugCopy result={result} /> : null;
+
   return (
     <div className="flex flex-col gap-10 border-t pt-10">
       {hasRows ? (
@@ -62,6 +66,7 @@ export function JobMatchResult({
               description has more.
             </p>
           )}
+          {debug}
           <CoverageMeter rows={result.rows} importances={result.importances} />
           {/* The summary right under the bar, before the table: on a long description the table runs for
               screens, and the summary is what a reader wants first (owner decision, 2026-12-10). With nothing
@@ -80,12 +85,11 @@ export function JobMatchResult({
             <SectionHeading id="job-match-summary">Summary</SectionHeading>
           </div>
           {earlierLine !== null && <EarlierResult line={earlierLine} />}
+          {debug}
           <SummaryList summary={summary} />
           <Caution />
         </section>
       )}
-      {/* Inline, never a helper: the build sees a constant and drops the debug code on production (ADR 0021). */}
-      {process.env.DEBUG_TOOLS === "true" ? <DebugCopy result={result} /> : null}
     </div>
   );
 }
