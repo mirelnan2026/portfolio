@@ -3,6 +3,7 @@ import {
   readAnthropicEnv,
   readChatSigningEnv,
   readErrorReportingEnv,
+  readChatLimitEnv,
   readJobMatchEnv,
   readRateLimitEnv,
   readServerEnv,
@@ -101,6 +102,30 @@ describe("readJobMatchEnv", () => {
   it("never puts the value in the error", () => {
     expect(() => readJobMatchEnv({ JOB_MATCH_GLOBAL_DAILY_LIMIT: "424242x" })).toThrow(
       /^(?!.*424242)/s,
+    );
+  });
+});
+
+describe("readChatLimitEnv", () => {
+  it("reads the chat's daily limit as a whole number", () => {
+    expect(readChatLimitEnv({ CHAT_GLOBAL_DAILY_LIMIT: "300" })).toEqual({
+      CHAT_GLOBAL_DAILY_LIMIT: 300,
+    });
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["zero", "0"],
+    ["a fraction", "10.5"],
+  ])("names the variable when it is %s, with the same rule as job match's", (_case, value) => {
+    expect(() => readChatLimitEnv({ CHAT_GLOBAL_DAILY_LIMIT: value })).toThrow(
+      "Missing or invalid environment variables: CHAT_GLOBAL_DAILY_LIMIT.",
+    );
+  });
+
+  it("never reads job match's limit as the chat's", () => {
+    expect(() => readChatLimitEnv({ JOB_MATCH_GLOBAL_DAILY_LIMIT: "300" })).toThrow(
+      "CHAT_GLOBAL_DAILY_LIMIT",
     );
   });
 });

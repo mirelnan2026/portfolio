@@ -684,8 +684,10 @@ code review checks security.
   timeout the library answers `success: true` with `reason: "timeout"`: a policy's `onTimeout` decides, `"allow"` by
   default (`/api/health`, the library's 5 s), `"deny"` for routes that cost money (`/api/chat`: 2 s, then
   `rateLimitUnavailable()`, a generic `503`). Closed on missing variables (500). `/api/chat` has two policies,
-  `chat-minute` (5 per minute) and `chat-day` (30 per 24 h), checked in that order, so a blocked burst does not use
-  the daily allowance. Each policy may give its own 429 line (`message`): the chat's say which limit
+  `chat-minute` (5 per minute) and `chat-day` (30 per 24 h), then `chat-global` (every visitor together, daily, its
+  number only in `CHAT_GLOBAL_DAILY_LIMIT`, read by `readChatLimitEnv` like job match's; missing or invalid closes the
+  chat with a generic `503`, reported once per instance; [ADR 0022](docs/adr/0022-a-daily-limit-for-every-chat-visitor.md),
+  superseding 0011), checked in that order, so a blocked burst uses neither the daily allowance nor everyone's. Each policy may give its own 429 line (`message`): the chat's say which limit
   was hit, "Try again in a minute" or "Try again tomorrow" (`chatErrors.tooFast`, `chatErrors.dailyLimit`), never the
   numbers and never a time, since Upstash's sliding window is two fixed windows aligned to 00:00 UTC and its `reset`
   (the `Retry-After`) is the end of the current one, not when a request frees up. Tested in `server/rate-limit.test.ts` with Upstash mocked.
@@ -791,9 +793,11 @@ code review checks security.
   but a Romanian question got a Romanian answer one time in ten. A refusal, a cut-off answer, an empty answer or any failure is a generic line for the visitor; the
   cause goes to the server log. Tool errors go back to the model as errors, never to the visitor. `request.signal`
   reaches every model call: a visitor who leaves cancels the request in flight, no new round starts, and nothing is
-  logged. No spending caps in the application ([ADR 0011](docs/adr/0011-no-in-app-spending-caps.md)): the
-  per-question limits and the rate limits bound each visitor, and the Console workspace limit bounds the total.
-- **Chat route (`app/api/chat/route.ts`):** a composition root only: the two rate limits, the Anthropic client and
+  logged. No spending caps in the application ([ADR 0022](docs/adr/0022-a-daily-limit-for-every-chat-visitor.md),
+  superseding 0011): the per-question limits and the rate limits bound each visitor, the daily limit for everyone
+  bounds a day, and the Console workspace limit bounds the total.
+- **Chat route (`app/api/chat/route.ts`):** a composition root only (tested in `route.test.ts` with its
+  dependencies faked): everyone's limit configured, the three rate limits, the Anthropic client and
   `CHAT_SIGNING_KEY` read lazily on the first request, the eight CV ports destructured from `repositories` (so
   `products` is not even in the object; `languages` and `education` since 2026-12-11, which `get_profile` returns in
   the CV's words, after the chat said the CV named no language), `maxDuration = 150`. The logic is `handleChatRequest(request, deps)` in

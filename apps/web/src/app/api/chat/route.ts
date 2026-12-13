@@ -8,7 +8,7 @@ import { createAnthropicClient } from "@/server/anthropic";
 import { createChatStats } from "@/server/chat-stats";
 import { redisStatsStore } from "@/server/stats-store";
 import { repositories } from "@/server/container";
-import { readChatSigningEnv } from "@/server/env";
+import { readChatLimitEnv, readChatSigningEnv } from "@/server/env";
 import { reportError } from "@/server/error-reporting";
 import { createRateLimit } from "@/server/rate-limit";
 import { upstashRedis } from "@/server/upstash";
@@ -31,6 +31,37 @@ const perDay = createRateLimit({
   window: "24 h",
   ...chatPolicy,
   message: chatErrors.dailyLimit,
+});
+
+/**
+ * Everyone's daily allowance, from the environment (ADR 0022), read on the first request and kept once it is valid.
+ * Missing or invalid, the chat is closed: `null`, reported once per instance (every request would report it again).
+ */
+let everyonesLimit: number | undefined;
+let reportedMissingLimit = false;
+function dailyLimitForEveryone(): number | null {
+  if (everyonesLimit !== undefined) return everyonesLimit;
+  try {
+    everyonesLimit = readChatLimitEnv(process.env).CHAT_GLOBAL_DAILY_LIMIT;
+    return everyonesLimit;
+  } catch (error) {
+    if (!reportedMissingLimit) {
+      reportedMissingLimit = true;
+      reportError(error, { feature: "chat" });
+    }
+    return null;
+  }
+}
+
+// Every visitor together (ADR 0022): many addresses cannot spend more than this in a day, whatever each one's limits.
+const forEveryone = createRateLimit({
+  name: "chat-global",
+  // Read before any limit (POST checks it first); 0, which refuses every request, only if that ever changed.
+  requests: () => dailyLimitForEveryone() ?? 0,
+  window: "24 h",
+  ...chatPolicy,
+  message: chatErrors.globalLimit,
+  by: "everyone",
 });
 
 // Only the ports the CV tools read: the products never reach the AI layer.
@@ -82,8 +113,16 @@ export async function POST(request: Request): Promise<Response> {
       { status: 404, headers: { "Cache-Control": "no-store" } },
     );
   }
-  // Checked in order, so a blocked burst does not use the daily allowance. A 503 (the limiter did not answer) is not
-  // a limit reached, so only a 429 is counted.
+  // Without everyone's limit the chat is closed, before any limit, so a visitor's own allowance is not used up by
+  // requests that could never run. A generic line; the cause went to error monitoring.
+  if (dailyLimitForEveryone() === null) {
+    return Response.json(
+      { error: chatErrors.unavailable },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  // Checked in order, so a blocked burst uses neither the visitor's daily allowance nor everyone's. A 503 (the
+  // limiter did not answer) is not a limit reached, so only a 429 is counted.
   const minute = await perMinute(request);
   if (minute) {
     if (minute.status === 429) chatStats.recordLimit("minute");
@@ -93,6 +132,11 @@ export async function POST(request: Request): Promise<Response> {
   if (day) {
     if (day.status === 429) chatStats.recordLimit("day");
     return day;
+  }
+  const global = await forEveryone(request);
+  if (global) {
+    if (global.status === 429) chatStats.recordLimit("global");
+    return global;
   }
 
   client ??= createAnthropicClient(process.env);

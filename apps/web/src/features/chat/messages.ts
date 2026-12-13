@@ -10,4 +10,6 @@ export const chatErrors = {
   // 2026-12-01). No numbers and no exact time: the daily window's reset is only an estimate.
   tooFast: "You've asked several questions in a row. Try again in a minute.",
   dailyLimit: "You've reached today's limit of questions. Try again tomorrow.",
+  // Every visitor together reached the day's limit (ADR 0022): not this visitor's doing, so it says so.
+  globalLimit: "The chat has reached its limit for today. Try again tomorrow.",
 } as const;
