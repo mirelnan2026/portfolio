@@ -84,6 +84,8 @@ export type { WorkflowRepository } from "./repositories/workflow-repository";
 // Rules
 export { formatDuration, monthsBetween, toDuration } from "./rules/duration";
 export type { Duration } from "./rules/duration";
+export { degreeAsked, degreeLevels, degreeMatch, degreeShown } from "./rules/degree-levels";
+export type { Degree, DegreeLevel } from "./rules/degree-levels";
 export {
   languageAsked,
   languageLevelShown,

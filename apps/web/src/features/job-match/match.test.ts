@@ -32,6 +32,7 @@ const evidence: EvidenceList = {
   skillMonths: new Map([["react", 48]]),
   careerMonths: 130,
   languageLevels: new Map(),
+  degrees: new Map(),
 };
 
 function response(

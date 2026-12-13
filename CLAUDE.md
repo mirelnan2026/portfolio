@@ -482,7 +482,11 @@ checks accessibility.
   `domain/rules/language-levels.ts`: A1 < … < C2 < native, "fluent" C1, "near-native" C2, English and Romanian
   words): asked at the CV's level or below Strong, above it Partial, a language the CV lacks Missing, no level any
   level; several languages, or a level the CV does not give, stay the model's (ADR 0018's 2026-12-13 language
-  amendment). Under the field, always visible and tied by `aria-describedby`, one guide sentence, the page's one instruction (the intro only says what it does): "Paste one job description:
+  amendment); a degree likewise (`degreeAsked` in `domain/rules/degree-levels.ts`: bachelor < master < doctorate,
+  a generic "degree" a bachelor's; fields by family, finance with banking and economics, accounting and business
+  apart): a CV degree in a field asked at the level asked or above Strong, lower Partial, another field Missing
+  ("Computer Science or a related field" included), no field any; a certification, "or equivalent experience" or a
+  field the lists do not know stay the model's (ADR 0018's 2026-12-13 degree amendment). Under the field, always visible and tied by `aria-describedby`, one guide sentence, the page's one instruction (the intro only says what it does): "Paste one job description:
   its requirements and responsibilities." (no prefilled example, no placeholder alone; ADR 0018's 2026-12-10
   amendment). Text that is not a job
   description gets one fixed reply, with no match call: "This doesn't look like a job description. Paste one job

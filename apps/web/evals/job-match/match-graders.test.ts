@@ -160,6 +160,7 @@ describe("factsHold", () => {
     ]),
     careerMonths: 205,
     languageLevels: new Map(),
+    degrees: new Map(),
   };
 
   it("holds when every fact is true", () => {

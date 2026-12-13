@@ -3,6 +3,7 @@ import type { EvidenceList } from "@mirelnan/ai";
 import { describe, expect, it } from "vitest";
 import type { MatchCase } from "./match-graders";
 import {
+  degreesFromLines,
   judgeMatchCall,
   levelsFromLines,
   type MatchCallRecord,
@@ -18,6 +19,7 @@ const evidence: EvidenceList = {
   skillMonths: new Map([["react", 48]]),
   careerMonths: 205,
   languageLevels: new Map(),
+  degrees: new Map(),
 };
 
 const evalCase: MatchCase = {
@@ -94,6 +96,20 @@ describe("saveEvidence", () => {
         ["it", "C1"],
       ]),
     );
+  });
+});
+
+describe("degreesFromLines", () => {
+  it("reads the degree from an education line, and only from those", () => {
+    expect(
+      degreesFromLines([
+        ...evidence.items,
+        {
+          id: "education:upg-finance-and-banking",
+          text: "Bachelor's Degree in Finance and Banking, Petroleum-Gas University of Ploiesti (UPG) (2006–2009).",
+        },
+      ]),
+    ).toEqual([["upg-finance-and-banking", { level: "bachelor", fields: ["finance"] }]]);
   });
 });
 

@@ -299,6 +299,14 @@ describe("buildEvidence", () => {
     );
   });
 
+  it("keeps each degree's level and field for the degree check", () => {
+    expect(buildEvidence(data, now).degrees).toEqual(
+      new Map([
+        ["bachelor-of-science", { level: "bachelor", fields: ["computer-science", "stem"] }],
+      ]),
+    );
+  });
+
   it("gives education its years, one year when it started and ended in the same one", () => {
     expect(textOf("education:bachelor-of-science")).toBe(
       "Bachelor of Science in Computer Science, A University (2004–2008).",
@@ -356,6 +364,7 @@ describe("buildEvidence", () => {
       skillMonths: new Map(),
       careerMonths: 0,
       languageLevels: new Map(),
+      degrees: new Map(),
       views: new Map(),
     });
   });

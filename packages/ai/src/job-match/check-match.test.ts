@@ -51,6 +51,7 @@ const evidence: EvidenceList = {
     ["en", "C1"],
     ["ro", "native"],
   ]),
+  degrees: new Map([["upg-finance-and-banking", { level: "bachelor", fields: ["finance"] }]]),
 };
 
 const sent: SentRequirement[] = withRequirementIds([
@@ -660,5 +661,89 @@ describe("checkMatch, the language check", () => {
     const asked = (text: string) => checkMatch(one(text), unknown, { matches: [partial] });
     expect(only(asked("English at C2 level"))).toMatchObject({ match: "partial" });
     expect(only(asked("English"))).toMatchObject({ match: "strong" });
+  });
+});
+
+describe("checkMatch, the degree check", () => {
+  const one = (text: string, kind: ExtractedRequirement["kind"] = "education") =>
+    withRequirementIds([requirement({ text, kind })]);
+  const only = (result: ReturnType<typeof check>) => (result.ok ? result.value[0] : undefined);
+  const missing = answer({ match: "missing", evidenceIds: [] });
+  const degree = "education:upg-finance-and-banking";
+
+  it.each([
+    ["A bachelor's degree", "strong"],
+    ["A university degree", "strong"],
+    ["A degree in economics or finance", "strong"],
+    ["Licență în științe economice", "strong"],
+    ["A master's degree", "partial"],
+    ["PhD in Finance", "partial"],
+  ] as const)("judges %j %s on a bachelor's in finance, whatever the model said", (text, match) => {
+    expect(only(check([missing], one(text)))).toEqual({
+      requirementId: "r1",
+      match,
+      evidenceIds: [degree],
+      years: null,
+      similarTo: [],
+    });
+  });
+
+  it.each([
+    "A bachelor's degree in computer science",
+    "BSc in Computer Science or a related field",
+    "A technical degree",
+    "An MBA",
+  ])("judges %j Missing, with no evidence: another field", (text) => {
+    const wrong = answer({ match: "partial", evidenceIds: [degree] });
+    expect(only(check([wrong], one(text)))).toMatchObject({ match: "missing", evidenceIds: [] });
+  });
+
+  it.each([
+    ["AWS certification", "education"],
+    ["A degree in computer science or equivalent experience", "education"],
+    ["A degree in a relevant field", "education"],
+    ["A bachelor's degree", "other"],
+  ] as const)("leaves %j (%s) to the model", (text, kind) => {
+    const partial = answer({ match: "partial", evidenceIds: [degree] });
+    expect(only(check([partial], one(text, kind)))).toMatchObject({
+      match: kind === "education" ? "partial" : "missing",
+    });
+  });
+
+  it("leaves it to the model when a CV degree cannot be read", () => {
+    const unread: EvidenceList = {
+      ...evidence,
+      degrees: new Map([["upg-finance-and-banking", null]]),
+    };
+    const partial = answer({ match: "partial", evidenceIds: [degree] });
+    expect(
+      only(checkMatch(one("A master's degree"), unread, { matches: [partial] })),
+    ).toMatchObject({
+      match: "partial",
+    });
+  });
+
+  it("answers Missing when the CV has no degree", () => {
+    const none: EvidenceList = { ...evidence, degrees: new Map() };
+    const wrong = answer({ match: "partial", evidenceIds: [degree] });
+    expect(only(checkMatch(one("A bachelor's degree"), none, { matches: [wrong] }))).toMatchObject({
+      match: "missing",
+      evidenceIds: [],
+    });
+  });
+
+  it("cites the degree that answers best when the CV has several", () => {
+    const two: EvidenceList = {
+      ...evidence,
+      items: [...evidence.items, { id: "education:msc-finance", text: "Master's in Finance." }],
+      degrees: new Map([
+        ["upg-finance-and-banking", { level: "bachelor", fields: ["finance"] }],
+        ["msc-finance", { level: "master", fields: ["finance"] }],
+      ]),
+    };
+    expect(only(checkMatch(one("A master's degree"), two, { matches: [missing] }))).toMatchObject({
+      match: "strong",
+      evidenceIds: ["education:msc-finance"],
+    });
   });
 });

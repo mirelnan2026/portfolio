@@ -1,4 +1,6 @@
 import {
+  degreeAsked,
+  degreeMatch,
   fail,
   languageAsked,
   meetsLanguageLevel,
@@ -150,6 +152,35 @@ function checkLanguage(
   };
 }
 
+/**
+ * The degree check (owner decision, 2026-12-13; ADR 0018): an education requirement is judged by code when it names
+ * a degree the owner's lists can read (`degreeAsked`). A degree of the CV in a field asked (finance, banking and
+ * economics are one; another field is another thing) at the level asked or above is Strong, at a lower level Partial,
+ * and none in a field asked Missing; no field asked means any. It cites the degree that answers best and replaces the
+ * model's answer in either direction. Null, so the model's answer stays, for any other kind, a certification, an
+ * alternative such as equivalent experience, a field the lists do not know, and a CV degree they cannot read.
+ */
+function checkDegree(
+  requirement: ExtractedRequirement,
+  evidence: EvidenceList,
+  knownEvidence: ReadonlySet<string>,
+): { match: MatchLevel; evidenceIds: string[] } | null {
+  if (requirement.kind !== "education") return null;
+  const asked = degreeAsked(requirement.text);
+  if (asked === null) return null;
+  const answers: { id: string; match: MatchLevel }[] = [];
+  for (const [slug, shown] of evidence.degrees) {
+    if (shown === null) return null;
+    answers.push({ id: `education:${slug}`, match: degreeMatch(shown, asked) });
+  }
+  const best =
+    answers.find(({ match }) => match === "strong") ??
+    answers.find(({ match }) => match === "partial");
+  return best === undefined || !knownEvidence.has(best.id)
+    ? { match: "missing", evidenceIds: [] }
+    : { match: best.match, evidenceIds: [best.id] };
+}
+
 /** The requirement kinds the related skills apply to: a tool or a way of working, never leading, a domain or the rest. */
 const relatedKinds: ReadonlySet<ExtractedRequirement["kind"]> = new Set(["technology", "practice"]);
 
@@ -234,7 +265,7 @@ function checkRelated(
 /**
  * Checks the match call's result against what was sent (ADR 0018): every requirement answered exactly once and no
  * other, every evidence id one the list holds, Strong and Partial with evidence and Missing without. A result that
- * fails is rejected whole, never corrected; one that passes loses the evidence its kind cannot use, then gets the language check, the related skills or the named skills, then the years
+ * fails is rejected whole, never corrected; one that passes loses the evidence its kind cannot use, then gets the language and degree checks, the related skills or the named skills, then the years
  * check. The order
  * of the answers is the order of the requirements sent.
  */
@@ -271,11 +302,13 @@ export function checkMatch(
       citedIds,
       requirement.kind,
     );
-    // A language requirement is the code's to judge; the related and named skills never apply to one.
-    const language = checkLanguage(requirement, evidence, knownEvidence);
+    // A language or a degree is the code's to judge; the related and named skills never apply to either.
+    const byCode =
+      checkLanguage(requirement, evidence, knownEvidence) ??
+      checkDegree(requirement, evidence, knownEvidence);
     const related = checkRelated(cited, requirement, skills, knownEvidence);
     const named = related === null ? namedSkills(cited, requirement, skills, knownEvidence) : null;
-    const raised = (language === null ? null : { ...language, similarTo: [] }) ??
+    const raised = (byCode === null ? null : { ...byCode, similarTo: [] }) ??
       related ?? {
         match: cited,
         evidenceIds:

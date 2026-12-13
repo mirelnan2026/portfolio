@@ -93,6 +93,12 @@ The model judges; the server checks, counts and formats.
   then native; "fluent" C1; English and Romanian words) and compares them with the CV's. Regraded for free, 31 of the
   54 saved runs scored higher and none lower: 94 answers moved from fail to pass, none the other way, and no
   language failure is left ([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md), 2026-12-13 language amendment).
+- **A degree is compared by code too:** "A master's degree" came back Missing with a bachelor's shown in every run,
+  against the owner's rule (the same degree at a lower level is Partial). The code reads the level and the fields
+  asked from a list (bachelor < master < doctorate; finance, banking and economics one family) and compares them
+  with the CV's degree. Regraded for free, 27 of the saved runs scored higher and none lower: 78 answers moved from
+  fail to pass, none the other way, and no education failure is left
+  ([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md), 2026-12-13 degree amendment).
 - **What is similar is a list, not a judgement:** a technology the CV does not name stays Missing to the model
   (Vue with React shown), and the code then applies the owner's related skills: one that does the same job is
   Partial citing that skill ("React.js · 4 years · similar to Vue.js"), another name for a skill is Strong (React

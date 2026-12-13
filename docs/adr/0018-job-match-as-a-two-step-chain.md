@@ -1315,3 +1315,34 @@ Consequences: + a level is compared the same way every time; + a Romanian descri
 read as C1; − a level word missing from the list is read as no level, so it is met by any (a new word is added to the
 list, never guessed); − a requirement the extract call labels another kind ("Fluent English" as `other`) stays the
 model's.
+
+## Amendment (2026-12-13): a degree is compared by code
+
+The owner's rule (2026-12-11) is that the same degree at a lower level than asked is Partial, and a degree in another
+field Missing. The model answered "A master's degree" Missing with a bachelor's shown in every run (`education`), and
+a prompt clause for it was rejected with the language one on 2026-12-11.
+
+Decided on 2026-12-13 (owner): **an education requirement is judged by code**, in both directions, as a language is.
+`degreeAsked` (`domain/rules/degree-levels.ts`) reads the lowest level named (bachelor < master < doctorate, in
+English and Romanian; a generic "degree" or "studii superioare" a bachelor's) and the fields named, by family. The
+owner's list puts finance, banking and economics in one family; accounting and business are other fields; computer
+science, engineering, mathematics, STEM and design are listed so a field asked is recognised. The CV's degree is read
+from its name ("Bachelor's Degree in Finance and Banking": a bachelor's, in finance). A CV degree in a field asked
+(any field when none is) at the level asked or above is Strong, at a lower level Partial, and none in a field asked
+Missing, "Computer Science or a related field" included, since what an employer counts as related is not in the
+description. It cites the degree that answers best. A certification, an alternative a CV cannot settle ("or
+equivalent experience"), a field the lists do not know ("a relevant field"), another kind, or a CV degree the lists
+cannot read stay the model's.
+
+Alternatives considered: the code only raising a Missing (a wrong Strong would stay); leaving "or a related field" to
+the model (it would judge what is related, which ADR 0018 keeps to the owner's lists); adding the level and field to
+the data as columns (a migration for one degree; the name already says both, and a name the lists cannot read falls
+back to the model).
+
+Measured without a model call, every saved match run regraded (runs saved before the degrees were read them back
+from their education lines): 27 higher, none lower; 78 answers from fail to pass, all `education`, none the other
+way, and no education failure left. The last full run: 100 → 103 of 117.
+
+Consequences: + a degree is compared the same way every time; + a Romanian description's "licență în științe
+economice" is read; − a field missing from the lists ("a nursing degree", "a degree in law") is the model's until it
+is added to the list.

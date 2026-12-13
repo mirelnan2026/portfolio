@@ -1,6 +1,12 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { EvidenceList, SentRequirement } from "@mirelnan/ai";
-import { cefrLevelSchema, languageLevelShown, type LanguageLevel } from "@mirelnan/domain";
+import {
+  cefrLevelSchema,
+  type Degree,
+  degreeShown,
+  languageLevelShown,
+  type LanguageLevel,
+} from "@mirelnan/domain";
 import { type MatchEffort, readMatch } from "@/features/job-match/match";
 import { costOf, type EvalModel } from "../budget";
 import { gradeMatch, type MatchCase, sentRequirements } from "./match-graders";
@@ -13,6 +19,15 @@ export interface SavedEvidence {
   careerMonths: number;
   /** Absent in the runs before the language check (2026-12-13): read back from the language lines then. */
   languageLevels?: [string, LanguageLevel | null][];
+  /** Absent in the runs before the degree check (2026-12-13): read back from the education lines then. */
+  degrees?: [string, Degree | null][];
+}
+
+/** The degrees the education lines show, for a run saved before they were: the line begins with the degree's name. */
+export function degreesFromLines(items: SavedEvidence["items"]): [string, Degree | null][] {
+  return items.flatMap(({ id, text }) =>
+    id.startsWith("education:") ? [[id.slice("education:".length), degreeShown(text)]] : [],
+  );
 }
 
 /**
@@ -40,6 +55,7 @@ export function saveEvidence(evidence: EvidenceList): SavedEvidence {
     skillMonths: [...evidence.skillMonths],
     careerMonths: evidence.careerMonths,
     languageLevels: [...evidence.languageLevels],
+    degrees: [...evidence.degrees],
   };
 }
 
@@ -49,6 +65,7 @@ export function restoreEvidence(saved: SavedEvidence): EvidenceList {
     skillMonths: new Map(saved.skillMonths),
     careerMonths: saved.careerMonths,
     languageLevels: new Map(saved.languageLevels ?? levelsFromLines(saved.items)),
+    degrees: new Map(saved.degrees ?? degreesFromLines(saved.items)),
   };
 }
 
