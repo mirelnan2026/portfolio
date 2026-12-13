@@ -5,6 +5,7 @@ import {
   modelOption,
   optionValue,
   planText,
+  passRateLabel,
   progressLabel,
   repeatsOption,
   selectById,
@@ -118,5 +119,21 @@ describe("errorLine", () => {
         message: "timed out",
       }),
     ).toBe("ERROR (7/120)   or-list #2 timed out\n");
+  });
+});
+
+describe("passRateLabel", () => {
+  it.each([
+    [{ passed: 1, total: 1 }, "PASS % (100)"],
+    [{ passed: 159, total: 165 }, "PASS % (96) "],
+    [{ passed: 2, total: 3 }, "PASS % (66) "],
+    [{ passed: 0, total: 4 }, "PASS % (0)  "],
+    [{ passed: 0, total: 0 }, "PASS % (0)  "],
+  ])("gives %j as %j, rounded down and padded so the columns stay aligned", (graded, label) => {
+    expect(passRateLabel(graded)).toBe(label);
+  });
+
+  it("never rounds up to 100% while a question has failed", () => {
+    expect(passRateLabel({ passed: 999, total: 1000 })).toBe("PASS % (99) ");
   });
 });

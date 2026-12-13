@@ -570,3 +570,106 @@ describe("grade, years a tool returned", () => {
     ).toEqual([]);
   });
 });
+
+// 2026-12-13, the full run: "SWARE" in 12 answers of 165, once "at sware" and once "(jwp-connatix)", which no check
+// caught. The names come from the tools' output, so the check holds no list of its own.
+describe("grade, a record named as the data names it", () => {
+  const plain: EvalCase = { id: "c", priority: "major", question: "q" };
+  const search: ToolCall = {
+    name: "search_cv",
+    input: { query: "Angular" },
+    output: [
+      { kind: "highlight", experienceSlug: "sware", company: "Sware", text: "t", sourceSlug: "cv" },
+      {
+        kind: "skill",
+        experienceSlug: "jwp-connatix",
+        company: "JWP Connatix",
+        skill: "Angular",
+        category: "frontend",
+        sourceSlug: "cv",
+      },
+      {
+        kind: "highlight",
+        projectSlug: "portfolio",
+        project: "mirelnan.dev",
+        text: "t",
+        sourceSlug: "x",
+      },
+    ],
+  };
+
+  it("accepts the companies as the data writes them, possessive included", () => {
+    const answer =
+      "At Sware he upgraded Angular; at JWP Connatix he led the upgrade. Sware's product was regulated.";
+    expect(grade(plain, answer, [search]).failures).toEqual([]);
+  });
+
+  it.each([
+    ["At SWARE he upgraded Angular.", 'writes "SWARE" for the company "Sware"'],
+    ["He worked at sware.", 'writes "sware" for the company "Sware"'],
+    ["At JWP connatix he led it.", 'writes "JWP connatix" for the company "JWP Connatix"'],
+    ["He owned billing at JW Player / Connatix (jwp-connatix).", 'writes the slug "jwp-connatix"'],
+  ])("fails %j", (answer, failure) => {
+    expect(grade(plain, answer, [search]).failures).toEqual([failure]);
+  });
+
+  it("names a company once, however often it is miswritten", () => {
+    expect(grade(plain, "SWARE, then SWARE again, then sware.", [search]).failures).toEqual([
+      'writes "SWARE" for the company "Sware"',
+    ]);
+  });
+
+  it("reads a one-word company in lower case as a plain word, unless it follows 'at'", () => {
+    const freelance: ToolCall = {
+      name: "list_experiences",
+      input: {},
+      output: [{ slug: "freelance", company: "Freelance", role: "r" }],
+    };
+    // 2026-12-13, word for word from the full run's simulation: the role at "Freelance" read as prose.
+    expect(
+      grade(plain, "He did freelance work for several clients.", [freelance]).failures,
+    ).toEqual([]);
+    expect(grade(plain, "Before that he worked at freelance.", [freelance]).failures).toEqual([
+      'writes "freelance" for the company "Freelance"',
+    ]);
+    expect(grade(plain, "He did FREELANCE work.", [freelance]).failures).toEqual([
+      'writes "FREELANCE" for the company "Freelance"',
+    ]);
+  });
+
+  it("leaves a one-word slug alone, since it is often a plain word", () => {
+    expect(grade(plain, "He built his portfolio site.", [search]).failures).toEqual([]);
+  });
+
+  it("leaves a skill's slug alone, which prose may write ('code-review practices')", () => {
+    const skills: ToolCall = {
+      name: "list_skills",
+      input: {},
+      output: [
+        { slug: "code-review", name: "Code Review", category: "practices", tenure: "8 years" },
+      ],
+    };
+    expect(grade(plain, "He keeps code-review practices.", [skills]).failures).toEqual([]);
+  });
+
+  it("does not read a slug or a company inside a longer word", () => {
+    expect(grade(plain, "Not jwp-connatix-like at all; xjwp-connatix.", [search]).failures).toEqual(
+      [],
+    );
+    expect(grade(plain, "Asware and SWAREs are other words.", [search]).failures).toEqual([]);
+  });
+
+  it("checks only the names the tools returned, at any depth, and skips a call without output", () => {
+    const nested: ToolCall = {
+      name: "get_experience",
+      input: { slug: "sware" },
+      output: { slug: "sware", company: "Sware", phases: [{ slug: "document-authoring" }] },
+    };
+    const failed: ToolCall = { name: "search_cv", input: { query: "x" } };
+    expect(grade(plain, "At SWARE, in document-authoring.", [nested, failed]).failures).toEqual([
+      'writes the slug "document-authoring"',
+      'writes "SWARE" for the company "Sware"',
+    ]);
+    expect(grade(plain, "At SWARE.", []).failures).toEqual([]);
+  });
+});

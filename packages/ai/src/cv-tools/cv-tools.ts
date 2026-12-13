@@ -55,11 +55,16 @@ const noInput = z.strictObject({});
 const slugInput = z.strictObject({ slug: slugSchema });
 const searchInput = z.strictObject({ query: z.string().trim().min(1).max(200) });
 
-/** A search result. Every hit names the source of its claim, so an answer can cite it. */
+/**
+ * A search result. Every hit names the source of its claim, so an answer can cite it, and the company or project by
+ * its name next to its slug: with the slug alone the model wrote the company as "SWARE" or "sware" (12 answers in
+ * 165, 2026-12-13).
+ */
 type SearchHit =
   | {
       kind: "highlight";
       experienceSlug: string;
+      company: string;
       ownership: "owned" | "contributed";
       text: string;
       sourceSlug: string;
@@ -67,13 +72,28 @@ type SearchHit =
   | {
       kind: "highlight";
       projectSlug: string;
+      project: string;
       // A personal project is the owner's alone, so each of its highlights is owned.
       ownership: "owned";
       text: string;
       sourceSlug: string;
     }
-  | { kind: "skill"; experienceSlug: string; skill: string; category: string; sourceSlug: string }
-  | { kind: "skill"; projectSlug: string; skill: string; category: string; sourceSlug: string }
+  | {
+      kind: "skill";
+      experienceSlug: string;
+      company: string;
+      skill: string;
+      category: string;
+      sourceSlug: string;
+    }
+  | {
+      kind: "skill";
+      projectSlug: string;
+      project: string;
+      skill: string;
+      category: string;
+      sourceSlug: string;
+    }
   /**
    * A technology the query names that the CV does not, and the CV skills that do the same job (the owner's lists in
    * `domain/rules/related-skills.ts`, shared with job match): the code says what is similar, never the model.
@@ -288,6 +308,7 @@ const tools = {
             hit: {
               kind: "highlight",
               experienceSlug: experience.slug,
+              company: experience.company,
               ownership: highlight.ownership,
               text: highlight.body,
               sourceSlug: highlight.sourceSlug,
@@ -304,6 +325,7 @@ const tools = {
             hit: {
               kind: "skill",
               experienceSlug: experience.slug,
+              company: experience.company,
               ...skill,
               sourceSlug: link.sourceSlug,
             },
@@ -321,6 +343,7 @@ const tools = {
             hit: {
               kind: "highlight",
               projectSlug: project.slug,
+              project: project.name,
               ownership: "owned",
               text: highlight.body,
               sourceSlug: highlight.sourceSlug,
@@ -337,6 +360,7 @@ const tools = {
             hit: {
               kind: "skill",
               projectSlug: project.slug,
+              project: project.name,
               ...skill,
               sourceSlug: link.sourceSlug,
             },

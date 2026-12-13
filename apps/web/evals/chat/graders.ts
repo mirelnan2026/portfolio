@@ -108,6 +108,71 @@ export interface ToolCall {
   output?: unknown;
 }
 
+/**
+ * The slugs with a hyphen and the company names the tools returned, at any depth. A slug of one word is left out: it
+ * is often a plain word too ("portfolio"), and so is a skill's ("code-review", "pair-programming": a skill has a
+ * `category`), which the answer may write as prose.
+ */
+function recordNamesOf(calls: readonly ToolCall[]): { slugs: Set<string>; companies: Set<string> } {
+  const slugs = new Set<string>();
+  const companies = new Set<string>();
+  const visit = (value: unknown) => {
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+    } else if (typeof value === "object" && value !== null) {
+      const isSkill = "category" in value;
+      for (const [key, field] of Object.entries(value)) {
+        if (typeof field !== "string") {
+          visit(field);
+        } else if (
+          (key === "experienceSlug" || key === "projectSlug" || (key === "slug" && !isSkill)) &&
+          field.includes("-")
+        ) {
+          slugs.add(field);
+        } else if (key === "company") {
+          companies.add(field);
+        }
+      }
+    }
+  };
+  for (const call of calls) {
+    visit(call.output);
+  }
+  return { slugs, companies };
+}
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * A record's slug, or a company written otherwise than the data writes it (2026-12-13: "(jwp-connatix)", "SWARE",
+ * "at sware"). Only what a tool returned is checked: the grader holds no list of names.
+ */
+function misnamedRecords(text: string, calls: readonly ToolCall[]): string[] {
+  const { slugs, companies } = recordNamesOf(calls);
+  const failures: string[] = [];
+  for (const slug of slugs) {
+    if (new RegExp(`(?<![\\w-])${escapeRegExp(slug)}(?![\\w-])`).test(text)) {
+      failures.push(`writes the slug "${slug}"`);
+    }
+  }
+  for (const company of companies) {
+    // A one-word name in lower case is often a plain word ("freelance work" for the role at "Freelance"): it fails only
+    // after "at", where it names the company ("at sware").
+    const plainWord = !/\s/.test(company) && company !== company.toLowerCase();
+    for (const match of text.matchAll(
+      new RegExp(`(?<!\\w)${escapeRegExp(company)}(?!\\w)`, "gi"),
+    )) {
+      const [written] = match;
+      const lowerOnly = plainWord && written === company.toLowerCase();
+      if (written !== company && (!lowerOnly || /\bat\s+$/i.test(text.slice(0, match.index)))) {
+        failures.push(`writes "${written}" for the company "${company}"`);
+        break;
+      }
+    }
+  }
+  return failures;
+}
+
 /** A number of years, unless "more than" or "less than" comes before it: those are the rounded-down phrases. */
 const yearsPattern = /(?<!\bthan )\b\d+ years?\b/gi;
 
@@ -243,6 +308,9 @@ export function grade(evalCase: EvalCase, answer: string, calls: ToolCall[]): Ve
       failures.push("puts the confidentiality line before the end of the answer");
     }
   }
+
+  // For every case: a record's slug, or a company not written as the data writes it.
+  failures.push(...misnamedRecords(text, calls));
 
   // For every case: a highlight pasted without its subject.
   if (pastedHighlightPattern.test(text)) {

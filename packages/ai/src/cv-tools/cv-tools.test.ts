@@ -369,6 +369,15 @@ describe("search_cv", () => {
     });
   });
 
+  // 2026-12-13: with the slug alone the model wrote "SWARE" or "sware"; the name is the data's, never the model's guess.
+  it("names the company of a highlight next to its slug", async () => {
+    const result = await run("search_cv", { query: "BILLING" }, fakeRepos());
+    expect(result).toMatchObject({
+      ok: true,
+      data: [expect.objectContaining({ experienceSlug: "jwp-connatix", company: "JWP Connatix" })],
+    });
+  });
+
   it("gives each search result the source of its claim, so the answer can cite it", async () => {
     const result = await run("search_cv", { query: "billing" }, fakeRepos());
     expect(result).toMatchObject({
@@ -642,6 +651,7 @@ describe("search_cv, skill categories and personal projects", () => {
       kind: "skill",
       category: "cloud",
       experienceSlug: "softelligence",
+      company: "Softelligence",
       sourceSlug: "skills-matrix",
     });
   });
@@ -661,6 +671,7 @@ describe("search_cv, skill categories and personal projects", () => {
       {
         kind: "skill",
         projectSlug: "portfolio",
+        project: "Portfolio",
         skill: "Vercel",
         category: "cloud",
         sourceSlug: "project-brief",
@@ -803,6 +814,7 @@ describe("search_cv, how a query matches the text", () => {
         {
           kind: "highlight",
           projectSlug: "portfolio",
+          project: "Portfolio",
           ownership: "owned",
           text: "Built it spec-driven with Claude Code.",
           sourceSlug: "project-brief",

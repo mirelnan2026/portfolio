@@ -10,6 +10,7 @@ const passing: ReportFields = {
   seconds: 1.84,
   costUsd: 0.00032,
   progress: { done: 1, planned: 95 },
+  graded: { passed: 1, total: 1 },
   steps: 2,
   calls: [
     { name: "search_cv", input: { query: "Vue" } },
@@ -33,6 +34,16 @@ describe("reportLine", () => {
   it("shows the progress as done out of planned, so a long run can be followed", () => {
     expect(reportLine({ ...passing, progress: { done: 1, planned: 95 } })).toContain("(1/95)");
     expect(reportLine({ ...passing, progress: { done: 2, planned: 95 } })).toContain("(2/95)");
+  });
+
+  it("shows the pass rate so far right after the progress", () => {
+    expect(
+      reportLine({
+        ...passing,
+        progress: { done: 100, planned: 165 },
+        graded: { passed: 96, total: 100 },
+      }),
+    ).toContain("(100/165) PASS % (96)  claude-haiku-5-5");
   });
 
   it("shows how many model calls the question took, so the step limit can be judged from the report", () => {
