@@ -230,7 +230,11 @@ answers, and the measurements that led to them. How it is watched in production 
 - **Company names in the search results (2026-12-13).** `search_cv` now returns the company (or the project's name)
   next to each hit's slug, and every case fails on a record's slug with a hyphen or a company written otherwise than
   the tools returned it. Checked on the previous run's answers before any paid call, the new check caught those 12
-  and nothing else once a one-word name in lower case counts only after "at" ("freelance work" is prose).
+  and nothing else once a one-word name in lower case counts only after "at" ("freelance work" is prose). The
+  targeted cases passed 24 of 24 ($0.0240), then a full run, 3 repeats, 165 of 165 (critical 69 of 69, $0.1276),
+  the first with no failure: every company as the data writes it, no slug, and `ro-billing` in English 6 times of 6.
+  Not graded, to watch: "Claude, Anthropic's AI assistant" in one answer of `ai-tools-list` (a description the
+  tools do not give), and "led" for the owned Angular modernisation in two of `positive-angular`.
 - Every run records the answer, the tools called, the number of model requests, the cost and the time per question.
 - Runs are repeated after each change to the prompt, the tools or the data, and periodically, to notice changes made
   by the model provider.
