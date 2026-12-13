@@ -2,9 +2,9 @@ import type { Experience } from "@mirelnan/domain";
 import { usedSkills } from "./skill-usages";
 
 /**
- * One contract, two phases, as in the brief (the months between them belong to neither). The CV's bullets cover
- * the whole contract; the brief adds three highlights, so all five show without "Show all" (owner decision,
- * 2026-12-12): the phases' summaries already name the rest of the work.
+ * One contract, two phases, as in the brief (the months between them belong to neither). Three highlights from the
+ * brief, one idea each, written to be read by anyone: what was built, then the technology (owner decision,
+ * 2026-12-13; the CV's two bullets name the same technologies). The phases' summaries name the rest of the work.
  */
 export const sware = {
   slug: "sware",
@@ -38,24 +38,6 @@ export const sware = {
   ],
   highlights: [
     {
-      body:
-        "Built web applications in Angular (versions 10 to 13) with Angular Material and Syncfusion component " +
-        "libraries.",
-      ownership: "contributed",
-      featured: null,
-      phaseSlug: null,
-      sourceSlug: "cv",
-    },
-    {
-      body:
-        "Implemented reactive state management with NGXS and RxJS, and built reusable components and " +
-        "responsive layouts.",
-      ownership: "contributed",
-      featured: null,
-      phaseSlug: null,
-      sourceSlug: "cv",
-    },
-    {
       body: "Upgraded the Angular application from version 10 to 11 and set up Jest for its unit tests.",
       ownership: "owned",
       featured: null,
@@ -64,8 +46,8 @@ export const sware = {
     },
     {
       body:
-        "Built document-authoring features for a validation product: a visual editor, links between documents " +
-        "and change impact assessment.",
+        "Built features of a visual document editor for a life-sciences compliance product, with Angular " +
+        "Material and Syncfusion.",
       ownership: "contributed",
       featured: null,
       phaseSlug: "document-authoring",
@@ -73,8 +55,8 @@ export const sware = {
     },
     {
       body:
-        "Built platform features for a GxP-regulated product: a package marketplace, company administration, " +
-        "single sign-on and access control.",
+        "Built features for the platform's marketplace, company administration and single sign-on, with NGXS " +
+        "and RxJS for state.",
       ownership: "contributed",
       featured: null,
       phaseSlug: "validation-platform",

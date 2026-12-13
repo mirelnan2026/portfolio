@@ -981,10 +981,11 @@ The brief adds only work the CV does not mention; its details on work the CV alr
 
 Two phases, as in `sware-brief` (approved 2026-12-12): `document-authoring` (2020-09 – 2021-04) and
 `validation-platform` (2021-09 – 2023-02), both `life-sciences`; the months between them belong to neither, and the
-Res_Q product stays on the experience. The CV's two bullets cover the whole contract (`phaseSlug: null`); the brief adds
-three highlights (owner decision, 2026-12-12: five in all, so none is hidden behind "Show all"; the phases' summaries
-name the rest of the work): the Angular 11 upgrade with the Jest setup (owned), the canvas editor and the platform's
-features (contributed), and nine context notes. No case study.
+Res_Q product stays on the experience. Three highlights, all from the brief, one idea each and written for any reader
+(what was built, then the technology; owner decision, 2026-12-13): the Angular 11 upgrade with the Jest setup (owned),
+features of the document editor and of the platform (contributed). The CV's two bullets are not in the data: they name
+the same technologies, which the skill links carry. The phases' summaries name the rest of the work; nine context
+notes. No case study.
 
 ### Confidentiality (applies to site, data, chat, job match, MCP)
 
