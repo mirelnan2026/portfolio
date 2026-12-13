@@ -738,8 +738,8 @@ code review checks security.
   also holds `sameOrigin` and `jsonContentType`; tested with its dependencies faked, and `e2e/job-match-api.spec.ts`
   checks the two refusals on the build). Nothing the visitor wrote is stored (the runtime role stays read-only); only
   counters in `jobmatch:stats:<env>:<day>`, numbers and fixed-list values only (the ADR's table), never requirement
-  text; the signals for improving the answers (which code rule changed a row, a technology the lists do not know, a CV
-  skill answered Missing) are counted the same way, the unknown tool's name only in "Copy debug data" off production
+  text; the signals for improving the answers (which code rule changed a row, a Missing technology the lists do not know, a
+  CV skill answered Missing) are counted the same way, the unknown tool's name only in "Copy debug data" off production
   (ADR 0018's 2026-12-13 signals amendment). Its evaluation cases are synthetic, never real job descriptions (they would say where the owner applied);
   spend limits set in the Anthropic console, per workspace (`portfolio-production`, `portfolio-dev`) and for the
   organization. **Spending amounts never go into tracked files** (docs, ADRs, code, tests, commit messages): a public

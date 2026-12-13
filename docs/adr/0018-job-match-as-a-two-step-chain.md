@@ -201,7 +201,7 @@ derived from it:
 | `missingKind:<kind>`, `partialKind:<kind>`                                | which kinds of requirement the CV covers least (`technology`, `leadership`…)                                               |
 | `evidence:<id>`                                                           | which CV records are cited most: what employers ask for that the CV has                                                    |
 | `rule:<rule>`                                                             | how often each code rule changed the answer (`one-kind`, `language`, `degree`, `related`, `alias`, `named-skill`, `years`) |
-| `unlisted:<kind>:<match>`                                                 | a technology or practice naming nothing the related-skills lists know: a tool to add to them, never its name               |
+| `unlisted:<kind>`                                                         | a Missing technology or practice naming nothing the related-skills lists know: a tool to add to them, never its name       |
 | `missingSkill:<slug>`                                                     | a CV skill the requirement names, answered Missing: likely a wrong answer to look at                                       |
 | `inputChars`, `durationMs`, `inputTokens`, `outputTokens`, `costMicroUsd` | length, time and cost, summed (an average is a division)                                                                   |
 | `limited:minute`, `limited:day`, `limited:global`                         | how often each rate limit stops someone                                                                                    |
@@ -1362,8 +1362,8 @@ Decided on 2026-12-13 (owner): **the counters also say what the code changed and
 next improvement starts from real analyses instead of guesses. Each checked match carries `rules` (which of the
 code's rules changed the model's level or evidence: `one-kind`, `language`, `degree`, `related`, `alias`,
 `named-skill`, `years`; a rule that ran and agreed is not named), `namedSkills` (the CV skills a technology or
-practice names, by slug) and `unlisted` (a technology or practice that names nothing the related-skills lists know).
-They are counted as `rule:<rule>`, `unlisted:<kind>:<match>` and, for a Missing row only, `missingSkill:<slug>`:
+practice names, by slug) and `unlisted` (a technology or practice answered Missing that names nothing the related-skills lists know).
+They are counted as `rule:<rule>`, `unlisted:<kind>` and, for a Missing row, `missingSkill:<slug>`:
 values from fixed lists and the CV's own slugs, never a word of the description or of a requirement. The name of an
 unlisted tool is the visitor's text, so it is never counted; it is found from the owner's own analyses, where each row
 of "Copy debug data" (off production only, ADR 0021) carries `checks: { rules, unlisted }`. The page reads `checks`
@@ -1375,7 +1375,13 @@ already gives it without a second path); a category per CV skill, so the model c
 of the same family (rejected the same day: it changes the prompt and every answer, and in the real descriptions read
 no unknown tool stood next to a family word).
 
+Checked the same day on one of the owner's real analyses: on all four rows flagged that were Strong, a family word
+("SQL data stores", "automated test suites") had found its evidence, and the two Missing ones ("containerization",
+"infrastructure-as-code") were families of technologies the lists already had. So `unlisted` is set on Missing rows
+only, and the lists of technologies the CV lacks gained those two families (Containerization, Infrastructure as
+Code, IaC), next to Docker, Kubernetes and Terraform.
+
 Consequences: + a rule that changes many answers, a tool asked often and a skill the model misses show up in the
-daily hash; + no new text is stored; − `unlisted` cannot tell a new tool from a vague requirement ("modern tooling"),
-so its count is a prompt to look, not a list to act on; − the counters gain up to one field per CV skill
+daily hash; + no new text is stored; − `unlisted` still cannot tell a new tool from a vague requirement answered Missing
+("modern tooling"), so its count is a prompt to look, not a list to act on; − the counters gain up to one field per CV skill
 (`missingSkill:<slug>`), bounded by the skill list.

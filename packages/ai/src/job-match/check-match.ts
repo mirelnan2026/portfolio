@@ -53,8 +53,9 @@ export interface CheckedMatch {
   /** The CV skills a technology or a practice names, by slug (by name or another of its names); empty otherwise. */
   namedSkills: string[];
   /**
-   * A technology or a practice that names nothing the lists know: a tool the owner may add to them. Only the flag:
-   * its name is the visitor's text.
+   * A Missing technology or practice that names nothing the lists know: a tool the owner may add to them. Only the
+   * flag: its name is the visitor's text. Never on a Strong or Partial row, where a family word ("SQL data stores")
+   * found its evidence anyway (owner decision, 2026-12-13).
    */
   unlisted: boolean;
 }
@@ -385,7 +386,7 @@ export function checkMatch(
             .flatMap(({ skills: named }) => named.map(({ slug }) => slug)),
         ),
       ],
-      unlisted: relatedKinds.has(requirement.kind) && hits.length === 0,
+      unlisted: match === "missing" && relatedKinds.has(requirement.kind) && hits.length === 0,
     });
   }
 

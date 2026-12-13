@@ -167,7 +167,7 @@ fixed-list values only):
 | `<match>:<label>`, `partialKind:<kind>`, `missingKind:<kind>` | how requirements were matched, and the kinds that were not Strong                                                                 |
 | `evidence:<id>`                                               | in how many analyses each record was cited                                                                                        |
 | `rule:<rule>`                                                 | rows where a code rule changed the model's answer, by rule (`one-kind`, `language`, `degree`, `related`, and so on)               |
-| `unlisted:<kind>:<match>`                                     | technology or practice rows naming nothing the related-skills lists know, by match                                                |
+| `unlisted:<kind>`                                             | Missing technology or practice rows naming nothing the related-skills lists know                                                  |
 | `missingSkill:<slug>`                                         | rows naming a CV skill that were answered Missing                                                                                 |
 | `inputTokens`, `outputTokens`, `costMicroUsd`                 | both calls' tokens and cost, failed and abandoned ones included                                                                   |
 | `limited:minute`, `limited:day`, `limited:global`             | requests refused by each limit (a 429; a 503 from the limiter is not counted)                                                     |
@@ -184,7 +184,7 @@ and `duration:45s+` growing, or `outcome:abandoned` with them (the call whose av
 the answers themselves (ADR 0018's 2026-12-13 signals amendment): any `missingSkill:<slug>` (the model missed a skill
 the CV has: reproduce it on a preview and add an evaluation case); a `rule:<rule>` that grows against `requirements`
 (the model keeps getting that kind wrong: a prompt change may save the code's work, measured like any other);
-`unlisted:technology:missing` growing (tools the lists do not know: their names come only from the owner's own
+`unlisted:technology` growing (tools the lists do not know: their names come only from the owner's own
 analyses, through "Copy debug data" on a preview, whose rows carry `checks`).
 
 ## What to look for

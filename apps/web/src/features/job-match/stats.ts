@@ -36,8 +36,8 @@ function timingFields(fields: Record<string, number>, timing: AnalysisTiming): v
 
 /**
  * The signals for improving the answers (owner decision, 2026-12-13): how often each of the code's rules changed the
- * model's answer (`rule:<rule>`), a technology or practice naming nothing the lists know, by kind and match
- * (`unlisted:<kind>:<match>`: a tool to add to them, its name never counted), and a CV skill the requirement names
+ * model's answer (`rule:<rule>`), a Missing technology or practice naming nothing the lists know, by kind
+ * (`unlisted:<kind>`: a tool to add to them, its name never counted), and a CV skill the requirement names
  * answered Missing (`missingSkill:<slug>`: likely a wrong answer). Only values from fixed lists and the CV's slugs.
  */
 function signalFields(
@@ -46,7 +46,7 @@ function signalFields(
   match: MatchLevel,
 ): void {
   for (const rule of requirement.rules) bump(fields, `rule:${rule}`);
-  if (requirement.unlisted) bump(fields, `unlisted:${requirement.kind}:${match}`);
+  if (requirement.unlisted) bump(fields, `unlisted:${requirement.kind}`);
   if (match === "missing") {
     for (const slug of requirement.namedSkills) bump(fields, `missingSkill:${slug}`);
   }

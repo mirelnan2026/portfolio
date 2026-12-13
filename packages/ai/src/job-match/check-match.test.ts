@@ -829,6 +829,28 @@ describe("checkMatch, the skills a requirement names and the unlisted ones", () 
     expect(only(check([missing], one("Vue.js")))?.unlisted).toBe(false);
     expect(only(check([missing], one("Java")))?.unlisted).toBe(false);
     expect(only(check([missing], one("NewMonitor", "domain")))?.unlisted).toBe(false);
+  });
+
+  it("never marks a row that found its evidence, Strong or Partial, as unlisted", () => {
+    const strong = answer({ match: "strong", evidenceIds: ["skill:react"] });
+    const partial = answer({ match: "partial", evidenceIds: ["skill:react"] });
+    expect(only(check([strong], one("Working knowledge of SQL data stores")))?.unlisted).toBe(
+      false,
+    );
+    expect(only(check([partial], one("A modern web framework")))?.unlisted).toBe(false);
+  });
+
+  it.each([
+    "Familiarity with containerization",
+    "Containerisation",
+    "Familiarity with infrastructure-as-code",
+    "Infrastructure as code (IaC)",
+    "Experience with IaC tools",
+  ])("knows %j as a family the CV lacks: Missing, and not unlisted", (text) => {
+    expect(only(check([missing], one(text)))).toMatchObject({
+      match: "missing",
+      unlisted: false,
+    });
     expect(only(check([missing], one("NewMonitor", "leadership")))?.namedSkills).toEqual([]);
   });
 });

@@ -71,14 +71,14 @@ describe("analysisFields", () => {
     });
   });
 
-  it("counts the signals: each rule that changed a row, an unlisted technology by kind and match, a CV skill named but Missing", () => {
+  it("counts the signals: each rule that changed a row, an unlisted technology by kind, a CV skill named but Missing", () => {
     const fields = analysisFields(
       matched([
         counted({ rules: ["named-skill", "years"], namedSkills: ["react"], match: "partial" }),
         counted({ rules: ["years"], namedSkills: ["react"], match: "partial" }),
         counted({ match: "missing", evidenceIds: [], namedSkills: ["react", "aws"] }),
         counted({ match: "missing", evidenceIds: [], unlisted: true }),
-        counted({ kind: "practice", match: "partial", unlisted: true }),
+        counted({ kind: "practice", match: "missing", evidenceIds: [], unlisted: true }),
         // Never judged: its flags are never counted, whatever they say.
         counted({
           checkable: false,
@@ -96,8 +96,8 @@ describe("analysisFields", () => {
     ).toEqual({
       "rule:named-skill": 1,
       "rule:years": 2,
-      "unlisted:technology:missing": 1,
-      "unlisted:practice:partial": 1,
+      "unlisted:technology": 1,
+      "unlisted:practice": 1,
       "missingSkill:react": 1,
       "missingSkill:aws": 1,
     });
