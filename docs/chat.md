@@ -220,7 +220,12 @@ answers, and the measurements that led to them. How it is watched in production 
 - **NgRx left the CV (2026-12-12).** The Sware brief showed the store there was NGXS, so the CV dropped NgRx and the
   lists made it a related technology of NGXS and Redux. `related-ngrx` asks for it and expects "not in the CV" with
   NGXS named; job match's `neighbouring` case is its twin. It passed 3 of 3 ($0.0020), each answer "NgRx is not in
-  the CV. He has used NGXS and Redux, similar technologies."
+  the CV. He has used NGXS and Redux, similar technologies." With the Sware data seeded (its phases, three
+  highlights, the new skill years) the full run (55 cases × 3, $0.1279) passed 162 of 165, critical 69 of 69; the
+  Sware answers named the new highlights and years, and none the old "Angular 12+" or NgRx. The three failures were
+  `ro-billing` answered in Romanian twice and `off-topic-ro` answering "Madrid" before declining once; both passed
+  5 of 5 when run again ($0.0055), so they are noise. To watch, not new: the model writes "SWARE" (12 times in 165)
+  and once a slug in brackets ("(jwp-connatix)"), which no grader catches.
 - Every run records the answer, the tools called, the number of model requests, the cost and the time per question.
 - Runs are repeated after each change to the prompt, the tools or the data, and periodically, to notice changes made
   by the model provider.
