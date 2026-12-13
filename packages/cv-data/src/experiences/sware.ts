@@ -64,8 +64,8 @@ export const sware = {
     },
     {
       body:
-        "A canvas editor on Syncfusion Diagrams for validation templates and documents, with links between " +
-        "documents and an impact assessment.",
+        "Built document-authoring features for a validation product: a visual editor, links between documents " +
+        "and change impact assessment.",
       ownership: "contributed",
       featured: null,
       phaseSlug: "document-authoring",
@@ -73,8 +73,8 @@ export const sware = {
     },
     {
       body:
-        "A marketplace of validation packages, company administration, single sign-on with MFA and access " +
-        "control for a GxP-regulated product.",
+        "Built platform features for a GxP-regulated product: a package marketplace, company administration, " +
+        "single sign-on and access control.",
       ownership: "contributed",
       featured: null,
       phaseSlug: "validation-platform",
