@@ -46,7 +46,10 @@ run of its 46 cases five times then cost $0.1185.
 - **Rate limits per visitor:** the chat allows 5 questions a minute and 30 a day; job match allows 2 analyses a
   minute and 5 a day. If the rate limiter does not answer in time, a route that costs money refuses instead of
   running unchecked.
-- **Job match also has a daily limit for all visitors together** (`JOB_MATCH_GLOBAL_DAILY_LIMIT`, read on the first
+- **Both features also have a daily limit for all visitors together** (`CHAT_GLOBAL_DAILY_LIMIT` for the chat,
+  [ADR 0022](adr/0022-a-daily-limit-for-every-chat-visitor.md); job match's below), so questions from many addresses
+  cannot spend more than that in a day.
+- **Job match's daily limit for all visitors together** (`JOB_MATCH_GLOBAL_DAILY_LIMIT`, read on the first
   request; missing or invalid refuses every analysis), counted per environment so a preview never uses production's,
   so an attack on it cannot use up what the chat spends from. Every request is checked first for this site's own
   `Origin` and a JSON body, so another site cannot spend the allowance through its visitors' browsers.

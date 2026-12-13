@@ -97,7 +97,8 @@ The chat (live since 2026-12-01) answers only from the CV, through read-only too
 - **Checked before the model:** request size, question length and conversation length are limited, and the
   assistant's earlier answers are signed by the server, so a visitor cannot forge them
   ([ADR 0010](docs/adr/0010-signed-chat-turns.md)).
-- **Bounded:** at most six model requests per question, rate limits per visitor, a spending limit outside the code
+- **Bounded:** at most six model requests per question, rate limits per visitor and a daily one for all visitors
+  together ([ADR 0022](docs/adr/0022-a-daily-limit-for-every-chat-visitor.md)), a spending limit outside the code
   and one variable that turns the chat off ([ADR 0017](docs/adr/0017-ai-feature-flags-as-kill-switches.md)).
 - **Measured:** 55 evaluation cases graded by code, never by another model, each with a priority; every rule and
   setting was measured before it was kept. Baseline: Haiku 5.5 passes 240 of 240 runs.
@@ -130,7 +131,8 @@ how their cost is kept low and bounded is in [`docs/ai-costs.md`](docs/ai-costs.
 - ✅ CI with a frozen lockfile, `pnpm audit`, no install scripts, actions pinned to a commit SHA, read-only token; a
   pull request that changes only Markdown skips the database, build and browser tests, and still reports its check.
 - ✅ CodeQL, Dependabot with a 7-day release age, secret scanning with push protection, a protected `main`.
-- ✅ Rate limiting on the API routes, per client address (Upstash).
+- ✅ Rate limiting on the API routes, per client address, and a daily limit for all visitors together on both AI
+  features (Upstash).
 - ✅ Server error monitoring with Sentry, server side only and with no visitor data: no script in the page, no
   question, answer or address in any event ([ADR 0014](docs/adr/0014-error-monitoring-sentry.md)).
 - ✅ Prompt-injection evaluations for the chat and job match, in English and Romanian, in every full evaluation run;

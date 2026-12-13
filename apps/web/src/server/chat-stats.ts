@@ -45,7 +45,7 @@ export function createChatStats(deps: ChatStatsDeps) {
       count(turnFields(stats));
     },
     /** A question refused by a rate limit: which one, so the limits can be checked against real visitors. */
-    recordLimit(limit: "minute" | "day"): void {
+    recordLimit(limit: "minute" | "day" | "global"): void {
       count({ [`limited:${limit}`]: 1 });
     },
   };

@@ -67,7 +67,9 @@ answers, and the measurements that led to them. How it is watched in production 
   at 800 it once left no room for the answer. A lower effort was faster but broke the English rule one time in ten,
   so it was measured and rejected. The evaluations use the same request settings as production.
 - Measured on Haiku 5.5: about $0.001 to $0.002 per question, and a few seconds.
-- Per visitor: 5 questions a minute and 30 a day. If the rate limiter does not answer within 2 seconds, the chat
+- Per visitor: 5 questions a minute and 30 a day; for every visitor together, a daily limit whose number lives only
+  in the environment ([ADR 0022](adr/0022-a-daily-limit-for-every-chat-visitor.md)), so questions from many
+  addresses cannot use up the month's budget. If the rate limiter does not answer within 2 seconds, the chat
   refuses instead of running unchecked. Each limit says which it is ("Try again in a minute",
   "Try again tomorrow"), without the numbers or a time.
 - A visitor who closes the page cancels the model request in flight, and no further round starts.
@@ -76,7 +78,7 @@ answers, and the measurements that led to them. How it is watched in production 
 - The answer comes back whole, not streamed, because it is signed once it is complete.
 - Total spend is capped outside the code, by a monthly limit on the Anthropic workspace that holds the production key,
   with an alert before it is reached; when it is reached the chat says it is unavailable, it never spends beyond it
-  ([ADR 0011](adr/0011-no-in-app-spending-caps.md)).
+  ([ADR 0011](adr/0011-no-in-app-spending-caps.md), now [0022](adr/0022-a-daily-limit-for-every-chat-visitor.md)).
 
 ## Security
 

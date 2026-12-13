@@ -102,10 +102,12 @@ describe("createChatStats", () => {
     const { counters, pending } = stats(store);
     counters.recordLimit("minute");
     counters.recordLimit("day");
+    counters.recordLimit("global");
     await Promise.all(pending);
     expect(writes.map((write) => write.fields)).toEqual([
       { "limited:minute": 1 },
       { "limited:day": 1 },
+      { "limited:global": 1 },
     ]);
   });
 

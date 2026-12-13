@@ -1,6 +1,6 @@
 # 0011. No in-app spending caps for the chat
 
-- Status: Accepted
+- Status: Superseded by [0022](0022-a-daily-limit-for-every-chat-visitor.md)
 - Date: 2026-11-27
 - Extends: [0005](0005-security-baseline.md)
 

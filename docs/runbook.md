@@ -176,6 +176,10 @@ turning it off takes the links, the page and the route away together.
   **To turn it off:** set `JOB_MATCH_ENABLED` for Production to empty, then redeploy; then
   `curl -s -o /dev/null -w "%{http_code}" -X POST https://mirelnan.dev/api/job-match` prints `404`. To stop spending
   at once, revoke the production key as for the chat (they share it).
+- **The chat's daily limit for every visitor together** ([ADR 0022](adr/0022-a-daily-limit-for-every-chat-visitor.md)):
+  `CHAT_GLOBAL_DAILY_LIMIT` for **Preview** and **Production**, set before the deploy that ships it (without it the
+  chat answers a generic `503`, reported to Sentry once per instance). Same rule as job match's: digits only, from 1,
+  plain, the number kept in the password manager. Raise it the same way.
 - **Raising everyone's daily limit:** change `JOB_MATCH_GLOBAL_DAILY_LIMIT` and redeploy; the counter itself
   (`ratelimit:job-match-global:<env>`) is a sliding window of 24 hours and needs no reset.
 

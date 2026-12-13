@@ -25,14 +25,23 @@ const chatSigningEnvSchema = z.object({
     .refine((key) => key.length >= signatureKeyMinBytes),
 });
 
+/**
+ * A daily limit for every visitor together: a whole number from 1, written in digits only, so "1e3", "10.5" or " 10"
+ * are refused rather than read as something else. The number lives only in the environment, never in a tracked file.
+ */
+const dailyLimit = z
+  .string()
+  .regex(/^[1-9]\d{0,8}$/)
+  .transform(Number);
+
 const jobMatchEnvSchema = z.object({
-  // How many analyses every visitor together may start in a day (ADR 0018): a whole number from 1, written in
-  // digits only, so "1e3", "10.5" or " 10" are refused rather than read as something else. The number lives only
-  // here, never in a tracked file.
-  JOB_MATCH_GLOBAL_DAILY_LIMIT: z
-    .string()
-    .regex(/^[1-9]\d{0,8}$/)
-    .transform(Number),
+  // How many analyses every visitor together may start in a day (ADR 0018).
+  JOB_MATCH_GLOBAL_DAILY_LIMIT: dailyLimit,
+});
+
+const chatLimitEnvSchema = z.object({
+  // How many questions every visitor together may ask in a day (ADR 0022).
+  CHAT_GLOBAL_DAILY_LIMIT: dailyLimit,
 });
 
 const errorReportingEnvSchema = z.object({
@@ -49,6 +58,7 @@ export type RateLimitEnv = z.infer<typeof rateLimitEnvSchema>;
 export type AnthropicEnv = z.infer<typeof anthropicEnvSchema>;
 export type ChatSigningEnv = z.infer<typeof chatSigningEnvSchema>;
 export type JobMatchEnv = z.infer<typeof jobMatchEnvSchema>;
+export type ChatLimitEnv = z.infer<typeof chatLimitEnvSchema>;
 export type ErrorReportingEnv = z.infer<typeof errorReportingEnvSchema>;
 
 /**
@@ -93,6 +103,11 @@ export function readChatSigningEnv(env: Record<string, string | undefined>): Cha
 /** Job match's daily limit for every visitor together: read on the first request, never at build. */
 export function readJobMatchEnv(env: Record<string, string | undefined>): JobMatchEnv {
   return readEnv(jobMatchEnvSchema, env);
+}
+
+/** The chat's daily limit for every visitor together: read on the first request, never at build. */
+export function readChatLimitEnv(env: Record<string, string | undefined>): ChatLimitEnv {
+  return readEnv(chatLimitEnvSchema, env);
 }
 
 /** Sentry's address: read when the server starts. Optional, and not a secret: it can only send events. */
