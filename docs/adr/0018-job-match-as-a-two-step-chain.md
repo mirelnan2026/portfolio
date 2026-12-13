@@ -1260,3 +1260,95 @@ Measured without a model call, every saved full run regraded: none lower, 5 of 1
 Consequences: + a duration is checked on what was asked, whatever the model cited; + the row shows the asked skill
 and its own years; − a requirement that names a CV skill only in passing ("React Native", read as a related one, is
 not affected; "Testing React components with Jest" names two) gets them cited first.
+
+## Amendment (2026-12-13): a degree or a language level answers only its own kind
+
+"Experience in fintech or banking" (`domain-from-degree`, critical) came back Partial citing the finance degree
+beside the billing work, in 2 of the last 3 runs and in 32 saved runs in all: a degree is not experience in its
+industry, and the prompt already says so. The level was right each time; the citation was not.
+
+Decided on 2026-12-13 (owner): before the related skills, the named skills and the years check, the code drops an
+`education:` id from any requirement whose kind is not `education`, and a `language:` id from any whose kind is not
+`language` (the same mistake, a level cited for "international clients", say). The model's level stays on what is
+left; a Strong or Partial left with no evidence becomes Missing, "Not in the CV.", rather than the whole result being
+rejected for one row. It is the first rule that lowers a match for its evidence rather than its years; it never
+raises one, though the related skills may then raise a technology left Missing, from the owner's lists as before.
+
+Alternatives considered: rejecting the whole result (the visitor loses every row for one citation); only
+`education:` (the language level is the same kind of evidence, so one rule covers both); another prompt rule (the rule
+exists, and any new text in the prompt had moved unrelated answers).
+
+Measured without a model call, every saved match run regraded: 22 of 54 higher, none lower, and only
+`domain-from-degree` changed, 32 times from fail to pass, never the other way (the last full run 95 → 97 of 117).
+
+Consequences: + a degree or a language level never stands for experience; + no result is lost for it; − a row whose
+only evidence was a degree or a level says "Not in the CV." even when other CV evidence could have shown it, since
+the code never chooses evidence the model did not cite.
+
+## Amendment (2026-12-13): a language's level is compared by code
+
+The owner's rule (2026-12-11) is that the same language at a lower level than asked is Partial, and a language the
+CV lacks Missing. The model kept answering "English at C2 level" and "Native English speaker" Missing with English at
+C1 (`languages`, and the English row of `full-match`), and a prompt clause for it was measured and rejected the same
+day: it broke "Fluent English" and cited Romanian for native English.
+
+Decided on 2026-12-13 (owner): **a language requirement is judged by code**, in both directions, when it names one
+language the owner's list knows. `languageAsked` (`domain/rules/language-levels.ts`) reads the language (English and
+Romanian names, the Romanian genitive of the most asked) and the lowest level written: a CEFR code, or a word read as
+the lowest level it can mean ("fluent", "advanced", "proficient" C1; "near-native" C2; "native", "mother tongue"
+native; "upper-intermediate", "business level" B2; "intermediate", "conversational" B1; "basic" A2; "beginner" A1).
+The CV's level is its CEFR level, or native for a native speaker. At the level asked or above is Strong, at any lower
+level Partial (not only one step below), a language the CV does not have Missing; a requirement with no level
+("Excellent written English") is met by any. It cites the language alone. Several languages ("English or German"),
+an unknown name, another kind, or a language whose level the CV does not give stay the model's. The scale lives in
+the domain, beside the related skills, so the chat can read it too; whether it does is decided separately.
+
+Alternatives considered: the code only raising a Missing, as the related skills do (a wrong Strong, C2 asked with C1
+shown, would stay); Partial only one level below (the owner's rule names no distance, and the page shows the level
+the CV has); a prompt clause (measured and rejected on 2026-12-11).
+
+Measured without a model call, every saved match run regraded (runs saved before the levels were read them back
+from their language lines): 31 of 54 higher, none lower; 94 answers from fail to pass (`languages` 74, `full-match`
+20), none the other way, and no language failure left. The last full run: 97 → 100 of 117.
+
+Consequences: + a level is compared the same way every time; + a Romanian description's "engleză nivel avansat" is
+read as C1; − a level word missing from the list is read as no level, so it is met by any (a new word is added to the
+list, never guessed); − a requirement the extract call labels another kind ("Fluent English" as `other`) stays the
+model's.
+
+## Amendment (2026-12-13): a degree is compared by code
+
+The owner's rule (2026-12-11) is that the same degree at a lower level than asked is Partial, and a degree in another
+field Missing. The model answered "A master's degree" Missing with a bachelor's shown in every run (`education`), and
+a prompt clause for it was rejected with the language one on 2026-12-11.
+
+Decided on 2026-12-13 (owner): **an education requirement is judged by code**, in both directions, as a language is.
+`degreeAsked` (`domain/rules/degree-levels.ts`) reads the lowest level named (bachelor < master < doctorate, in
+English and Romanian; a generic "degree" or "studii superioare" a bachelor's) and the fields named, by family. The
+owner's list puts finance, banking and economics in one family; accounting and business are other fields; computer
+science, engineering, mathematics, STEM and design are listed so a field asked is recognised. The CV's degree is read
+from its name ("Bachelor's Degree in Finance and Banking": a bachelor's, in finance). A CV degree in a field asked
+(any field when none is) at the level asked or above is Strong, at a lower level Partial, and none in a field asked
+Missing, "Computer Science or a related field" included, since what an employer counts as related is not in the
+description. It cites the degree that answers best. A certification, an alternative a CV cannot settle ("or
+equivalent experience"), a field the lists do not know ("a relevant field"), another kind, or a CV degree the lists
+cannot read stay the model's.
+
+Alternatives considered: the code only raising a Missing (a wrong Strong would stay); leaving "or a related field" to
+the model (it would judge what is related, which ADR 0018 keeps to the owner's lists); adding the level and field to
+the data as columns (a migration for one degree; the name already says both, and a name the lists cannot read falls
+back to the model).
+
+Measured without a model call, every saved match run regraded (runs saved before the degrees were read them back
+from their education lines): 27 higher, none lower; 78 answers from fail to pass, all `education`, none the other
+way, and no education failure left. The last full run: 100 → 103 of 117.
+
+A full run on the three rules of 2026-12-13 (degree and language evidence of one kind, the language and degree
+checks), 3 repeats: 104 of 117, critical 38 of 39, against 95 the same morning; `languages` and `education` 3 of 3.
+The critical failure left is the model's own Missing on "Experience in fintech or banking" (1 of 3), not a dropped
+citation; the rest are the known variations (`odd-text`, `personal-only-duties`, `ai-ownership`, `categories`,
+`closest-evidence`).
+
+Consequences: + a degree is compared the same way every time; + a Romanian description's "licență în științe
+economice" is read; − a field missing from the lists ("a nursing degree", "a degree in law") is the model's until it
+is added to the list.

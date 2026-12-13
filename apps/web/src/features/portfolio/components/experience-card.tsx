@@ -7,8 +7,8 @@ import { OwnedBadge } from "@/components/owned-badge";
 import { ProductNote } from "./product-note";
 import { SkillMatch } from "./skill-match";
 
-/** How many highlights a role shows before "Show all" (owner decision). */
-const visibleHighlights = 5;
+/** How many highlights a role shows before "Show all" (owner decision; 5 until 2026-12-13). */
+const visibleHighlights = 3;
 
 const numberWords = ["zero", "one", "two", "three", "four", "five", "six"];
 

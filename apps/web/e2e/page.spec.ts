@@ -429,6 +429,23 @@ test("an owned highlight carries the Owned pill with a check mark; contributed w
   await expect(cards.first().getByRole("heading", { level: 3 })).toHaveCSS("font-size", "16px");
 });
 
+// Owner decision, 2026-12-13: a role shows its first 3 highlights, the rest behind "Show all N".
+test("a role shows its first three highlights and the rest behind Show all", async ({ page }) => {
+  await page.goto("/");
+  const role = page.locator("#experience-jwp-connatix");
+  const highlights = role.locator("ul.list-disc > li");
+  const total = await highlights.count();
+  expect(total).toBeGreaterThan(3);
+  const toggle = role.locator("summary", { hasText: `Show all ${String(total)}` });
+  await toggle.scrollIntoViewIfNeeded();
+  for (const [index, highlight] of (await highlights.all()).entries()) {
+    if (index < 3) await expect(highlight).toBeVisible();
+    else await expect(highlight).toBeHidden();
+  }
+  await toggle.click();
+  for (const highlight of await highlights.all()) await expect(highlight).toBeVisible();
+});
+
 // Owner decision, 2026-12-09: a personal project's card names it as one, without the "Owned" pill, and leads to its
 // case study, which the link must reach.
 test("a personal project's highlight reads as one, without the Owned pill, and links to its case study", async ({

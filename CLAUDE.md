@@ -326,7 +326,7 @@ checks accessibility.
   "Owned" pill only for owned highlights (`components/owned-badge.tsx`: `brand` on `brand-soft`, a check mark that is decoration, the
   word carries the meaning; the timeline's owned bullets and job match's evidence use the same pill; contributed ones carry no label). Section titles use `components/section-heading.tsx`. Grids
   use container queries (`@container`, `@2xl:grid-cols-2`).
-- **Experience timeline:** each experience shows its first 5 highlights in CV order, the rest behind a native
+- **Experience timeline:** each experience shows its first 3 highlights in CV order (5 until 2026-12-13, owner decision), the rest behind a native
   `<details>`/`<summary>` ("Show all N" / "Show fewer": no JavaScript); the JWX phases are `band` cards, newest first and
   numbered in the order they happened (period, industry, summary, product); a product is one line, "Product ·
   <industry> · <name> ↗", without its description, naming the product's own industry (it can differ from the phase's).
@@ -475,7 +475,18 @@ checks accessibility.
   every technology the requirement names is in the lists, never for leading or a domain (ADR 0018's 2026-12-12
   amendment), and a
   version, syntax or part of one it names is that technology, the version never checked (React 18, HTML5, CSS3,
-  SCSS, Apollo Client). Under the field, always visible and tied by `aria-describedby`, one guide sentence, the page's one instruction (the intro only says what it does): "Paste one job description:
+  SCSS, Apollo Client); a degree is evidence only for an education requirement and a language level only for a
+  language one: the code drops either cited for another kind first, and a Strong or Partial left with nothing becomes
+  Missing ("Experience in fintech" citing the finance degree; ADR 0018's 2026-12-13 amendment); a language
+  requirement that names one language is judged by code, never the model (`languageAsked` in
+  `domain/rules/language-levels.ts`: A1 < … < C2 < native, "fluent" C1, "near-native" C2, English and Romanian
+  words): asked at the CV's level or below Strong, above it Partial, a language the CV lacks Missing, no level any
+  level; several languages, or a level the CV does not give, stay the model's (ADR 0018's 2026-12-13 language
+  amendment); a degree likewise (`degreeAsked` in `domain/rules/degree-levels.ts`: bachelor < master < doctorate,
+  a generic "degree" a bachelor's; fields by family, finance with banking and economics, accounting and business
+  apart): a CV degree in a field asked at the level asked or above Strong, lower Partial, another field Missing
+  ("Computer Science or a related field" included), no field any; a certification, "or equivalent experience" or a
+  field the lists do not know stay the model's (ADR 0018's 2026-12-13 degree amendment). Under the field, always visible and tied by `aria-describedby`, one guide sentence, the page's one instruction (the intro only says what it does): "Paste one job description:
   its requirements and responsibilities." (no prefilled example, no placeholder alone; ADR 0018's 2026-12-10
   amendment). Text that is not a job
   description gets one fixed reply, with no match call: "This doesn't look like a job description. Paste one job

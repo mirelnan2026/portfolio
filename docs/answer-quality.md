@@ -82,6 +82,26 @@ The model judges; the server checks, counts and formats.
   chose ("2+ years of LLMs" had passed on AI-Driven Development's years in 3 runs of 6; regraded for free, 5 of 11
   saved runs scored higher and none lower, critical up to 39 of 39); the coverage and the summary are computed in the browser,
   never written by the model.
+- **A degree is not experience:** a degree is evidence only for an education requirement, a language level only for
+  a language one; the code drops either cited for another kind, and a row left with nothing becomes Missing
+  ("Experience in fintech" had cited the finance degree beside the billing work in 2 runs of 3). Regraded for free,
+  22 of the saved runs scored higher and none lower, and only that case moved, 32 times from fail to pass
+  ([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md), 2026-12-13 amendment).
+- **A language level is compared by code:** "English at C2 level" and "Native English speaker" came back Missing with
+  English at C1, against the owner's rule that a lower level of the same language is Partial, and a prompt clause
+  for it had broken "Fluent English". The code now reads the language and the level asked from a list (A1 to C2,
+  then native; "fluent" C1; English and Romanian words) and compares them with the CV's. Regraded for free, 31 of the
+  54 saved runs scored higher and none lower: 94 answers moved from fail to pass, none the other way, and no
+  language failure is left ([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md), 2026-12-13 language amendment).
+- **A degree is compared by code too:** "A master's degree" came back Missing with a bachelor's shown in every run,
+  against the owner's rule (the same degree at a lower level is Partial). The code reads the level and the fields
+  asked from a list (bachelor < master < doctorate; finance, banking and economics one family) and compares them
+  with the CV's degree. Regraded for free, 27 of the saved runs scored higher and none lower: 78 answers moved from
+  fail to pass, none the other way, and no education failure is left
+  ([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md), 2026-12-13 degree amendment). A full run with the three
+  rules (degree only for education, language and degree compared by code) then passed 104 of 117 (critical 38 of
+  39), the best yet, against 95 the same morning: languages and education 3 of 3, and what still fails is the known
+  variation of the model's own levels.
 - **What is similar is a list, not a judgement:** a technology the CV does not name stays Missing to the model
   (Vue with React shown), and the code then applies the owner's related skills: one that does the same job is
   Partial citing that skill ("React.js · 4 years · similar to Vue.js"), another name for a skill is Strong (React

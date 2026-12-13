@@ -19,6 +19,8 @@ const evidence: EvidenceList = {
   items: [{ id: "skill:react", text: "React (Frontend): used 4 years, in roles at JWP Connatix." }],
   skillMonths: new Map([["react", 48]]),
   careerMonths: 130,
+  languageLevels: new Map(),
+  degrees: new Map(),
 };
 
 const description = "We are hiring a frontend engineer. You will build our product in React.";

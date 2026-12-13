@@ -3,10 +3,14 @@ import {
   type Ownership,
   skillTenure,
   type CaseStudy,
+  type Degree,
+  degreeShown,
   type Education,
   type Experience,
   type Industry,
   type Language,
+  languageLevelShown,
+  type LanguageLevel,
   type Period,
   type Project,
   type Repositories,
@@ -44,6 +48,16 @@ export interface EvidenceList {
   skillMonths: ReadonlyMap<string, number>;
   /** Months covered by the roles, each month once; personal projects are not professional experience. */
   careerMonths: number;
+  /**
+   * The level the CV shows for each of its languages, by code (`languageLevelShown`: the CEFR level, native, or null
+   * when the CV gives neither), for the language check: never from the model.
+   */
+  languageLevels: ReadonlyMap<string, LanguageLevel | null>;
+  /**
+   * The level and field of each of the CV's degrees, by slug (`degreeShown`, read from the degree's name; null when
+   * the lists cannot read it), for the degree check: never from the model.
+   */
+  degrees: ReadonlyMap<string, Degree | null>;
 }
 
 /**
@@ -247,7 +261,13 @@ export function buildEvidence(data: EvidenceData, currentMonth: YearMonth): Buil
     });
   }
 
-  return { items, skillMonths, careerMonths, views };
+  const languageLevels = new Map(
+    data.languages.map((language) => [language.code, languageLevelShown(language)]),
+  );
+
+  const degrees = new Map(data.education.map((entry) => [entry.slug, degreeShown(entry.degree)]));
+
+  return { items, skillMonths, careerMonths, languageLevels, degrees, views };
 }
 
 /** The ports job match reads its evidence from: never `products`, whose text is site context only. */

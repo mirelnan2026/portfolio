@@ -1,5 +1,9 @@
 import {
+  degreeAsked,
+  degreeMatch,
   fail,
+  languageAsked,
+  meetsLanguageLevel,
   ok,
   technologiesIn,
   type NamedSkill,
@@ -93,6 +97,90 @@ function checkYears(
   };
 }
 
+/**
+ * Evidence that shows only one kind of requirement (owner decision, 2026-12-13; ADR 0018): a degree answers an
+ * education requirement and a language level a language one, never anything else. "Experience in fintech" citing a
+ * finance degree claims an industry the CV does not show, since a degree is not experience.
+ */
+const evidenceOfOneKind: readonly { prefix: string; kind: ExtractedRequirement["kind"] }[] = [
+  { prefix: "education:", kind: "education" },
+  { prefix: "language:", kind: "language" },
+];
+
+/**
+ * Drops the evidence the requirement's kind cannot use (`evidenceOfOneKind`). A Strong or Partial left with nothing
+ * becomes Missing: what it rested on does not show the requirement, so the row says "Not in the CV." rather than the
+ * whole result being rejected. It only ever lowers a match, and keeps the rest of the evidence and the model's level.
+ */
+function withoutOtherKindsEvidence(
+  match: MatchLevel,
+  evidenceIds: readonly string[],
+  kind: ExtractedRequirement["kind"],
+): { match: MatchLevel; evidenceIds: string[] } {
+  const kept = evidenceIds.filter((id) =>
+    evidenceOfOneKind.every((only) => !id.startsWith(only.prefix) || only.kind === kind),
+  );
+  return { match: kept.length === 0 ? "missing" : match, evidenceIds: kept };
+}
+
+/**
+ * The language check (owner decision, 2026-12-13; ADR 0018): a language requirement is judged by code when it names
+ * one language the owner's list knows (`languageAsked`). The CV's language at the level asked or above is Strong, at
+ * any lower level Partial (the same thing at a lower level, 2026-12-11), and a language the CV does not have Missing;
+ * no level asked means any level. It cites the language alone and replaces the model's answer in either direction,
+ * since comparing two levels needs no judgement. Null, so the model's answer stays, for any other kind, a text naming
+ * no language or several, and a language whose level the CV does not give.
+ */
+function checkLanguage(
+  requirement: ExtractedRequirement,
+  evidence: EvidenceList,
+  knownEvidence: ReadonlySet<string>,
+): { match: MatchLevel; evidenceIds: string[] } | null {
+  if (requirement.kind !== "language") return null;
+  const asked = languageAsked(requirement.text);
+  if (asked === null) return null;
+  const id = `language:${asked.code}`;
+  if (!evidence.languageLevels.has(asked.code) || !knownEvidence.has(id)) {
+    return { match: "missing", evidenceIds: [] };
+  }
+  if (asked.level === null) return { match: "strong", evidenceIds: [id] };
+  const shown = evidence.languageLevels.get(asked.code) ?? null;
+  if (shown === null) return null;
+  return {
+    match: meetsLanguageLevel(shown, asked.level) ? "strong" : "partial",
+    evidenceIds: [id],
+  };
+}
+
+/**
+ * The degree check (owner decision, 2026-12-13; ADR 0018): an education requirement is judged by code when it names
+ * a degree the owner's lists can read (`degreeAsked`). A degree of the CV in a field asked (finance, banking and
+ * economics are one; another field is another thing) at the level asked or above is Strong, at a lower level Partial,
+ * and none in a field asked Missing; no field asked means any. It cites the degree that answers best and replaces the
+ * model's answer in either direction. Null, so the model's answer stays, for any other kind, a certification, an
+ * alternative such as equivalent experience, a field the lists do not know, and a CV degree they cannot read.
+ */
+function checkDegree(
+  requirement: ExtractedRequirement,
+  evidence: EvidenceList,
+  knownEvidence: ReadonlySet<string>,
+): { match: MatchLevel; evidenceIds: string[] } | null {
+  if (requirement.kind !== "education") return null;
+  const asked = degreeAsked(requirement.text);
+  if (asked === null) return null;
+  const answers: { id: string; match: MatchLevel }[] = [];
+  for (const [slug, shown] of evidence.degrees) {
+    if (shown === null) return null;
+    answers.push({ id: `education:${slug}`, match: degreeMatch(shown, asked) });
+  }
+  const best =
+    answers.find(({ match }) => match === "strong") ??
+    answers.find(({ match }) => match === "partial");
+  return best === undefined || !knownEvidence.has(best.id)
+    ? { match: "missing", evidenceIds: [] }
+    : { match: best.match, evidenceIds: [best.id] };
+}
+
 /** The requirement kinds the related skills apply to: a tool or a way of working, never leading, a domain or the rest. */
 const relatedKinds: ReadonlySet<ExtractedRequirement["kind"]> = new Set(["technology", "practice"]);
 
@@ -177,7 +265,7 @@ function checkRelated(
 /**
  * Checks the match call's result against what was sent (ADR 0018): every requirement answered exactly once and no
  * other, every evidence id one the list holds, Strong and Partial with evidence and Missing without. A result that
- * fails is rejected whole, never corrected; one that passes gets the related skills or the named skills, then the years
+ * fails is rejected whole, never corrected; one that passes loses the evidence its kind cannot use, then gets the language and degree checks, the related skills or the named skills, then the years
  * check. The order
  * of the answers is the order of the requirements sent.
  */
@@ -197,31 +285,41 @@ export function checkMatch(
     if (answered.has(answer.requirementId)) return fail("repeated-requirement");
 
     // The same id twice says nothing more: keep it once, in the order first cited.
-    const evidenceIds = [...new Set(answer.evidenceIds)];
-    if (evidenceIds.some((id) => !knownEvidence.has(id))) {
+    const citedIds = [...new Set(answer.evidenceIds)];
+    if (citedIds.some((id) => !knownEvidence.has(id))) {
       return fail("unknown-evidence");
     }
-    if (answer.match === "missing" && evidenceIds.length > 0) {
+    if (answer.match === "missing" && citedIds.length > 0) {
       return fail("missing-with-evidence");
     }
-    if (answer.match !== "missing" && evidenceIds.length === 0) {
+    if (answer.match !== "missing" && citedIds.length === 0) {
       return fail("match-without-evidence");
     }
 
-    const related = checkRelated(answer.match, requirement, skills, knownEvidence);
-    const named =
-      related === null ? namedSkills(answer.match, requirement, skills, knownEvidence) : null;
-    const raised = related ?? {
-      match: answer.match,
-      evidenceIds:
-        named === null
-          ? evidenceIds
-          : [...new Set([...named, ...evidenceIds])].slice(
-              0,
-              jobMatchLimits.maxEvidencePerRequirement,
-            ),
-      similarTo: [],
-    };
+    // First, as the rules after it read the evidence: a degree or a language level cited for another kind is dropped.
+    const { match: cited, evidenceIds } = withoutOtherKindsEvidence(
+      answer.match,
+      citedIds,
+      requirement.kind,
+    );
+    // A language or a degree is the code's to judge; the related and named skills never apply to either.
+    const byCode =
+      checkLanguage(requirement, evidence, knownEvidence) ??
+      checkDegree(requirement, evidence, knownEvidence);
+    const related = checkRelated(cited, requirement, skills, knownEvidence);
+    const named = related === null ? namedSkills(cited, requirement, skills, knownEvidence) : null;
+    const raised = (byCode === null ? null : { ...byCode, similarTo: [] }) ??
+      related ?? {
+        match: cited,
+        evidenceIds:
+          named === null
+            ? evidenceIds
+            : [...new Set([...named, ...evidenceIds])].slice(
+                0,
+                jobMatchLimits.maxEvidencePerRequirement,
+              ),
+        similarTo: [],
+      };
     // The years check runs after: "3 years of Vue" raised to Partial stays Partial, a raised Strong ("3 years of
     // React Query") keeps it only if the skill's own years reach the ask, and a named skill's years are the only ones
     // that count.
