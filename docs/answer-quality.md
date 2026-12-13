@@ -98,7 +98,10 @@ The model judges; the server checks, counts and formats.
   asked from a list (bachelor < master < doctorate; finance, banking and economics one family) and compares them
   with the CV's degree. Regraded for free, 27 of the saved runs scored higher and none lower: 78 answers moved from
   fail to pass, none the other way, and no education failure is left
-  ([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md), 2026-12-13 degree amendment).
+  ([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md), 2026-12-13 degree amendment). A full run with the three
+  rules (degree only for education, language and degree compared by code) then passed 104 of 117 (critical 38 of
+  39), the best yet, against 95 the same morning: languages and education 3 of 3, and what still fails is the known
+  variation of the model's own levels.
 - **What is similar is a list, not a judgement:** a technology the CV does not name stays Missing to the model
   (Vue with React shown), and the code then applies the owner's related skills: one that does the same job is
   Partial citing that skill ("React.js · 4 years · similar to Vue.js"), another name for a skill is Strong (React

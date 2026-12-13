@@ -1343,6 +1343,12 @@ Measured without a model call, every saved match run regraded (runs saved before
 from their education lines): 27 higher, none lower; 78 answers from fail to pass, all `education`, none the other
 way, and no education failure left. The last full run: 100 → 103 of 117.
 
+A full run on the three rules of 2026-12-13 (degree and language evidence of one kind, the language and degree
+checks), 3 repeats: 104 of 117, critical 38 of 39, against 95 the same morning; `languages` and `education` 3 of 3.
+The critical failure left is the model's own Missing on "Experience in fintech or banking" (1 of 3), not a dropped
+citation; the rest are the known variations (`odd-text`, `personal-only-duties`, `ai-ownership`, `categories`,
+`closest-evidence`).
+
 Consequences: + a degree is compared the same way every time; + a Romanian description's "licență în științe
 economice" is read; − a field missing from the lists ("a nursing degree", "a degree in law") is the model's until it
 is added to the list.
