@@ -91,7 +91,8 @@ The Anthropic client, the request and the call stay in the app (`features/<x>/mo
   one may be missing ("spec driven development"); hits that match more words come first. A visitor's spelling of a
   name the CV writes another way still finds it (`wordPattern`): "ReactJS" and "NodeJS" find "React.js" and "Node.js"
   ("AngularJS" stays AngularJS), and a version is not searched ("Angular 17" and "HTML5" find Angular and HTML),
-  since the prompt forbids searching again with other words.
+  since the prompt forbids searching again with other words. Each hit names its role's company (`company`) or its
+  project (`project`) next to the slug: with the slug alone the model wrote "SWARE" or "sware" (2026-12-13).
 - **Search reads the related skills job match reads.** `search_cv` runs `technologiesIn` from `@mirelnan/domain` on
   the query: another name for a skill ("TS", "SCSS", "React Query") is also searched by the CV's name, a query that
   names several technologies ("React or Vue") also searches each CV skill alone (its words are never all in one
