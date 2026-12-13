@@ -45,7 +45,32 @@ export interface CheckedMatch {
    * Partial ("Vue.js": the row's skills are similar to it); empty otherwise.
    */
   similarTo: string[];
+  /**
+   * The code's rules that changed the model's level or evidence on this row, in the order they ran; empty when the
+   * model's answer stands. For the counters and the debug data, never shown as such.
+   */
+  rules: MatchRule[];
+  /** The CV skills a technology or a practice names, by slug (by name or another of its names); empty otherwise. */
+  namedSkills: string[];
+  /**
+   * A technology or a practice that names nothing the lists know: a tool the owner may add to them. Only the flag:
+   * its name is the visitor's text.
+   */
+  unlisted: boolean;
 }
+
+/** The code's rules that may change the model's answer (ADR 0018), as the counters name them. */
+export const matchRules = [
+  "one-kind",
+  "language",
+  "degree",
+  "related",
+  "alias",
+  "named-skill",
+  "years",
+] as const;
+
+export type MatchRule = (typeof matchRules)[number];
 
 export type MatchCheckFailure =
   | "unknown-requirement"
@@ -262,6 +287,10 @@ function checkRelated(
   return { match: similarTo.length > 0 ? "partial" : "strong", evidenceIds, similarTo };
 }
 
+function sameIds(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id, index) => id === b[index]);
+}
+
 /**
  * Checks the match call's result against what was sent (ADR 0018): every requirement answered exactly once and no
  * other, every evidence id one the list holds, Strong and Partial with evidence and Missing without. A result that
@@ -303,9 +332,9 @@ export function checkMatch(
       requirement.kind,
     );
     // A language or a degree is the code's to judge; the related and named skills never apply to either.
-    const byCode =
-      checkLanguage(requirement, evidence, knownEvidence) ??
-      checkDegree(requirement, evidence, knownEvidence);
+    const language = checkLanguage(requirement, evidence, knownEvidence);
+    const degree = language === null ? checkDegree(requirement, evidence, knownEvidence) : null;
+    const byCode = language ?? degree;
     const related = checkRelated(cited, requirement, skills, knownEvidence);
     const named = related === null ? namedSkills(cited, requirement, skills, knownEvidence) : null;
     const raised = (byCode === null ? null : { ...byCode, similarTo: [] }) ??
@@ -332,12 +361,31 @@ export function checkMatch(
             { ...requirement, minMonths: requirement.minMonths },
             evidence,
           );
+    const changed = (next: { match: MatchLevel; evidenceIds: readonly string[] }) =>
+      next.match !== cited || !sameIds(next.evidenceIds, evidenceIds);
+    const rules: MatchRule[] = [];
+    if (evidenceIds.length < citedIds.length) rules.push("one-kind");
+    if (language !== null && changed(language)) rules.push("language");
+    if (degree !== null && changed(degree)) rules.push("degree");
+    if (related !== null) rules.push(related.similarTo.length > 0 ? "related" : "alias");
+    if (named !== null && changed(raised)) rules.push("named-skill");
+    if (match !== raised.match) rules.push("years");
+    const hits = relatedKinds.has(requirement.kind) ? technologiesIn(requirement.text, skills) : [];
     answered.set(answer.requirementId, {
       requirementId: answer.requirementId,
       match,
       evidenceIds: raised.evidenceIds,
       years,
       similarTo: raised.similarTo,
+      rules,
+      namedSkills: [
+        ...new Set(
+          hits
+            .filter(({ kind }) => kind === "skill" || kind === "alias")
+            .flatMap(({ skills: named }) => named.map(({ slug }) => slug)),
+        ),
+      ],
+      unlisted: relatedKinds.has(requirement.kind) && hits.length === 0,
     });
   }
 

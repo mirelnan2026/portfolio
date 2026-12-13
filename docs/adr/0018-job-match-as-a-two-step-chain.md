@@ -193,15 +193,18 @@ and UTC day, `jobmatch:stats:<env>:<YYYY-MM-DD>`, kept 90 days, written after th
 write reported and never thrown. Only numbers and values from fixed lists, never text the visitor wrote or the model
 derived from it:
 
-| Field                                                                     | What it answers                                                                                     |
-| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `requests`, `outcome:<outcome>`                                           | how many matches ran and how they ended (`matched`, `not-a-job-description`, `failed`, `abandoned`) |
-| `requirements`, `importance:required` / `nice-to-have`, `notCheckable`    | how many requirements a description has, how many are optional, how many a CV cannot show           |
-| `strong:<importance>`, `partial:<importance>`, `missing:<importance>`     | the share of each match, split by the description's label: a missing required one weighs more       |
-| `missingKind:<kind>`, `partialKind:<kind>`                                | which kinds of requirement the CV covers least (`technology`, `leadership`…)                        |
-| `evidence:<id>`                                                           | which CV records are cited most: what employers ask for that the CV has                             |
-| `inputChars`, `durationMs`, `inputTokens`, `outputTokens`, `costMicroUsd` | length, time and cost, summed (an average is a division)                                            |
-| `limited:minute`, `limited:day`, `limited:global`                         | how often each rate limit stops someone                                                             |
+| Field                                                                     | What it answers                                                                                                            |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `requests`, `outcome:<outcome>`                                           | how many matches ran and how they ended (`matched`, `not-a-job-description`, `failed`, `abandoned`)                        |
+| `requirements`, `importance:required` / `nice-to-have`, `notCheckable`    | how many requirements a description has, how many are optional, how many a CV cannot show                                  |
+| `strong:<importance>`, `partial:<importance>`, `missing:<importance>`     | the share of each match, split by the description's label: a missing required one weighs more                              |
+| `missingKind:<kind>`, `partialKind:<kind>`                                | which kinds of requirement the CV covers least (`technology`, `leadership`…)                                               |
+| `evidence:<id>`                                                           | which CV records are cited most: what employers ask for that the CV has                                                    |
+| `rule:<rule>`                                                             | how often each code rule changed the answer (`one-kind`, `language`, `degree`, `related`, `alias`, `named-skill`, `years`) |
+| `unlisted:<kind>:<match>`                                                 | a technology or practice naming nothing the related-skills lists know: a tool to add to them, never its name               |
+| `missingSkill:<slug>`                                                     | a CV skill the requirement names, answered Missing: likely a wrong answer to look at                                       |
+| `inputChars`, `durationMs`, `inputTokens`, `outputTokens`, `costMicroUsd` | length, time and cost, summed (an average is a division)                                                                   |
+| `limited:minute`, `limited:day`, `limited:global`                         | how often each rate limit stops someone                                                                                    |
 
 The importance a visitor sets never reaches the server, so it is not counted.
 
@@ -1352,3 +1355,27 @@ citation; the rest are the known variations (`odd-text`, `personal-only-duties`,
 Consequences: + a degree is compared the same way every time; + a Romanian description's "licență în științe
 economice" is read; − a field missing from the lists ("a nursing degree", "a degree in law") is the model's until it
 is added to the list.
+
+### Amendment, 2026-12-13: signals for improving the answers
+
+Decided on 2026-12-13 (owner): **the counters also say what the code changed and what the lists do not know**, so the
+next improvement starts from real analyses instead of guesses. Each checked match carries `rules` (which of the
+code's rules changed the model's level or evidence: `one-kind`, `language`, `degree`, `related`, `alias`,
+`named-skill`, `years`; a rule that ran and agreed is not named), `namedSkills` (the CV skills a technology or
+practice names, by slug) and `unlisted` (a technology or practice that names nothing the related-skills lists know).
+They are counted as `rule:<rule>`, `unlisted:<kind>:<match>` and, for a Missing row only, `missingSkill:<slug>`:
+values from fixed lists and the CV's own slugs, never a word of the description or of a requirement. The name of an
+unlisted tool is the visitor's text, so it is never counted; it is found from the owner's own analyses, where each row
+of "Copy debug data" (off production only, ADR 0021) carries `checks: { rules, unlisted }`. The page reads `checks`
+but never shows it.
+
+Alternatives considered: counting the unknown tool's name (the privacy rule above forbids it, and a name can identify
+an employer); logging the requirement text off production (previews are used by the owner alone, so the debug data
+already gives it without a second path); a category per CV skill, so the model could give Partial to an unknown tool
+of the same family (rejected the same day: it changes the prompt and every answer, and in the real descriptions read
+no unknown tool stood next to a family word).
+
+Consequences: + a rule that changes many answers, a tool asked often and a skill the model misses show up in the
+daily hash; + no new text is stored; − `unlisted` cannot tell a new tool from a vague requirement ("modern tooling"),
+so its count is a prompt to look, not a list to act on; − the counters gain up to one field per CV skill
+(`missingSkill:<slug>`), bounded by the skill list.

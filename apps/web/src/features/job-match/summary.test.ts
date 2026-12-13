@@ -13,6 +13,7 @@ function row(text: string, match: MatchLevel): ResultRow {
     match,
     years: null,
     similarTo: [],
+    checks: { rules: [], unlisted: false },
     evidence: [],
   };
 }

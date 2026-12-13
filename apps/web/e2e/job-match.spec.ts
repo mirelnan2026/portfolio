@@ -30,6 +30,7 @@ const matched = {
       match: "strong",
       years: null,
       similarTo: [],
+      checks: { rules: [], unlisted: false },
       evidence: [],
     },
   ],
@@ -385,6 +386,7 @@ const requirement = (
   match,
   years,
   similarTo,
+  checks: { rules: [], unlisted: false },
   evidence,
 });
 

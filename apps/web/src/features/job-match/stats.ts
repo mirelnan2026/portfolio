@@ -1,6 +1,7 @@
 import "server-only";
+import type { MatchLevel } from "@mirelnan/ai";
 import { createStatsCounter, type StatsCounterDeps } from "@/server/stats-store";
-import type { AnalysisStats, AnalysisTiming } from "./contract";
+import type { AnalysisStats, AnalysisTiming, CountedRequirement } from "./contract";
 
 /** Adds `by` to a field, creating it at 0 first. */
 function bump(fields: Record<string, number>, field: string, by = 1): void {
@@ -30,6 +31,24 @@ function timingFields(fields: Record<string, number>, timing: AnalysisTiming): v
   if (timing.matchMs !== null) {
     fields["match:runs"] = 1;
     fields["match:ms"] = timing.matchMs;
+  }
+}
+
+/**
+ * The signals for improving the answers (owner decision, 2026-12-13): how often each of the code's rules changed the
+ * model's answer (`rule:<rule>`), a technology or practice naming nothing the lists know, by kind and match
+ * (`unlisted:<kind>:<match>`: a tool to add to them, its name never counted), and a CV skill the requirement names
+ * answered Missing (`missingSkill:<slug>`: likely a wrong answer). Only values from fixed lists and the CV's slugs.
+ */
+function signalFields(
+  fields: Record<string, number>,
+  requirement: CountedRequirement,
+  match: MatchLevel,
+): void {
+  for (const rule of requirement.rules) bump(fields, `rule:${rule}`);
+  if (requirement.unlisted) bump(fields, `unlisted:${requirement.kind}:${match}`);
+  if (match === "missing") {
+    for (const slug of requirement.namedSkills) bump(fields, `missingSkill:${slug}`);
   }
 }
 
@@ -71,6 +90,7 @@ export function analysisFields(stats: AnalysisStats): Record<string, number> {
     bump(fields, `${requirement.match}:${requirement.importance}`);
     if (requirement.match !== "strong")
       bump(fields, `${requirement.match}Kind:${requirement.kind}`);
+    signalFields(fields, requirement, requirement.match);
     for (const id of requirement.evidenceIds) cited.add(id);
   }
   for (const id of cited) fields[`evidence:${id}`] = 1;

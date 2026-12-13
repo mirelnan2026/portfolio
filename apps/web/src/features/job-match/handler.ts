@@ -196,6 +196,7 @@ function responseOf(analysis: Analysis): JobMatchResponse {
       years: checked.years,
       similarTo: checked.similarTo,
       evidence,
+      checks: { rules: checked.rules, unlisted: checked.unlisted },
     })),
     forInterview: analysis.forInterview.map(({ text, kind, importance }) => ({
       text,
@@ -214,6 +215,9 @@ function countedOf(analysis: Analysis & { outcome: "matched" }): CountedRequirem
       checkable: true,
       match: checked.match,
       evidenceIds: checked.evidenceIds,
+      rules: checked.rules,
+      unlisted: checked.unlisted,
+      namedSkills: checked.namedSkills,
     })),
     ...analysis.forInterview.map(({ kind, importance }) => ({
       kind,
@@ -221,6 +225,9 @@ function countedOf(analysis: Analysis & { outcome: "matched" }): CountedRequirem
       checkable: false,
       match: null,
       evidenceIds: [],
+      rules: [],
+      unlisted: false,
+      namedSkills: [],
     })),
   ];
 }

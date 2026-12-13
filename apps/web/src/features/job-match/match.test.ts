@@ -27,7 +27,7 @@ const sent: SentRequirement[] = [
 const evidence: EvidenceList = {
   items: [
     { id: "career", text: "Professional experience: more than 10 years across 4 roles." },
-    { id: "skill:react", text: "React (Frontend): used 4 years, in roles at JWP Connatix." },
+    { id: "skill:react", text: "React (frontend): used 4 years, in roles at JWP Connatix." },
   ],
   skillMonths: new Map([["react", 48]]),
   careerMonths: 130,
@@ -62,7 +62,7 @@ describe("matchRequest", () => {
     expect(request.system).toBe(buildMatchPrompt());
     expect(request.messages).toHaveLength(1);
     const content = request.messages[0]?.content;
-    expect(content).toContain('<item id="skill:react">React (Frontend): used 4 years');
+    expect(content).toContain('<item id="skill:react">React (frontend): used 4 years');
     expect(content).toContain('<requirement id="r1">5+ years of React</requirement>');
     expect(content).toContain('<requirement id="r2">GraphQL</requirement>');
   });
@@ -113,8 +113,20 @@ describe("readMatch", () => {
           evidenceIds: ["skill:react"],
           years: { asked: 60, shown: 48 },
           similarTo: [],
+          rules: ["years"],
+          namedSkills: ["react"],
+          unlisted: false,
         },
-        { requirementId: "r2", match: "missing", evidenceIds: [], years: null, similarTo: [] },
+        {
+          requirementId: "r2",
+          match: "missing",
+          evidenceIds: [],
+          years: null,
+          similarTo: [],
+          rules: [],
+          namedSkills: [],
+          unlisted: true,
+        },
       ],
     });
   });

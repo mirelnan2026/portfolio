@@ -13,6 +13,7 @@ const react: ResultRow = {
   match: "partial",
   years: { asked: 60, shown: 48 },
   similarTo: [],
+  checks: { rules: ["years"], unlisted: false },
   evidence: [
     {
       id: "skill:react",
@@ -32,10 +33,16 @@ const graphql: ResultRow = {
   match: "strong",
   years: null,
   similarTo: [],
+  checks: { rules: [], unlisted: false },
   evidence: [],
 };
 
-const docker: ResultRow = { ...graphql, text: "Docker", match: "missing" };
+const docker: ResultRow = {
+  ...graphql,
+  text: "Docker",
+  match: "missing",
+  checks: { rules: [], unlisted: true },
+};
 
 const authorisation: InterviewItem = {
   text: "Authorisation to work in the EU",
@@ -92,6 +99,14 @@ describe("debugDataOf", () => {
         pageImportance: "low",
         points: { atStake: 1, earned: 0 },
       },
+    ]);
+  });
+
+  it("keeps what the code's checks did to each row: the rules that changed it, and an unlisted technology", () => {
+    expect(debugDataOf(shown(), "local", now).rows.map(({ checks }) => checks)).toEqual([
+      { rules: ["years"], unlisted: false },
+      { rules: [], unlisted: false },
+      { rules: [], unlisted: true },
     ]);
   });
 

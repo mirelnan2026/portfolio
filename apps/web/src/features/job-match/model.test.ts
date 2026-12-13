@@ -16,7 +16,7 @@ const requirement: ExtractedRequirement = {
 const sent: SentRequirement[] = [{ id: "r1", requirement }];
 
 const evidence: EvidenceList = {
-  items: [{ id: "skill:react", text: "React (Frontend): used 4 years, in roles at JWP Connatix." }],
+  items: [{ id: "skill:react", text: "React (frontend): used 4 years, in roles at JWP Connatix." }],
   skillMonths: new Map([["react", 48]]),
   careerMonths: 130,
   languageLevels: new Map(),
@@ -129,6 +129,9 @@ describe("createAnthropicJobMatchModel, match", () => {
           evidenceIds: ["skill:react"],
           years: null,
           similarTo: [],
+          rules: [],
+          namedSkills: ["react"],
+          unlisted: false,
         },
       ],
     });

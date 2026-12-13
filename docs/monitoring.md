@@ -166,6 +166,9 @@ fixed-list values only):
 | `requirements`, `importance:<label>`, `notCheckable`          | requirements found, by label, and those left for the interview                                                                    |
 | `<match>:<label>`, `partialKind:<kind>`, `missingKind:<kind>` | how requirements were matched, and the kinds that were not Strong                                                                 |
 | `evidence:<id>`                                               | in how many analyses each record was cited                                                                                        |
+| `rule:<rule>`                                                 | rows where a code rule changed the model's answer, by rule (`one-kind`, `language`, `degree`, `related`, and so on)               |
+| `unlisted:<kind>:<match>`                                     | technology or practice rows naming nothing the related-skills lists know, by match                                                |
+| `missingSkill:<slug>`                                         | rows naming a CV skill that were answered Missing                                                                                 |
 | `inputTokens`, `outputTokens`, `costMicroUsd`                 | both calls' tokens and cost, failed and abandoned ones included                                                                   |
 | `limited:minute`, `limited:day`, `limited:global`             | requests refused by each limit (a 429; a 503 from the limiter is not counted)                                                     |
 
@@ -177,7 +180,12 @@ Signals to watch: `failed:match:*` for a structural reason above about 2% of `re
 threshold for adding a retry); any `limited:global` (everyone's allowance ran out: check Sentry and the minute and day
 counters for one visitor at work before raising it); `atLimit` growing (descriptions longer than the cap); a
 `missingKind` that keeps coming back (a skill the CV may be missing, or a matching rule to check); `duration:30-45s`
-and `duration:45s+` growing, or `outcome:abandoned` with them (the call whose average rose is the one to look at).
+and `duration:45s+` growing, or `outcome:abandoned` with them (the call whose average rose is the one to look at). For
+the answers themselves (ADR 0018's 2026-12-13 signals amendment): any `missingSkill:<slug>` (the model missed a skill
+the CV has: reproduce it on a preview and add an evaluation case); a `rule:<rule>` that grows against `requirements`
+(the model keeps getting that kind wrong: a prompt change may save the code's work, measured like any other);
+`unlisted:technology:missing` growing (tools the lists do not know: their names come only from the owner's own
+analyses, through "Copy debug data" on a preview, whose rows carry `checks`).
 
 ## What to look for
 

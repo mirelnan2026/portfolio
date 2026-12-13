@@ -1,6 +1,7 @@
 import {
   jobMatchLimits,
   matchLevels,
+  matchRules,
   requirementImportances,
   requirementKinds,
 } from "@mirelnan/ai";
@@ -42,6 +43,10 @@ const rowSchema = z.object({
   years: z.object({ asked: z.int().min(1), shown: z.int().min(0).nullable() }).nullable(),
   similarTo: z.array(z.string().min(1).max(jobMatchLimits.maxRequirementLength)).max(10),
   evidence: z.array(evidenceSchema).max(jobMatchLimits.maxEvidencePerRequirement),
+  checks: z.object({
+    rules: z.array(z.enum(matchRules)).max(matchRules.length),
+    unlisted: z.boolean(),
+  }),
 });
 
 /**

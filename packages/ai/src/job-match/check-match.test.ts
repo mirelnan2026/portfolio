@@ -86,8 +86,20 @@ describe("checkMatch", () => {
           evidenceIds: ["skill:react"],
           years: null,
           similarTo: [],
+          rules: [],
+          namedSkills: ["react"],
+          unlisted: false,
         },
-        { requirementId: "r2", match: "missing", evidenceIds: [], years: null, similarTo: [] },
+        {
+          requirementId: "r2",
+          match: "missing",
+          evidenceIds: [],
+          years: null,
+          similarTo: [],
+          rules: [],
+          namedSkills: [],
+          unlisted: true,
+        },
       ],
     });
   });
@@ -293,6 +305,9 @@ describe("checkMatch, the related skills", () => {
         evidenceIds: ["skill:react", "skill:angular"],
         years: null,
         similarTo: ["Vue.js"],
+        rules: ["related"],
+        namedSkills: [],
+        unlisted: false,
       });
     },
   );
@@ -385,6 +400,9 @@ describe("checkMatch, the related skills", () => {
       evidenceIds: ["skill:tanstack-query"],
       years: { asked: 36, shown: 24 },
       similarTo: [],
+      rules: ["alias", "years"],
+      namedSkills: ["tanstack-query"],
+      unlisted: false,
     });
   });
 });
@@ -412,6 +430,9 @@ describe("checkMatch, the named skills", () => {
       evidenceIds: ["skill:react", "skill:angular"],
       years: { asked: 60, shown: 48 },
       similarTo: [],
+      rules: ["named-skill", "years"],
+      namedSkills: ["react"],
+      unlisted: false,
     });
   });
 
@@ -543,6 +564,9 @@ describe("checkMatch, evidence of one kind", () => {
         evidenceIds: [],
         years: null,
         similarTo: [],
+        rules: ["one-kind"],
+        namedSkills: [],
+        unlisted: kind === "practice",
       });
     },
   );
@@ -606,6 +630,9 @@ describe("checkMatch, the language check", () => {
       evidenceIds: ["language:en"],
       years: null,
       similarTo: [],
+      rules: ["language"],
+      namedSkills: [],
+      unlisted: false,
     });
   });
 
@@ -685,6 +712,9 @@ describe("checkMatch, the degree check", () => {
       evidenceIds: [degree],
       years: null,
       similarTo: [],
+      rules: ["degree"],
+      namedSkills: [],
+      unlisted: false,
     });
   });
 
@@ -745,5 +775,60 @@ describe("checkMatch, the degree check", () => {
       match: "strong",
       evidenceIds: ["education:msc-finance"],
     });
+  });
+});
+
+describe("checkMatch, the rules that changed a row", () => {
+  const one = (text: string, kind: ExtractedRequirement["kind"] = "technology") =>
+    withRequirementIds([requirement({ text, kind })]);
+  const only = (result: ReturnType<typeof check>) => (result.ok ? result.value[0] : undefined);
+
+  it("names none when the model's answer stands, even when a rule ran and agreed", () => {
+    const english = answer({ match: "strong", evidenceIds: ["language:en"] });
+    expect(only(check([english], one("Fluent English", "language")))?.rules).toEqual([]);
+    expect(only(check([answer()], one("React")))?.rules).toEqual([]);
+  });
+
+  it("names the named skills only when they changed the evidence", () => {
+    const angular = answer({ evidenceIds: ["skill:angular"] });
+    expect(only(check([angular], one("React")))?.rules).toEqual(["named-skill"]);
+  });
+
+  it("names the alias when another name for a skill raised a Missing", () => {
+    const missing = answer({ match: "missing", evidenceIds: [] });
+    expect(only(check([missing], one("React Query")))?.rules).toEqual(["alias"]);
+  });
+});
+
+describe("checkMatch, the skills a requirement names and the unlisted ones", () => {
+  const one = (text: string, kind: ExtractedRequirement["kind"] = "technology") =>
+    withRequirementIds([requirement({ text, kind })]);
+  const only = (result: ReturnType<typeof check>) => (result.ok ? result.value[0] : undefined);
+  const missing = answer({ match: "missing", evidenceIds: [] });
+
+  it("names the CV skills a technology names, by name or another of its names, each once", () => {
+    expect(only(check([missing], one("React, React and AWS")))?.namedSkills).toEqual([
+      "react",
+      "aws",
+    ]);
+    expect(only(check([missing], one("React Query")))?.namedSkills).toEqual(["tanstack-query"]);
+    expect(only(check([missing], one("TanStack Query and React Query")))?.namedSkills).toEqual([
+      "tanstack-query",
+    ]);
+  });
+
+  it("marks a technology or a practice naming nothing the lists know as unlisted", () => {
+    expect(only(check([missing], one("NewMonitor")))).toMatchObject({
+      namedSkills: [],
+      unlisted: true,
+    });
+    expect(only(check([missing], one("Some new practice", "practice")))?.unlisted).toBe(true);
+  });
+
+  it("never marks a technology the lists know, or another kind, as unlisted", () => {
+    expect(only(check([missing], one("Vue.js")))?.unlisted).toBe(false);
+    expect(only(check([missing], one("Java")))?.unlisted).toBe(false);
+    expect(only(check([missing], one("NewMonitor", "domain")))?.unlisted).toBe(false);
+    expect(only(check([missing], one("NewMonitor", "leadership")))?.namedSkills).toEqual([]);
   });
 });

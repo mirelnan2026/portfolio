@@ -44,11 +44,12 @@ export type {
   EvidenceView,
 } from "./job-match/evidence";
 export { buildMatchPrompt, matchUserMessage } from "./job-match/match-prompt";
-export { checkMatch, withRequirementIds } from "./job-match/check-match";
+export { checkMatch, matchRules, withRequirementIds } from "./job-match/check-match";
 export type {
   CheckedMatch,
   MatchCheck,
   MatchCheckFailure,
+  MatchRule,
   SentRequirement,
   YearsCheck,
 } from "./job-match/check-match";

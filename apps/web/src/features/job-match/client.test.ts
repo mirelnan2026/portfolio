@@ -12,6 +12,7 @@ const row: ResultRow = {
   match: "partial",
   years: { asked: 60, shown: 48 },
   similarTo: [],
+  checks: { rules: [], unlisted: false },
   evidence: [
     {
       id: "skill:react",
@@ -36,6 +37,7 @@ const matched: JobMatchResponse = {
       match: "missing",
       years: null,
       similarTo: [],
+      checks: { rules: [], unlisted: false },
       evidence: [],
     },
   ],
@@ -80,6 +82,25 @@ describe("readJobMatchReply", () => {
     ).toEqual({
       ...row.evidence[0],
       href: null,
+    });
+  });
+
+  it("reads what the code's checks did to a row", () => {
+    const checks = { rules: ["related", "years"], unlisted: true };
+    const reply = readJobMatchReply(200, { ...matched, rows: [{ ...row, checks }] });
+    expect(reply.ok && reply.value.outcome === "matched" && reply.value.rows[0]?.checks).toEqual(
+      checks,
+    );
+  });
+
+  it.each([
+    ["a rule it does not know", { rules: ["guessed"], unlisted: false }],
+    ["no unlisted flag", { rules: [] }],
+    ["no checks at all", undefined],
+  ])("reads a row with %s as unavailable", (_case, checks) => {
+    expect(readJobMatchReply(200, { ...matched, rows: [{ ...row, checks }] })).toEqual({
+      ok: false,
+      failure: "unavailable",
     });
   });
 
