@@ -1095,7 +1095,11 @@ the owner `DATABASE_URL` into the app): set the reader URL by hand.
   turbo.json `globalPassThroughEnv`. `DATABASE_URL` = the reader's pooled URL, set by hand for Production and Preview.
   Standard Deployment Protection (previews need a Vercel login, production is public). Function region `fra1`, next to
   Neon in Frankfurt, for the dynamic routes of stages 1–2 (the home page is static and reads Neon only at build). The
-  remaining Vercel warning that `typecheck` does not get `DATABASE_URL` is intended.
+  build log's Turborepo warning that variables "set on your Vercel project" are missing from `turbo.json` is intended:
+  for `typecheck` it lists every variable (`tsc` reads none), for `build` every variable read only at request time
+  (Upstash, Anthropic, the signing key, Sentry, the global daily limits). The functions get them from Vercel at run
+  time, outside Turborepo; declaring them would hand secrets to the build and change its cache key on every rotation
+  or limit change. A variable `next build` needs (the database URL, a feature flag) goes in `build.env`.
 - **CI** (`.github/workflows/ci.yml`): one job on `ubuntu-24.04` with a throwaway Postgres 18 service (image pinned by
   digest, `trust` auth, no secrets: it only ever holds the seeded public data), because `next build` prerenders from a
   database. Steps: `pnpm install --frozen-lockfile --ignore-scripts` → `pnpm audit --audit-level=high` →

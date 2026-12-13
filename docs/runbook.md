@@ -39,6 +39,12 @@ git switch -c feat/<what>      # or fix/<what>
 3. **Squash and merge.** The merge deploys to production in about a minute. Nothing can be pushed to `main`
    directly (a ruleset protects it).
 
+The build log ends "finished with warnings": Turborepo lists the Vercel variables missing from `turbo.json`. That is
+expected for the variables read only at request time (Upstash, Anthropic, the signing key, Sentry, the global daily
+limits), and for every variable under `typecheck`; the functions read them from Vercel when they run. A variable the
+build itself reads (the database URL, a feature flag) must be in `turbo.json` `build.env`, or the build runs without
+it.
+
 ## Changing the database
 
 Order on every deploy that touches data: **migrate → seed → build**, because the page is prerendered from the
