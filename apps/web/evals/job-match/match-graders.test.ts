@@ -159,6 +159,7 @@ describe("factsHold", () => {
       ["nextjs", 2],
     ]),
     careerMonths: 205,
+    languageLevels: new Map(),
   };
 
   it("holds when every fact is true", () => {

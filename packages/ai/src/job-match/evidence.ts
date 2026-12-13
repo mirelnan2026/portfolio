@@ -7,6 +7,8 @@ import {
   type Experience,
   type Industry,
   type Language,
+  languageLevelShown,
+  type LanguageLevel,
   type Period,
   type Project,
   type Repositories,
@@ -44,6 +46,11 @@ export interface EvidenceList {
   skillMonths: ReadonlyMap<string, number>;
   /** Months covered by the roles, each month once; personal projects are not professional experience. */
   careerMonths: number;
+  /**
+   * The level the CV shows for each of its languages, by code (`languageLevelShown`: the CEFR level, native, or null
+   * when the CV gives neither), for the language check: never from the model.
+   */
+  languageLevels: ReadonlyMap<string, LanguageLevel | null>;
 }
 
 /**
@@ -247,7 +254,11 @@ export function buildEvidence(data: EvidenceData, currentMonth: YearMonth): Buil
     });
   }
 
-  return { items, skillMonths, careerMonths, views };
+  const languageLevels = new Map(
+    data.languages.map((language) => [language.code, languageLevelShown(language)]),
+  );
+
+  return { items, skillMonths, careerMonths, languageLevels, views };
 }
 
 /** The ports job match reads its evidence from: never `products`, whose text is site context only. */

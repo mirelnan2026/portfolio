@@ -16,7 +16,10 @@ src/
 ├─ rules/         pure functions: durations ("3 years 8 months"), a skill's tenure (the union of the
 │                 periods of the roles, phases and projects that used it), the links a project shows,
 │                 and the related skills (`technologiesIn`: which technologies a text names, and whether
-│                 each is a CV skill, another name for one, one that does the same job, or none)
+│                 each is a CV skill, another name for one, one that does the same job, or none),
+│                 and the language levels (`languageAsked`: which language a requirement names and the
+│                 lowest level it asks, A1 to C2 then native, in English and Romanian; the level the CV
+│                 shows; whether it meets the one asked)
 └─ testing/       an in-memory implementation of the ports, for tests
 ```
 

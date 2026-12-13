@@ -1,5 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { EvidenceList, SentRequirement } from "@mirelnan/ai";
+import { cefrLevelSchema, languageLevelShown, type LanguageLevel } from "@mirelnan/domain";
 import { type MatchEffort, readMatch } from "@/features/job-match/match";
 import { costOf, type EvalModel } from "../budget";
 import { gradeMatch, type MatchCase, sentRequirements } from "./match-graders";
@@ -10,6 +11,27 @@ export interface SavedEvidence {
   items: EvidenceList["items"];
   skillMonths: [string, number][];
   careerMonths: number;
+  /** Absent in the runs before the language check (2026-12-13): read back from the language lines then. */
+  languageLevels?: [string, LanguageLevel | null][];
+}
+
+/**
+ * The levels the language lines show, for a run saved before the levels were: a CEFR level anywhere in the line
+ * ("English: C1 (fluent).", "English: Professional working proficiency (C1)." in the first runs), otherwise native
+ * when the CV's words say so ("Romanian: Native speaker."), as `languageLevelShown` reads the CV.
+ */
+export function levelsFromLines(items: SavedEvidence["items"]): [string, LanguageLevel | null][] {
+  return items.flatMap(({ id, text }) => {
+    if (!id.startsWith("language:")) return [];
+    const cefr = /\b([ABC][12])\b/.exec(text)?.[1];
+    const level = cefrLevelSchema.safeParse(cefr);
+    return [
+      [
+        id.slice("language:".length),
+        level.success ? level.data : languageLevelShown({ cefrLevel: null, proficiency: text }),
+      ],
+    ];
+  });
 }
 
 export function saveEvidence(evidence: EvidenceList): SavedEvidence {
@@ -17,6 +39,7 @@ export function saveEvidence(evidence: EvidenceList): SavedEvidence {
     items: evidence.items,
     skillMonths: [...evidence.skillMonths],
     careerMonths: evidence.careerMonths,
+    languageLevels: [...evidence.languageLevels],
   };
 }
 
@@ -25,6 +48,7 @@ export function restoreEvidence(saved: SavedEvidence): EvidenceList {
     items: saved.items,
     skillMonths: new Map(saved.skillMonths),
     careerMonths: saved.careerMonths,
+    languageLevels: new Map(saved.languageLevels ?? levelsFromLines(saved.items)),
   };
 }
 

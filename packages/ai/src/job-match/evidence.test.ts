@@ -290,6 +290,15 @@ describe("buildEvidence", () => {
     expect(items.find(({ id }) => id === "language:de")?.text).toBe(text);
   });
 
+  it("keeps each language's level for the language check: the CEFR level, or native", () => {
+    expect(buildEvidence(data, now).languageLevels).toEqual(
+      new Map([
+        ["en", "C1"],
+        ["ro", "native"],
+      ]),
+    );
+  });
+
   it("gives education its years, one year when it started and ended in the same one", () => {
     expect(textOf("education:bachelor-of-science")).toBe(
       "Bachelor of Science in Computer Science, A University (2004–2008).",
@@ -346,6 +355,7 @@ describe("buildEvidence", () => {
       items: [],
       skillMonths: new Map(),
       careerMonths: 0,
+      languageLevels: new Map(),
       views: new Map(),
     });
   });

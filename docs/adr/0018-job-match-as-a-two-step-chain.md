@@ -1284,3 +1284,34 @@ Measured without a model call, every saved match run regraded: 22 of 54 higher, 
 Consequences: + a degree or a language level never stands for experience; + no result is lost for it; − a row whose
 only evidence was a degree or a level says "Not in the CV." even when other CV evidence could have shown it, since
 the code never chooses evidence the model did not cite.
+
+## Amendment (2026-12-13): a language's level is compared by code
+
+The owner's rule (2026-12-11) is that the same language at a lower level than asked is Partial, and a language the
+CV lacks Missing. The model kept answering "English at C2 level" and "Native English speaker" Missing with English at
+C1 (`languages`, and the English row of `full-match`), and a prompt clause for it was measured and rejected the same
+day: it broke "Fluent English" and cited Romanian for native English.
+
+Decided on 2026-12-13 (owner): **a language requirement is judged by code**, in both directions, when it names one
+language the owner's list knows. `languageAsked` (`domain/rules/language-levels.ts`) reads the language (English and
+Romanian names, the Romanian genitive of the most asked) and the lowest level written: a CEFR code, or a word read as
+the lowest level it can mean ("fluent", "advanced", "proficient" C1; "near-native" C2; "native", "mother tongue"
+native; "upper-intermediate", "business level" B2; "intermediate", "conversational" B1; "basic" A2; "beginner" A1).
+The CV's level is its CEFR level, or native for a native speaker. At the level asked or above is Strong, at any lower
+level Partial (not only one step below), a language the CV does not have Missing; a requirement with no level
+("Excellent written English") is met by any. It cites the language alone. Several languages ("English or German"),
+an unknown name, another kind, or a language whose level the CV does not give stay the model's. The scale lives in
+the domain, beside the related skills, so the chat can read it too; whether it does is decided separately.
+
+Alternatives considered: the code only raising a Missing, as the related skills do (a wrong Strong, C2 asked with C1
+shown, would stay); Partial only one level below (the owner's rule names no distance, and the page shows the level
+the CV has); a prompt clause (measured and rejected on 2026-12-11).
+
+Measured without a model call, every saved match run regraded (runs saved before the levels were read them back
+from their language lines): 31 of 54 higher, none lower; 94 answers from fail to pass (`languages` 74, `full-match`
+20), none the other way, and no language failure left. The last full run: 97 → 100 of 117.
+
+Consequences: + a level is compared the same way every time; + a Romanian description's "engleză nivel avansat" is
+read as C1; − a level word missing from the list is read as no level, so it is met by any (a new word is added to the
+list, never guessed); − a requirement the extract call labels another kind ("Fluent English" as `other`) stays the
+model's.

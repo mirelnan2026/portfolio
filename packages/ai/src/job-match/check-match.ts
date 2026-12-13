@@ -1,5 +1,7 @@
 import {
   fail,
+  languageAsked,
+  meetsLanguageLevel,
   ok,
   technologiesIn,
   type NamedSkill,
@@ -119,6 +121,35 @@ function withoutOtherKindsEvidence(
   return { match: kept.length === 0 ? "missing" : match, evidenceIds: kept };
 }
 
+/**
+ * The language check (owner decision, 2026-12-13; ADR 0018): a language requirement is judged by code when it names
+ * one language the owner's list knows (`languageAsked`). The CV's language at the level asked or above is Strong, at
+ * any lower level Partial (the same thing at a lower level, 2026-12-11), and a language the CV does not have Missing;
+ * no level asked means any level. It cites the language alone and replaces the model's answer in either direction,
+ * since comparing two levels needs no judgement. Null, so the model's answer stays, for any other kind, a text naming
+ * no language or several, and a language whose level the CV does not give.
+ */
+function checkLanguage(
+  requirement: ExtractedRequirement,
+  evidence: EvidenceList,
+  knownEvidence: ReadonlySet<string>,
+): { match: MatchLevel; evidenceIds: string[] } | null {
+  if (requirement.kind !== "language") return null;
+  const asked = languageAsked(requirement.text);
+  if (asked === null) return null;
+  const id = `language:${asked.code}`;
+  if (!evidence.languageLevels.has(asked.code) || !knownEvidence.has(id)) {
+    return { match: "missing", evidenceIds: [] };
+  }
+  if (asked.level === null) return { match: "strong", evidenceIds: [id] };
+  const shown = evidence.languageLevels.get(asked.code) ?? null;
+  if (shown === null) return null;
+  return {
+    match: meetsLanguageLevel(shown, asked.level) ? "strong" : "partial",
+    evidenceIds: [id],
+  };
+}
+
 /** The requirement kinds the related skills apply to: a tool or a way of working, never leading, a domain or the rest. */
 const relatedKinds: ReadonlySet<ExtractedRequirement["kind"]> = new Set(["technology", "practice"]);
 
@@ -203,7 +234,7 @@ function checkRelated(
 /**
  * Checks the match call's result against what was sent (ADR 0018): every requirement answered exactly once and no
  * other, every evidence id one the list holds, Strong and Partial with evidence and Missing without. A result that
- * fails is rejected whole, never corrected; one that passes loses the evidence its kind cannot use, then gets the related skills or the named skills, then the years
+ * fails is rejected whole, never corrected; one that passes loses the evidence its kind cannot use, then gets the language check, the related skills or the named skills, then the years
  * check. The order
  * of the answers is the order of the requirements sent.
  */
@@ -240,19 +271,22 @@ export function checkMatch(
       citedIds,
       requirement.kind,
     );
+    // A language requirement is the code's to judge; the related and named skills never apply to one.
+    const language = checkLanguage(requirement, evidence, knownEvidence);
     const related = checkRelated(cited, requirement, skills, knownEvidence);
     const named = related === null ? namedSkills(cited, requirement, skills, knownEvidence) : null;
-    const raised = related ?? {
-      match: cited,
-      evidenceIds:
-        named === null
-          ? evidenceIds
-          : [...new Set([...named, ...evidenceIds])].slice(
-              0,
-              jobMatchLimits.maxEvidencePerRequirement,
-            ),
-      similarTo: [],
-    };
+    const raised = (language === null ? null : { ...language, similarTo: [] }) ??
+      related ?? {
+        match: cited,
+        evidenceIds:
+          named === null
+            ? evidenceIds
+            : [...new Set([...named, ...evidenceIds])].slice(
+                0,
+                jobMatchLimits.maxEvidencePerRequirement,
+              ),
+        similarTo: [],
+      };
     // The years check runs after: "3 years of Vue" raised to Partial stays Partial, a raised Strong ("3 years of
     // React Query") keeps it only if the skill's own years reach the ask, and a named skill's years are the only ones
     // that count.
