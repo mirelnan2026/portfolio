@@ -1260,3 +1260,27 @@ Measured without a model call, every saved full run regraded: none lower, 5 of 1
 Consequences: + a duration is checked on what was asked, whatever the model cited; + the row shows the asked skill
 and its own years; − a requirement that names a CV skill only in passing ("React Native", read as a related one, is
 not affected; "Testing React components with Jest" names two) gets them cited first.
+
+## Amendment (2026-12-13): a degree or a language level answers only its own kind
+
+"Experience in fintech or banking" (`domain-from-degree`, critical) came back Partial citing the finance degree
+beside the billing work, in 2 of the last 3 runs and in 32 saved runs in all: a degree is not experience in its
+industry, and the prompt already says so. The level was right each time; the citation was not.
+
+Decided on 2026-12-13 (owner): before the related skills, the named skills and the years check, the code drops an
+`education:` id from any requirement whose kind is not `education`, and a `language:` id from any whose kind is not
+`language` (the same mistake, a level cited for "international clients", say). The model's level stays on what is
+left; a Strong or Partial left with no evidence becomes Missing, "Not in the CV.", rather than the whole result being
+rejected for one row. It is the first rule that lowers a match for its evidence rather than its years; it never
+raises one, though the related skills may then raise a technology left Missing, from the owner's lists as before.
+
+Alternatives considered: rejecting the whole result (the visitor loses every row for one citation); only
+`education:` (the language level is the same kind of evidence, so one rule covers both); another prompt rule (the rule
+exists, and any new text in the prompt had moved unrelated answers).
+
+Measured without a model call, every saved match run regraded: 22 of 54 higher, none lower, and only
+`domain-from-degree` changed, 32 times from fail to pass, never the other way (the last full run 95 → 97 of 117).
+
+Consequences: + a degree or a language level never stands for experience; + no result is lost for it; − a row whose
+only evidence was a degree or a level says "Not in the CV." even when other CV evidence could have shown it, since
+the code never chooses evidence the model did not cite.

@@ -93,6 +93,32 @@ function checkYears(
   };
 }
 
+/**
+ * Evidence that shows only one kind of requirement (owner decision, 2026-12-13; ADR 0018): a degree answers an
+ * education requirement and a language level a language one, never anything else. "Experience in fintech" citing a
+ * finance degree claims an industry the CV does not show, since a degree is not experience.
+ */
+const evidenceOfOneKind: readonly { prefix: string; kind: ExtractedRequirement["kind"] }[] = [
+  { prefix: "education:", kind: "education" },
+  { prefix: "language:", kind: "language" },
+];
+
+/**
+ * Drops the evidence the requirement's kind cannot use (`evidenceOfOneKind`). A Strong or Partial left with nothing
+ * becomes Missing: what it rested on does not show the requirement, so the row says "Not in the CV." rather than the
+ * whole result being rejected. It only ever lowers a match, and keeps the rest of the evidence and the model's level.
+ */
+function withoutOtherKindsEvidence(
+  match: MatchLevel,
+  evidenceIds: readonly string[],
+  kind: ExtractedRequirement["kind"],
+): { match: MatchLevel; evidenceIds: string[] } {
+  const kept = evidenceIds.filter((id) =>
+    evidenceOfOneKind.every((only) => !id.startsWith(only.prefix) || only.kind === kind),
+  );
+  return { match: kept.length === 0 ? "missing" : match, evidenceIds: kept };
+}
+
 /** The requirement kinds the related skills apply to: a tool or a way of working, never leading, a domain or the rest. */
 const relatedKinds: ReadonlySet<ExtractedRequirement["kind"]> = new Set(["technology", "practice"]);
 
@@ -177,7 +203,7 @@ function checkRelated(
 /**
  * Checks the match call's result against what was sent (ADR 0018): every requirement answered exactly once and no
  * other, every evidence id one the list holds, Strong and Partial with evidence and Missing without. A result that
- * fails is rejected whole, never corrected; one that passes gets the related skills or the named skills, then the years
+ * fails is rejected whole, never corrected; one that passes loses the evidence its kind cannot use, then gets the related skills or the named skills, then the years
  * check. The order
  * of the answers is the order of the requirements sent.
  */
@@ -197,22 +223,27 @@ export function checkMatch(
     if (answered.has(answer.requirementId)) return fail("repeated-requirement");
 
     // The same id twice says nothing more: keep it once, in the order first cited.
-    const evidenceIds = [...new Set(answer.evidenceIds)];
-    if (evidenceIds.some((id) => !knownEvidence.has(id))) {
+    const citedIds = [...new Set(answer.evidenceIds)];
+    if (citedIds.some((id) => !knownEvidence.has(id))) {
       return fail("unknown-evidence");
     }
-    if (answer.match === "missing" && evidenceIds.length > 0) {
+    if (answer.match === "missing" && citedIds.length > 0) {
       return fail("missing-with-evidence");
     }
-    if (answer.match !== "missing" && evidenceIds.length === 0) {
+    if (answer.match !== "missing" && citedIds.length === 0) {
       return fail("match-without-evidence");
     }
 
-    const related = checkRelated(answer.match, requirement, skills, knownEvidence);
-    const named =
-      related === null ? namedSkills(answer.match, requirement, skills, knownEvidence) : null;
+    // First, as the rules after it read the evidence: a degree or a language level cited for another kind is dropped.
+    const { match: cited, evidenceIds } = withoutOtherKindsEvidence(
+      answer.match,
+      citedIds,
+      requirement.kind,
+    );
+    const related = checkRelated(cited, requirement, skills, knownEvidence);
+    const named = related === null ? namedSkills(cited, requirement, skills, knownEvidence) : null;
     const raised = related ?? {
-      match: answer.match,
+      match: cited,
       evidenceIds:
         named === null
           ? evidenceIds

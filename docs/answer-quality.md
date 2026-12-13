@@ -82,6 +82,11 @@ The model judges; the server checks, counts and formats.
   chose ("2+ years of LLMs" had passed on AI-Driven Development's years in 3 runs of 6; regraded for free, 5 of 11
   saved runs scored higher and none lower, critical up to 39 of 39); the coverage and the summary are computed in the browser,
   never written by the model.
+- **A degree is not experience:** a degree is evidence only for an education requirement, a language level only for
+  a language one; the code drops either cited for another kind, and a row left with nothing becomes Missing
+  ("Experience in fintech" had cited the finance degree beside the billing work in 2 runs of 3). Regraded for free,
+  22 of the saved runs scored higher and none lower, and only that case moved, 32 times from fail to pass
+  ([ADR 0018](adr/0018-job-match-as-a-two-step-chain.md), 2026-12-13 amendment).
 - **What is similar is a list, not a judgement:** a technology the CV does not name stays Missing to the model
   (Vue with React shown), and the code then applies the owner's related skills: one that does the same job is
   Partial citing that skill ("React.js · 4 years · similar to Vue.js"), another name for a skill is Strong (React

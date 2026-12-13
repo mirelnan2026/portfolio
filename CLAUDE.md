@@ -475,7 +475,9 @@ checks accessibility.
   every technology the requirement names is in the lists, never for leading or a domain (ADR 0018's 2026-12-12
   amendment), and a
   version, syntax or part of one it names is that technology, the version never checked (React 18, HTML5, CSS3,
-  SCSS, Apollo Client). Under the field, always visible and tied by `aria-describedby`, one guide sentence, the page's one instruction (the intro only says what it does): "Paste one job description:
+  SCSS, Apollo Client); a degree is evidence only for an education requirement and a language level only for a
+  language one: the code drops either cited for another kind first, and a Strong or Partial left with nothing becomes
+  Missing ("Experience in fintech" citing the finance degree; ADR 0018's 2026-12-13 amendment). Under the field, always visible and tied by `aria-describedby`, one guide sentence, the page's one instruction (the intro only says what it does): "Paste one job description:
   its requirements and responsibilities." (no prefilled example, no placeholder alone; ADR 0018's 2026-12-10
   amendment). Text that is not a job
   description gets one fixed reply, with no match call: "This doesn't look like a job description. Paste one job
