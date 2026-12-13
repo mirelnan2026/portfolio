@@ -190,6 +190,7 @@ async function main(): Promise<void> {
               seconds: (Date.now() - startedAt) / 1000,
               costUsd: budget.total - spentBefore,
               progress: { done: total, planned },
+              graded: { passed: passedCount, total: results.length },
               steps: outcome.steps,
               calls: outcome.calls,
               failures,

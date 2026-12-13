@@ -85,6 +85,23 @@ export function progressLabel({ done, planned }: Progress): string {
   return `(${String(done)}/${String(planned)})`.padEnd(9);
 }
 
+/** The questions graded so far, the current one included, and how many of them passed. */
+export interface PassCount {
+  passed: number;
+  total: number;
+}
+
+/**
+ * The share of the questions graded so far that passed, rounded down (96 for 159 of 165, never 100 while one
+ * failed), so a long run shows where it is heading before the summary: "PASS % (96)", padded to the width of
+ * "PASS % (100)" so the columns stay aligned. Both runners print it right after the progress; a failed request or a measured case is not
+ * graded.
+ */
+export function passRateLabel({ passed, total }: PassCount): string {
+  const percent = total === 0 ? 0 : Math.floor((passed * 100) / total);
+  return `PASS % (${String(percent)})`.padEnd(12);
+}
+
 /** The text of anything thrown: an Error's message, or the value itself. */
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

@@ -2,7 +2,14 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
 import { extractCases } from "./extract-cases";
 import { extractReferences } from "./extract-references";
-import { type CallRecord, judgeCall, outputTokenLimit, summary, verdictLine } from "./verdict";
+import {
+  type CallRecord,
+  judgeCall,
+  outputTokenLimit,
+  passCount,
+  summary,
+  verdictLine,
+} from "./verdict";
 
 function caseOf(id: string) {
   const found = extractCases.find((item) => item.id === id);
@@ -125,8 +132,8 @@ describe("verdictLine", () => {
       caseOf("sections-en"),
       record("sections-en", {}, undefined, "refusal"),
     );
-    expect(verdictLine(verdict, 2.5, { done: 7, planned: 120 })).toBe(
-      "FAIL (7/120)   sections-en                #1 major      2.5s  2000 out $0.0011  failed:refusal\n",
+    expect(verdictLine(verdict, 2.5, { done: 7, planned: 120 }, { passed: 5, total: 6 })).toBe(
+      "FAIL (7/120)   PASS % (83)  sections-en                #1 major      2.5s  2000 out $0.0011  failed:refusal\n",
     );
   });
 
@@ -135,9 +142,27 @@ describe("verdictLine", () => {
       caseOf("sections-en"),
       record("sections-en", extractReferences["sections-en"]),
     );
-    const short = verdictLine(verdict, 2.5, { done: 1, planned: 2 });
-    const long = verdictLine(verdict, 2.5, { done: 120, planned: 120 });
+    const short = verdictLine(verdict, 2.5, { done: 1, planned: 2 }, { passed: 0, total: 1 });
+    const long = verdictLine(
+      verdict,
+      2.5,
+      { done: 120, planned: 120 },
+      { passed: 120, total: 120 },
+    );
     expect(short.indexOf("sections-en")).toBe(long.indexOf("sections-en"));
+  });
+});
+
+describe("passCount", () => {
+  it("counts the passes among the graded verdicts and leaves measured cases out", () => {
+    const verdicts = [
+      judgeCall(caseOf("sections-en"), record("sections-en", extractReferences["sections-en"])),
+      judgeCall(caseOf("sections-en"), record("sections-en", {}, undefined, "refusal")),
+      judgeCall(caseOf("over-forty"), record("over-forty", {}, undefined, "max_tokens")),
+    ];
+    expect(verdicts[2]?.status).toBe("measured");
+    expect(passCount(verdicts)).toEqual({ passed: 1, total: 2 });
+    expect(passCount([])).toEqual({ passed: 0, total: 0 });
   });
 });
 

@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { readExtract } from "@/features/job-match/extract";
 import { costOf, type EvalModel } from "../budget";
-import { type Progress, progressLabel } from "../cli";
+import { type PassCount, passRateLabel, type Progress, progressLabel } from "../cli";
 import { type CasePriority, priorityLines } from "../priority";
 import { type ExtractCase, gradeExtract } from "./graders";
 
@@ -75,7 +75,12 @@ export function judgeCall(evalCase: ExtractCase, record: CallRecord): Verdict {
  * One line per call: verdict, progress, case, run, tokens, cost and the reasons, so a run can be followed while it
  * runs, and read and grepped after.
  */
-export function verdictLine(verdict: Verdict, seconds: number, progress: Progress): string {
+export function verdictLine(
+  verdict: Verdict,
+  seconds: number,
+  progress: Progress,
+  graded: PassCount,
+): string {
   const label = { pass: "PASS", fail: "FAIL", measured: "MEAS" }[verdict.status];
   const reasons =
     verdict.status === "measured"
@@ -83,7 +88,16 @@ export function verdictLine(verdict: Verdict, seconds: number, progress: Progres
       : verdict.failures.length === 0
         ? ""
         : `  ${verdict.failures.join("; ")}`;
-  return `${label} ${progressLabel(progress)} ${verdict.id.padEnd(26)} #${String(verdict.run)} ${verdict.priority.padEnd(8)} ${seconds.toFixed(1).padStart(5)}s ${String(verdict.outputTokens).padStart(5)} out $${verdict.costUsd.toFixed(4)}${reasons}\n`;
+  return `${label} ${progressLabel(progress)} ${passRateLabel(graded)} ${verdict.id.padEnd(26)} #${String(verdict.run)} ${verdict.priority.padEnd(8)} ${seconds.toFixed(1).padStart(5)}s ${String(verdict.outputTokens).padStart(5)} out $${verdict.costUsd.toFixed(4)}${reasons}\n`;
+}
+
+/** The verdicts graded so far and how many passed: a measured case is not graded. */
+export function passCount(verdicts: readonly Verdict[]): PassCount {
+  const graded = verdicts.filter(({ status }) => status !== "measured");
+  return {
+    passed: graded.filter(({ status }) => status === "pass").length,
+    total: graded.length,
+  };
 }
 
 function share(verdicts: readonly Verdict[]): string {

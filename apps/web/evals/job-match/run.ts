@@ -8,7 +8,14 @@ import { extractCases } from "./extract-cases";
 import { errorLine, errorMessage, planText, progressLabel, selectById } from "../cli";
 import { selectByPriority } from "../priority";
 import type { ExtractCase } from "./graders";
-import { type CallRecord, judgeCall, summary, type Verdict, verdictLine } from "./verdict";
+import {
+  type CallRecord,
+  judgeCall,
+  passCount,
+  summary,
+  type Verdict,
+  verdictLine,
+} from "./verdict";
 import { rounds } from "../rounds";
 
 /** The runner stops at $0.50 a run, so the last call cannot pass it by much (ADR 0018, the feature's eval budget). */
@@ -45,7 +52,7 @@ async function regrade(file: string): Promise<void> {
     }
     const verdict = judgeCall(evalCase, record as CallRecord);
     verdicts.push(verdict);
-    process.stdout.write(verdictLine(verdict, record.seconds ?? 0, progress));
+    process.stdout.write(verdictLine(verdict, record.seconds ?? 0, progress, passCount(verdicts)));
   }
   process.stdout.write(`\nregraded ${file}\n${summary(verdicts)}`);
 }
@@ -112,7 +119,7 @@ async function main(): Promise<void> {
         await appendFile(resultsFile, `${JSON.stringify(record)}\n`);
         const verdict = judgeCall(evalCase, record);
         verdicts.push(verdict);
-        process.stdout.write(verdictLine(verdict, record.seconds, progress));
+        process.stdout.write(verdictLine(verdict, record.seconds, progress, passCount(verdicts)));
       } catch (error) {
         // One failed request (network, rate limit, timeout) must not lose the other cases' results.
         const message = errorMessage(error);

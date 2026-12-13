@@ -12,7 +12,7 @@ import { selectByPriority } from "../priority";
 import { matchCases } from "./match-cases";
 import { factsHold, type MatchCase, sentRequirements } from "./match-graders";
 import { judgeMatchCall, type MatchCallRecord, saveEvidence } from "./match-verdict";
-import { summary, type Verdict, verdictLine } from "./verdict";
+import { passCount, summary, type Verdict, verdictLine } from "./verdict";
 import { rounds } from "../rounds";
 
 /** The runner stops at $0.50 a run, as extract's does (ADR 0018, the feature's eval budget). */
@@ -47,7 +47,7 @@ async function regrade(file: string): Promise<void> {
     }
     const verdict = judgeMatchCall(evalCase, record as MatchCallRecord);
     verdicts.push(verdict);
-    process.stdout.write(verdictLine(verdict, record.seconds ?? 0, progress));
+    process.stdout.write(verdictLine(verdict, record.seconds ?? 0, progress, passCount(verdicts)));
   }
   process.stdout.write(`\nregraded ${file}\n${summary(verdicts)}`);
 }
@@ -161,7 +161,7 @@ async function main(): Promise<void> {
         await appendFile(resultsFile, `${JSON.stringify(record)}\n`);
         const verdict = judgeMatchCall(evalCase, record);
         verdicts.push(verdict);
-        process.stdout.write(verdictLine(verdict, record.seconds, progress));
+        process.stdout.write(verdictLine(verdict, record.seconds, progress, passCount(verdicts)));
       } catch (error) {
         const message = errorMessage(error);
         process.stdout.write(errorLine({ progress, id: evalCase.id, run, message }));
