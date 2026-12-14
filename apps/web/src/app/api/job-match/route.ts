@@ -6,7 +6,7 @@ import { jobMatchMessages } from "@/features/job-match/messages";
 import { createAnthropicJobMatchModel } from "@/features/job-match/model";
 import { createJobMatchStats } from "@/features/job-match/stats";
 import { createAnthropicClient } from "@/server/anthropic";
-import { repositories } from "@/server/container";
+import { cachedRepositories } from "@/server/container";
 import { readJobMatchEnv } from "@/server/env";
 import { reportError } from "@/server/error-reporting";
 import { createRateLimit } from "@/server/rate-limit";
@@ -121,7 +121,7 @@ const guards: readonly Guard[] = [
 
 // Only the ports the evidence reads: never the products, which are site context only.
 const { experiences, projects, skills, caseStudies, languages, education, industries } =
-  repositories;
+  cachedRepositories;
 const evidenceRepositories: EvidenceRepositories = {
   experiences,
   projects,

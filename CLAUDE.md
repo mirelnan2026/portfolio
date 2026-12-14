@@ -57,7 +57,8 @@ their real status, architecture highlights); keep each status honest (✅ only w
 ## Architecture
 
 **Modular monolith** with a single style: layers with ports and adapters ([ADR 0001](docs/adr/0001-monorepo-layout.md),
-[0002](docs/adr/0002-layered-architecture.md)). One repo, one data model, one database, shipped as two apps. `domain`
+[0002](docs/adr/0002-layered-architecture.md)). One repo, one data model, one database, shipped as one app (the MCP server is a route of it,
+[ADR 0023](docs/adr/0023-mcp-server-as-a-route-in-the-web-app.md)). `domain`
 holds the model and the ports (repository interfaces); `db` is the outbound adapter; `ai` holds the use cases (Claude
 tools); `apps/*` are inbound adapters (HTTP, MCP) plus the composition root. Inside each package the folder layout
 fits its role (domain by role, db by tool, ai by capability, web by feature); the package template and the dependency
@@ -67,8 +68,7 @@ or data.
 pnpm workspaces + Turborepo. `apps/` = deployables, `packages/` = libraries, `tooling/` = shared config.
 
 ```
-apps/web           @mirelnan/web         Next.js App Router, React, TS, Tailwind v4, shadcn/ui (Vercel)
-apps/mcp-server    @mirelnan/mcp-server  MCP server (stdio), stage 3
+apps/web           @mirelnan/web         Next.js App Router, React, TS, Tailwind v4, shadcn/ui (Vercel); MCP at /api/mcp
 packages/domain    @mirelnan/domain      entities + zod schemas, repository interfaces, pure rules. No I/O.
 packages/cv-data   @mirelnan/cv-data     cv.ts — single source of truth for CV content (used by seed only)
 packages/db        @mirelnan/db          Drizzle schema, Postgres client, migrations, seed, repository implementations
@@ -87,7 +87,12 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   `attachDatabasePool` from `@vercel/functions` (releases idle clients before Fluid compute suspends; a no-op
   elsewhere) and exports `repositories`; `features/<feature>/queries.ts` (`server-only`) wraps each read in
   `"use cache"` + `cacheLife("max")`. Pages are prerendered at build from the database: the CV changes only through a
-  reseed, which ships with a deploy. `next build` needs `DATABASE_URL` (turbo.json declares it in `env` and hashes
+  reseed, which ships with a deploy. **The routes that read the CV at request time** (chat, job match, MCP) take
+  `cachedRepositories` from the container instead (`server/cached-repositories.ts`, `cachedReads`; owner decision,
+  2026-12-14, MCP step 2): the same ports, each read kept per server instance, calls in flight sharing one read, a
+  failed read never kept, a `structuredClone` for every caller, at most 100 results per method (slugs can come from a
+  visitor). Not `"use cache"` there: in a serverless route handler its in-memory entries are not guaranteed to outlive
+  the request, and some hosts do not store them at runtime (the installed Next docs). `next build` needs `DATABASE_URL` (turbo.json declares it in `env` and hashes
   `.env*.local`), so CI needs a database for the build. No `transpilePackages`: Turbopack compiles workspace packages.
 - Packages expose only what is listed in `exports` in their `package.json` (no deep imports).
 - Modules touching the DB or secrets import `server-only`.
@@ -144,6 +149,13 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   `sliceBoundaries` in its `eslint.config.js`, tested by `src/slice-boundaries.test.ts`; the recipe for a new
   capability is in its README.
 - AI tools are shared by the chat and the MCP server: defined once in `@mirelnan/ai`.
+- **MCP server** ([ADR 0023](docs/adr/0023-mcp-server-as-a-route-in-the-web-app.md), superseding 0001 in part; stage 3,
+  not built yet): a route of `apps/web`, `/api/mcp`, the feature slice `features/mcp/`; no `apps/mcp-server`.
+  Stateless Streamable HTTP, public with no auth, read-only: the CV tools through `runCvTool`, the site summary as a
+  resource, fit for a role only as the `assess_fit` prompt run by the client's model. It never calls a model and
+  never exposes job match. Guarded like the other routes: flag `MCP_ENABLED`, the `Origin` check the MCP spec
+  requires, rate limits per IP and for everyone (numbers in the environment), counters with numbers and fixed-list
+  values only (never a search's text), errors to the same Sentry project. Committed with the `web` scope.
 - **AI feature patterns** ([ADR 0019](docs/adr/0019-application-patterns-for-the-ai-features.md)): every feature
   that calls a model takes it through a port of its own (job match's `JobMatchModel`, the chat's `ChatModel`), never
   the Anthropic client; one adapter builds the request from the shared settings and reads the response, and the
@@ -221,7 +233,7 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
 - AI tool names: verb_noun snake_case (`get_profile`, `search_cv`). API routes: kebab-case nouns (`/api/job-match`).
 - TypeScript `strict` + `noUncheckedIndexedAccess`.
 - Conventional Commits, enforced by commitlint in the `commit-msg` hook: scope optional but one of `web`,
-  `mcp-server`, `domain`, `cv-data`, `db`, `ai`, `tooling`, `ci`, `deps` (`commitlint.config.mjs`). A new package
+  `domain`, `cv-data`, `db`, `ai`, `tooling`, `ci`, `deps` (`commitlint.config.mjs`). A new package
   means a new scope. `docs:` for prose only, `chore(tooling):` for shared tool config, `build:` for dependencies and
   build orchestration.
 - Migrations via `drizzle-kit generate` + `migrate` (never `push` against production). Seed is idempotent.

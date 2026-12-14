@@ -1,6 +1,7 @@
 # 0001. Monorepo layout: pnpm workspaces and Turborepo
 
-- Status: Accepted
+- Status: Accepted; superseded in part by [0023](0023-mcp-server-as-a-route-in-the-web-app.md) (the MCP server is
+  a route of the web app, not an app of its own)
 - Date: 2026-11-05
 
 ## Context
