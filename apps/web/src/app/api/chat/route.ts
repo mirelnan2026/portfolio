@@ -7,7 +7,7 @@ import { chatErrors } from "@/features/chat/messages";
 import { createAnthropicClient } from "@/server/anthropic";
 import { createChatStats } from "@/server/chat-stats";
 import { redisStatsStore } from "@/server/stats-store";
-import { repositories } from "@/server/container";
+import { cachedRepositories } from "@/server/container";
 import { readChatLimitEnv, readChatSigningEnv } from "@/server/env";
 import { reportError } from "@/server/error-reporting";
 import { createRateLimit } from "@/server/rate-limit";
@@ -66,7 +66,7 @@ const forEveryone = createRateLimit({
 
 // Only the ports the CV tools read: the products never reach the AI layer.
 const { profile, experiences, projects, skills, caseStudies, workflow, languages, education } =
-  repositories;
+  cachedRepositories;
 const cvRepositories: CvRepositories = {
   profile,
   experiences,

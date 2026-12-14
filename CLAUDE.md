@@ -87,7 +87,12 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   `attachDatabasePool` from `@vercel/functions` (releases idle clients before Fluid compute suspends; a no-op
   elsewhere) and exports `repositories`; `features/<feature>/queries.ts` (`server-only`) wraps each read in
   `"use cache"` + `cacheLife("max")`. Pages are prerendered at build from the database: the CV changes only through a
-  reseed, which ships with a deploy. `next build` needs `DATABASE_URL` (turbo.json declares it in `env` and hashes
+  reseed, which ships with a deploy. **The routes that read the CV at request time** (chat, job match, MCP) take
+  `cachedRepositories` from the container instead (`server/cached-repositories.ts`, `cachedReads`; owner decision,
+  2026-12-14, MCP step 2): the same ports, each read kept per server instance, calls in flight sharing one read, a
+  failed read never kept, a `structuredClone` for every caller, at most 100 results per method (slugs can come from a
+  visitor). Not `"use cache"` there: in a serverless route handler its in-memory entries are not guaranteed to outlive
+  the request, and some hosts do not store them at runtime (the installed Next docs). `next build` needs `DATABASE_URL` (turbo.json declares it in `env` and hashes
   `.env*.local`), so CI needs a database for the build. No `transpilePackages`: Turbopack compiles workspace packages.
 - Packages expose only what is listed in `exports` in their `package.json` (no deep imports).
 - Modules touching the DB or secrets import `server-only`.

@@ -93,7 +93,8 @@ src/
 ├─ components/ui/          shadcn/ui components on Base UI, with our accessibility fixes
 ├─ lib/                    the fonts (shared with global-error), security headers, deployment flags, the canonical origin, the 429 and 503 responses, formatElapsed, homePageHref (the
 │                          only link shape a server response may carry: chat chips, job match evidence)
-├─ server/                 env validation, the composition root, the rate limiter and the chat turn
+├─ server/                 env validation, the composition root (with cachedRepositories, the CV reads the AI
+│                          routes make, kept per instance), the rate limiter and the chat turn
 │                          signature (server-only; the signature functions are pure, see ADR 0010); error
 │                          reporting to Sentry and its pure event scrubber (ADR 0014); the daily counters'
 │                          store, shared by the AI features; the size-limited body reader every API route uses;
@@ -112,7 +113,15 @@ e2e/                       Playwright specs: axe on every page and theme and on 
 ```
 Neon (read-only role) → server/container.ts → features/portfolio/queries.ts ("use cache")
                                                   → app/page.tsx, opengraph-image.tsx, llms.txt/route.ts
+                                            → cachedRepositories (kept per instance)
+                                                  → app/api/chat, app/api/job-match (the MCP server next)
 ```
+
+The AI routes read the CV at request time, through `cachedRepositories` (`server/cached-repositories.ts`): the same
+ports, each read kept for the life of the server instance, since the CV changes only with a deploy. Calls in flight
+share one read, a failed read is never kept, every caller gets its own copy, and each method keeps at most 100
+results (a slug can come from a visitor). Next's `"use cache"` stays for the pages: in a serverless route handler its
+in-memory entries are not guaranteed to outlive the request.
 
 Every route is prerendered at build (`○ /`, `○ /llms.txt`, `● /opengraph-image/card`) and served from the CDN; the
 CV changes only through a reseed, which ships with a deploy. So `next build` needs `DATABASE_URL`, and on every
