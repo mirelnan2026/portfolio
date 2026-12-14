@@ -1,0 +1,73 @@
+# 0023. The MCP server is a route in the web app
+
+- Status: Accepted
+- Date: 2026-12-14
+- Supersedes: [0001](0001-monorepo-layout.md), in part: the MCP server is no longer an app of its own
+  (`apps/mcp-server`, stdio, bundled with tsup); the rest of 0001 stands
+
+## Context
+
+[ADR 0001](0001-monorepo-layout.md) planned the MCP server as a second app, `apps/mcp-server`: a Node program bundled
+with tsup and run over stdio, next to the Next.js site. An empty folder was left for it.
+
+A stdio server runs on the visitor's own machine: the client starts it as a child process. For this portfolio that
+means cloning the repository, installing Node and pnpm, and giving the process a database URL. The people the MCP
+server is for (recruiters and hiring managers, using Claude or another AI assistant) will not do that, and a database
+URL cannot be handed out. A **remote** server, added to the client as a URL, needs nothing on their side.
+
+A remote server needs what the site's API routes already have: the composition root with the repositories, rate
+limits per IP and for everyone, daily counters, error reporting to Sentry, a build-time flag, a deploy on every merge.
+A second deployable would copy all of it: a second Vercel project, its own environment variables, its own Sentry
+project ([ADR 0014](0014-error-monitoring-sentry.md) expected one), its own limits.
+
+## Decision
+
+- **The MCP server is a route of `apps/web`, `/api/mcp`**, built as the feature slice `features/mcp/`
+  ([ADR 0020](0020-feature-slices-and-one-way-dependencies.md)): the route lists its guards and wires the
+  dependencies, the feature holds the server. `apps/mcp-server/` is removed; the `mcp-server` commit scope goes with
+  it, and the MCP work is committed as `web`.
+- **Transport: Streamable HTTP, stateless.** Every request stands alone: no session id, no stream held open between
+  requests, nothing stored per client. Serverless instances share no memory, so a session would need a store, and
+  read-only tools over public data need none.
+- **Public, no authentication.** The data is the public CV and every tool is read-only. Abuse is bounded as on the
+  other routes: rate limits per IP and a daily limit for everyone, counted per environment, the numbers only in the
+  environment ([ADR 0022](0022-a-daily-limit-for-every-chat-visitor.md)). The `Origin` header is checked as the MCP
+  specification requires (a browser page must not reach the server through DNS rebinding). The flag `MCP_ENABLED`
+  hides it until launch ([ADR 0013](0013-build-time-feature-flags.md)).
+- **The server never calls a model.** It exposes the CV tools of `@mirelnan/ai` (`runCvTool`, the same definitions
+  and input schemas the chat uses) and the site's summary as a resource. Fit for a role is offered only as an MCP
+  **prompt**, `assess_fit`, which the client's own model runs with these tools. Job match is not exposed: it would
+  let any client spend the site's model budget. The AI cost of the MCP server is zero.
+- **Same rules as the chat for what it returns:** only registered sources, no phone number, no excluded topic
+  ([ADR 0006](0006-content-sources-and-projects.md)). The counters keep numbers and fixed-list values only: the
+  client's name is mapped to a fixed list, and the text of a search is never stored.
+- **One Sentry project**: errors from `/api/mcp` go to the web app's project, with MCP inputs and outputs left out
+  as they already are.
+
+## Alternatives considered
+
+- **A stdio app, as 0001 planned:** the standard way to run a local server, and easy to test, but only someone who
+  clones the repository can use it, and it needs database access on their machine. It may come back later as a thin
+  entry over the same feature, for local development only.
+- **A separate deployable for HTTP** (`apps/mcp-server` as its own Vercel project): a clean boundary, but it
+  duplicates the container, the limits, the counters, the monitoring and the deploy settings for one route. 0001's
+  own rule is to split a part out only when it needs its own scaling, deploy cadence or data; the MCP server needs
+  none of them.
+- **Sessions (stateful Streamable HTTP):** needed for server-to-client notifications and for resuming streams; the
+  tools need neither, and a session store adds a dependency and a failure mode.
+- **Authentication (OAuth):** protects private data; this data is public, and a login would keep away exactly the
+  people the server is for. The limits already bound the cost.
+- **Job match or a model call behind a tool:** the client would get an answer written by the site's model, at the
+  site's cost, outside the chat's limits. The `assess_fit` prompt gives the same use for free, with the client's model.
+
+## Consequences
+
+- (+) Added as a URL in any client that supports remote MCP servers; nothing to install.
+- (+) Reuses the composition root, the rate limits, the counters, Sentry, the flag and the deploy: one new route, no
+  new infrastructure.
+- (+) No model cost and no new secret.
+- (+) The tools stay defined once and shared by the chat and the MCP server (ADR 0002).
+- (−) MCP traffic shares the web app's function limits and database with the site; CV reads are cached to protect
+  the database and the Upstash quota.
+- (−) A public endpoint more to watch: its counters and limits are read with the others ([monitoring](../monitoring.md)).
+- (−) A client that only speaks stdio cannot use it until the optional stdio entry exists.
