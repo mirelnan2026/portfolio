@@ -42,7 +42,7 @@ vi.mock("@/server/error-reporting", () => ({ reportError: fake.reportError }));
 vi.mock("@/server/stats-store", () => ({ redisStatsStore: vi.fn() }));
 vi.mock("@/server/upstash", () => ({ upstashRedis: vi.fn() }));
 vi.mock("@/server/container", () => ({
-  repositories: Object.fromEntries(
+  cachedRepositories: Object.fromEntries(
     [
       "profile",
       "experiences",
