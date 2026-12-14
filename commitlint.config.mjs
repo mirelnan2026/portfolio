@@ -6,11 +6,7 @@ const config = {
   extends: ["@commitlint/config-conventional"],
   rules: {
     "header-max-length": [2, "always", 72],
-    "scope-enum": [
-      2,
-      "always",
-      ["web", "mcp-server", "domain", "cv-data", "db", "ai", "tooling", "ci", "deps"],
-    ],
+    "scope-enum": [2, "always", ["web", "domain", "cv-data", "db", "ai", "tooling", "ci", "deps"]],
   },
 };
 

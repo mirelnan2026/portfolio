@@ -18,7 +18,7 @@ for every claim, and accessibility, security and SEO rules enforced by tooling a
 | A skill filter with shareable links (`?skill=react`), section navigation, a share image                         | ✅ live    |
 | **Ask about me** — a Claude chat grounded in the CV through tool use, with source links                         | ✅ live    |
 | **Job match** — paste a job description, get requirement → evidence → match, weighted by the importance you set | ✅ live    |
-| **MCP server** — the same CV tools for Claude Desktop, Claude Code and other MCP clients                        | 🚧 planned |
+| **MCP server** — the same CV tools for Claude and other AI assistants, added by URL                             | 🚧 planned |
 
 ## Architecture highlights
 
@@ -38,6 +38,9 @@ for every claim, and accessibility, security and SEO rules enforced by tooling a
 - **Static by default.** The page is prerendered at build time from the database and served from the CDN; at run
   time only the dynamic AI routes query it.
 - **One set of AI tools.** The chat and the MCP server will share the same tool definitions (zod schema + handler).
+  The MCP server will be a route of the web app, not a second app: a public, read-only endpoint any AI assistant can
+  add by URL, reusing the site's rate limits and monitoring, and never calling a model, so it costs nothing to run
+  ([ADR 0023](docs/adr/0023-mcp-server-as-a-route-in-the-web-app.md)).
 - **Job match as a fixed two-step chain, not an agent.** One call extracts the requirements from the pasted job
   description; a second judges them against the CV's evidence without ever seeing the description, so instructions
   hidden in it cannot reach the judgement. The server checks every evidence id, the page builds every link from the
@@ -68,8 +71,8 @@ for every claim, and accessibility, security and SEO rules enforced by tooling a
 │  cv-data   │ │   db   │ │    ai    │
 └────────────┘ └───▲────┘ └────▲─────┘
                    │           │
-            ┌──────┴───────────┴───────┐
-            │ apps/web, apps/mcp-server │
+            ┌──────┴───────────┴────────┐
+            │ apps/web (site, API, MCP) │
             └───────────────────────────┘
 ```
 
@@ -175,13 +178,12 @@ chat's behaviour is measured, and the lessons are in [`docs/how-it-was-built.md`
 ```
 portfolio/
 ├─ apps/
-│  ├─ web/                  Next.js site and API routes (Vercel)
-│  └─ mcp-server/           MCP server exposing the CV tools (planned)
+│  └─ web/                  Next.js site, API routes and the MCP endpoint (Vercel)
 ├─ packages/
 │  ├─ domain/               Entities, zod schemas, repository interfaces, pure rules
 │  ├─ cv-data/              The CV as typed data, plus the generators that keep it in sync
 │  ├─ db/                   Drizzle schema, migrations, seed, repository implementations
-│  └─ ai/                   Claude tools and prompts, shared by the chat and MCP (planned)
+│  └─ ai/                   Claude tools and prompts, shared by the chat and MCP
 ├─ tooling/                 Shared TypeScript, ESLint and Prettier presets
 ├─ docs/adr/                Architecture Decision Records
 └─ .github/workflows/       CI: lint, typecheck, unit tests, build and Playwright + axe against a throwaway Postgres
