@@ -1095,20 +1095,28 @@ test.describe("the debug copy, off production only", () => {
   test("sits under the result's heading, before the coverage, so it is on screen when the result arrives", async ({
     page,
   }) => {
+    // The page scrolls smoothly to the result, and boxes read one after another while it moves are each from another
+    // scroll position: on CI the heading came out below the debug box (2026-12-14). Reduced motion makes the scroll
+    // instant, and the three tops are read in one evaluation, so the order is the layout's, not the timing's.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await analyseWith(page, mockResult);
     const debug = main(page).getByRole("complementary", { name: "Debug" });
     await expect(debug).toBeInViewport();
-    const heading = await main(page)
-      .getByRole("heading", { name: "Requirements and evidence" })
-      .boundingBox();
-    const debugBox = await debug.boundingBox();
-    const coverage = await main(page)
-      .getByText("How it is calculated")
-      .filter({ visible: true })
-      .first()
-      .boundingBox();
-    expect(heading && debugBox && heading.y < debugBox.y).toBe(true);
-    expect(debugBox && coverage && debugBox.y < coverage.y).toBe(true);
+    const elements = await Promise.all([
+      main(page).getByRole("heading", { name: "Requirements and evidence" }).elementHandle(),
+      debug.elementHandle(),
+      main(page)
+        .getByText("How it is calculated")
+        .filter({ visible: true })
+        .first()
+        .elementHandle(),
+    ]);
+    const [heading, debugTop, coverage] = await page.evaluate(
+      (nodes) => nodes.map((node) => node.getBoundingClientRect().top),
+      elements,
+    );
+    expect(heading).toBeLessThan(debugTop ?? Number.NEGATIVE_INFINITY);
+    expect(debugTop).toBeLessThan(coverage ?? Number.NEGATIVE_INFINITY);
   });
 
   test("is there when nothing was checkable too", async ({ page }) => {
