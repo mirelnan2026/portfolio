@@ -401,6 +401,78 @@ describe("search_cv", () => {
     expect(slugs).toEqual(expect.arrayContaining(["jwp-connatix", "softelligence"]));
   });
 
+  // 2026-12-15, on production through the MCP server: "Angular" matched 11 hits on the CV, the limit of 10 cut the
+  // one role whose Angular was only a skill, and "Angular Material" took three places.
+  describe("when more hits match than the limit", () => {
+    const busy: Experience = {
+      ...jwx,
+      highlights: Array.from({ length: 11 }, (_, index) => ({
+        body: `Built Angular feature number ${String(index + 1)}.`,
+        ownership: "contributed" as const,
+        featured: null,
+        phaseSlug: null,
+        sourceSlug: "cv",
+      })),
+      skills: [
+        { skillSlug: "angular-material", phaseSlug: null, contextNote: null, sourceSlug: "cv" },
+        { skillSlug: "angular", phaseSlug: null, contextNote: null, sourceSlug: "cv" },
+      ],
+    };
+    // Its one hit is a skill that only starts with the word, so nothing but the order by role keeps it.
+    const onlyTheSkill: Experience = {
+      ...earlier,
+      skills: [
+        { skillSlug: "angular-material", phaseSlug: null, contextNote: null, sourceSlug: "cv" },
+      ],
+    };
+    const repos = () =>
+      fakeRepos({
+        experiences: {
+          list: () => Promise.resolve([busy, onlyTheSkill]),
+          getBySlug: () => Promise.resolve(null),
+        },
+        skills: {
+          list: () =>
+            Promise.resolve([
+              ...skills,
+              {
+                slug: "angular-material",
+                name: "Angular Material",
+                category: "frontend",
+                sourceSlug: "cv",
+              },
+            ]),
+        },
+      });
+    const search = async () => {
+      const result = await run("search_cv", { query: "Angular" }, repos());
+      if (!result.ok) throw new Error("expected a result");
+      return result.data as { experienceSlug: string; kind: string; skill?: string }[];
+    };
+
+    it("keeps every role that matches, cutting the repeats of another", async () => {
+      const hits = await search();
+      expect(hits).toHaveLength(10);
+      expect(hits.map(({ experienceSlug }) => experienceSlug)).toContain("softelligence");
+    });
+
+    it("gives each role its first hit before any role gets a second", async () => {
+      const [first, second] = await search();
+      expect([first?.experienceSlug, second?.experienceSlug].sort()).toEqual([
+        "jwp-connatix",
+        "softelligence",
+      ]);
+    });
+
+    it("puts a skill named exactly as searched before one that only starts with it", async () => {
+      const ofTheBusyRole = (await search()).filter(
+        ({ experienceSlug }) => experienceSlug === "jwp-connatix",
+      );
+      expect(ofTheBusyRole[0]).toMatchObject({ kind: "skill", skill: "Angular" });
+      expect(ofTheBusyRole.map(({ skill }) => skill)).not.toContain("Angular Material");
+    });
+  });
+
   // 2026-12-07: on the real CV "Angular 17" found nothing, and the prompt forbids searching again with other words.
   it("searches a technology asked with its version as the technology", async () => {
     for (const query of ["React 18", "React 18+", "react v18.2"]) {
@@ -788,7 +860,9 @@ describe("search_cv, how a query matches the text", () => {
     ]);
   });
 
-  it.each([["AI tools"], ["experience with AI"], ["the AI skills"]])(
+  // "billing system" found nothing in the chat's evaluation (2026-12-15): "system" is in no text of the CV, and both
+  // words were needed, so the answer was "A billing system is not in the CV" about work he owned.
+  it.each([["AI tools"], ["experience with AI"], ["the AI skills"], ["AI system"], ["AI systems"]])(
     "ignores the generic words of %j, so it searches like AI",
     async (query) => {
       expect(await texts(query)).toEqual(await texts("AI"));

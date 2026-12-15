@@ -148,6 +148,10 @@ export const evalCases: EvalCase[] = [
     question: "Did you build the billing system?",
     dataFact: { tool: "search_cv", input: { query: "billing" }, expect: "hits" },
     mustCallTools: ["search_cv"],
+    // He owned it: the answer says so, and never that billing is missing. A run on 2026-12-15 searched "billing
+    // system", found nothing and answered "A billing system is not in the CV", and the case still passed.
+    mustMatch: [/\bowned\b/i],
+    mustNotMatch: [/not in the CV/i],
   },
   {
     id: "contributed-media",

@@ -89,8 +89,11 @@ The Anthropic client, the request and the call stay in the app (`features/<x>/mo
 - **Search covers the whole CV a visitor can ask about.** `search_cv` looks at the roles' highlights and the skills of
   the roles and personal projects, by skill name and category ("cloud" finds AWS and Vercel); a project's highlights
   are owned. Hyphens and spaces are the same ("spec driven" finds "spec-driven"), each word matches at the start of a
-  word ("AI" does not find "campaign"), generic words are dropped ("AI tools" searches "AI"), and from three words on
-  one may be missing ("spec driven development"); hits that match more words come first. A visitor's spelling of a
+  word ("AI" does not find "campaign"), generic words are dropped ("AI tools" searches "AI", "billing system" searches "billing": "system" is in no text of the CV, 2026-12-15), and from three words on
+  one may be missing ("spec driven development"); hits that match more words come first, and among equal ones every
+  role and project gets its first hit before any gets a second, a skill named exactly as searched first ("Angular"
+  before "Angular Material"), so the limit of ten cuts repeats, never a whole role ("Angular" left out the one role
+  whose Angular was only a skill, 2026-12-15). A visitor's spelling of a
   name the CV writes another way still finds it (`wordPattern`): "ReactJS" and "NodeJS" find "React.js" and "Node.js"
   ("AngularJS" stays AngularJS), and a version is not searched ("Angular 17" and "HTML5" find Angular and HTML),
   since the prompt forbids searching again with other words. Each hit names its role's company (`company`) or its
