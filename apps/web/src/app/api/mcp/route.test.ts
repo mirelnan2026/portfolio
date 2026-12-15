@@ -1,3 +1,4 @@
+import { toYearMonth } from "@mirelnan/domain";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
@@ -23,6 +24,8 @@ const fake = vi.hoisted(() => ({
   statsDeps: undefined as Record<string, unknown> | undefined,
   /** What the counters were told, in order. */
   counted: [] as unknown[][],
+  /** What the summary was written from. */
+  summaryArgs: undefined as unknown[] | undefined,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -35,6 +38,7 @@ vi.mock("@/features/mcp/stats", () => ({
       recordRefusal: (refusal: string) => fake.counted.push(["refusal", refusal]),
       recordTool: (name: string, outcome: string) => fake.counted.push(["tool", name, outcome]),
       recordExchange: (exchange: unknown) => fake.counted.push(["exchange", exchange]),
+      recordRead: (read: string, outcome: string) => fake.counted.push(["read", read, outcome]),
     };
   },
 }));
@@ -66,8 +70,23 @@ vi.mock("@/server/cached-repositories", () => ({
     return ports;
   },
 }));
+// Each read answers with its port's name, so the summary's records can be told apart.
+const reads = vi.hoisted(() => ({
+  profile: { get: () => Promise.resolve("profile") },
+  ...Object.fromEntries(
+    ["experiences", "projects", "skills", "caseStudies", "workflow", "education", "languages"].map(
+      (port) => [port, { list: () => Promise.resolve([port]) }],
+    ),
+  ),
+}));
 vi.mock("@/features/mcp/repositories", () => ({
-  withSlugsFromLists: (repos: unknown) => ({ withSlugs: repos }),
+  withSlugsFromLists: (repos: unknown) => ({ withSlugs: repos, ...reads }),
+}));
+vi.mock("@/features/portfolio/llms", () => ({
+  siteSummary: (...args: unknown[]) => {
+    fake.summaryArgs = args;
+    return "# Summary";
+  },
 }));
 vi.mock("@/features/mcp/handler", () => ({
   createMcpRequestHandler: (deps: Record<string, unknown>) => {
@@ -257,7 +276,26 @@ describe("/api/mcp, the wiring", () => {
         "workflow",
       ].sort(),
     );
-    expect(fake.handlerDeps?.repos).toEqual({ withSlugs: fake.cachedPorts });
+    expect(fake.handlerDeps?.repos).toMatchObject({ withSlugs: fake.cachedPorts });
+  });
+
+  it("writes the summary as /llms.txt does, from the server's own reads, with the tenure up to this month", async () => {
+    const text = await (fake.handlerDeps?.summary as () => Promise<string>)();
+    expect(text).toBe("# Summary");
+    expect(fake.summaryArgs).toEqual([
+      {
+        profile: "profile",
+        experiences: ["experiences"],
+        projects: ["projects"],
+        skills: ["skills"],
+        caseStudies: ["caseStudies"],
+        workflow: ["workflow"],
+        education: ["education"],
+        languages: ["languages"],
+      },
+      toYearMonth(new Date()),
+      "https://mirelnan.dev",
+    ]);
   });
 
   it("reports the server's errors under the mcp feature, with nothing else", () => {
@@ -288,11 +326,16 @@ describe("/api/mcp, the wiring", () => {
     expect(fake.reportError).toHaveBeenCalledExactlyOnceWith(error, { feature: "mcp-stats" });
   });
 
-  it("hands the server and the handler the counters for tool calls and answered requests", () => {
+  it("hands the server and the handler the counters for tool calls, reads and answered requests", () => {
     (fake.handlerDeps?.recordTool as (name: string, outcome: string) => void)("search_cv", "ok");
+    (fake.handlerDeps?.recordRead as (read: string, outcome: string) => void)(
+      "resource:summary",
+      "unavailable",
+    );
     (fake.handlerDeps?.recordExchange as (exchange: unknown) => void)({ status: 200, client: "x" });
     expect(fake.counted).toEqual([
       ["tool", "search_cv", "ok"],
+      ["read", "resource:summary", "unavailable"],
       ["exchange", { status: 200, client: "x" }],
     ]);
   });

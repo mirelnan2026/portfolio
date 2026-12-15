@@ -7,6 +7,9 @@ import {
 /** How a tool call ended: `runCvTool`'s error words, and `unavailable` for a failed read. */
 export type McpToolOutcome = "ok" | "not_found" | "invalid_input" | "unknown_tool" | "unavailable";
 
+/** What else the server offers besides the tools: the summary resource and the fit prompt. */
+export type McpRead = "resource:summary" | "prompt:assess_fit";
+
 /** Why a request was refused before the server read it: another site's page, or which limit. */
 export type McpRefusal = "origin" | "gate" | "global" | "minute" | "day" | "timeout";
 
@@ -52,7 +55,7 @@ export type McpStatsDeps = Omit<BufferedStatsCounterDeps, "feature">;
 
 /**
  * The MCP server's counters, in `mcp:stats:<env>:<day>` (ADR 0023's 2026-12-15 counters amendment): for traffic, the
- * requests answered, the clients and each tool call with how it ended; for security, the requests refused by
+ * requests answered, the clients, each tool call with how it ended and each read of the summary or the prompt; for security, the requests refused by
  * another site's page and by each limit. Numbers and fixed-list values only: never a search's text, a slug a client
  * sent or a client's own name.
  */
@@ -65,6 +68,10 @@ export function createMcpStats(deps: McpStatsDeps) {
     /** `name` is one of the registered tools: the SDK answers an unknown name itself. */
     recordTool(name: string, outcome: McpToolOutcome): void {
       count({ [`tool:${name}`]: 1, [`result:${outcome}`]: 1 });
+    },
+    /** A read of the summary or the prompt; the prompt never reads the CV, so it is never unavailable. */
+    recordRead(read: McpRead, outcome: "ok" | "unavailable"): void {
+      count(outcome === "ok" ? { [read]: 1 } : { [read]: 1, [`unavailable:${read}`]: 1 });
     },
     recordRefusal(refusal: McpRefusal): void {
       count({ [refusal === "origin" ? "refused:origin" : `limited:${refusal}`]: 1 });

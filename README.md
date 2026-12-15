@@ -40,7 +40,9 @@ for every claim, and accessibility, security and SEO rules enforced by tooling a
 - **One set of AI tools.** The chat and the MCP server will share the same tool definitions (zod schema + handler).
   The MCP server will be a route of the web app, not a second app: a public, read-only endpoint any AI assistant can
   add by URL, reusing the site's rate limits and monitoring, and never calling a model, so it costs nothing to run
-  ([ADR 0023](docs/adr/0023-mcp-server-as-a-route-in-the-web-app.md)).
+  ([ADR 0023](docs/adr/0023-mcp-server-as-a-route-in-the-web-app.md)). Besides the tools it offers the CV as one
+  Markdown resource (the text of `/llms.txt`), a prompt that checks a job description against the CV with the
+  client's own model, and, after each result, links to the places on the site that show it.
 - **Job match as a fixed two-step chain, not an agent.** One call extracts the requirements from the pasted job
   description; a second judges them against the CV's evidence without ever seeing the description, so instructions
   hidden in it cannot reach the judgement. The server checks every evidence id, the page builds every link from the
@@ -158,7 +160,8 @@ The live site is watched without keeping any conversation: no question, answer o
 - **Daily counters** in Redis, per environment: for the chat, the kind of each answer, how far conversations go,
   which records the chips link to; for job match, how requirements were matched, by importance and kind, and which
   records were cited; for both, visitors who left before the answer, rate limits reached, and the summed time and
-  cost; for the MCP server (being built), the clients, the tool calls and the requests refused, added up in memory
+  cost; for the MCP server (being built), the clients, the tool calls, the reads of its resource and prompt and the
+  requests refused, added up in memory
   and written at most every 20 seconds, so a flood costs no more than a quiet day.
 - **Errors** in Sentry (server side only), **real spending** in the Anthropic Console, **visits** in Vercel Web
   Analytics and **search** in Google Search Console.

@@ -1,7 +1,10 @@
+import { toYearMonth } from "@mirelnan/domain";
 import { waitUntil } from "@vercel/functions";
 import { createMcpRequestHandler } from "@/features/mcp/handler";
 import { withSlugsFromLists } from "@/features/mcp/repositories";
 import { createMcpStats, type McpRefusal } from "@/features/mcp/stats";
+import { siteSummary } from "@/features/portfolio/llms";
+import { siteUrl } from "@/lib/site";
 import { cachedReads } from "@/server/cached-repositories";
 import { repositories } from "@/server/container";
 import { readMcpLimitEnv } from "@/server/env";
@@ -121,14 +124,58 @@ const repos = withSlugsFromLists(
   }),
 );
 
+/**
+ * The resource `cv://summary`: the text of /llms.txt, written by the portfolio feature (which the MCP feature cannot
+ * import, ADR 0020) from the MCP server's own cached reads, with the tenure up to this month.
+ */
+async function summary(): Promise<string> {
+  const [
+    profileRecord,
+    experienceList,
+    projectList,
+    skillList,
+    caseStudyList,
+    workflowSteps,
+    educationList,
+    languageList,
+  ] = await Promise.all([
+    repos.profile.get(),
+    repos.experiences.list(),
+    repos.projects.list(),
+    repos.skills.list(),
+    repos.caseStudies.list(),
+    repos.workflow.list(),
+    repos.education.list(),
+    repos.languages.list(),
+  ]);
+  return siteSummary(
+    {
+      profile: profileRecord,
+      experiences: experienceList,
+      projects: projectList,
+      skills: skillList,
+      caseStudies: caseStudyList,
+      workflow: workflowSteps,
+      education: educationList,
+      languages: languageList,
+    },
+    toYearMonth(new Date()),
+    siteUrl,
+  );
+}
+
 const handleMcp = createMcpRequestHandler({
   repos,
+  summary,
   now: () => new Date(),
   reportError: (error) => {
     reportError(error, { feature: "mcp" });
   },
   recordTool: (name, outcome) => {
     mcpStats.recordTool(name, outcome);
+  },
+  recordRead: (read, outcome) => {
+    mcpStats.recordRead(read, outcome);
   },
   recordExchange: (exchange) => {
     mcpStats.recordExchange(exchange);

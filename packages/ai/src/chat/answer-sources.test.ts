@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { answerSources, type SourceCatalog, type ToolOutput } from "./answer-sources";
+import {
+  answerSources,
+  returnedSources,
+  type SourceCatalog,
+  type ToolOutput,
+} from "./answer-sources";
 
 // Fictitious records, shaped as the repositories and the tools return them.
 const catalog: SourceCatalog = {
@@ -312,5 +317,71 @@ describe("answerSources, limits", () => {
     const refusal =
       "That's covered by a confidentiality agreement, so I can describe the shape of the problem instead.";
     expect(sources(refusal, [listExperiences, listSkills])).toEqual([]);
+  });
+});
+
+describe("returnedSources", () => {
+  const returned = (outputs: ToolOutput[]) => returnedSources(outputs, catalog);
+
+  it("gives every record a tool returned, with no answer to match", () => {
+    expect(returned([listExperiences])).toEqual(
+      catalog.experiences.map(({ slug }) => `experience:${slug}`),
+    );
+  });
+
+  it("gives a role read in full and the skills that came back with it", () => {
+    const role = {
+      slug: "sware",
+      company: "Sware",
+      skills: [{ skillSlug: "ngxs" }, { skillSlug: "angular" }],
+    };
+    expect(returned([{ name: "get_experience", data: role }])).toEqual([
+      "experience:sware",
+      "skill:angular",
+      "skill:ngxs",
+    ]);
+  });
+
+  it("gives a search's roles and skills, the similar skills of a technology the CV lacks included", () => {
+    const hits = [
+      { kind: "highlight", experienceSlug: "ringier" },
+      { kind: "skill", skill: "React" },
+      { kind: "related", technology: "Vue.js", similarSkills: ["Angular", "React"] },
+    ];
+    expect(returned([{ name: "search_cv", data: hits }])).toEqual([
+      "experience:ringier",
+      "skill:angular",
+      "skill:react",
+    ]);
+  });
+
+  it("orders roles, then skills, then case studies, then the working method, each once", () => {
+    const study = { slug: "upgrade-sequencing", title: "Sequencing two risky upgrades" };
+    const steps = [{ slug: "specify", title: "Specify", body: "…", sourceSlug: "jwx-brief" }];
+    expect(
+      returned([
+        { name: "get_workflow", data: steps },
+        { name: "get_case_study", data: study },
+        { name: "list_skills", data: skillList.slice(0, 2) },
+        { name: "get_experience", data: { slug: "incorom", skills: [{ skillSlug: "angular" }] } },
+      ]),
+    ).toEqual([
+      "experience:incorom",
+      "skill:angular",
+      "skill:angularjs",
+      "case-study:upgrade-sequencing",
+      "workflow",
+    ]);
+  });
+
+  it("gives nothing for the profile, an unknown record or data of an unexpected shape", () => {
+    expect(
+      returned([
+        { name: "get_profile", data: { name: "Mirel Nan" } },
+        { name: "list_experiences", data: [{ slug: "not-a-role" }] },
+        { name: "search_cv", data: { not: "a list" } },
+        { name: "not_a_tool", data: summaries },
+      ]),
+    ).toEqual([]);
   });
 });

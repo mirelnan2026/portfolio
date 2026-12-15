@@ -158,3 +158,27 @@ export function answerSources(
   const ordered = [...named.sort((a, b) => a.at - b.at).map(({ source }) => source), ...read];
   return [...new Set(ordered)].slice(0, maxSources);
 }
+
+/**
+ * Every record the tools returned that has a place on the page, with no answer to match: the MCP server's links after
+ * a tool's result, where the answer is written by the client's model, out of reach. Roles, then skills, then case
+ * studies, each in the catalog's order (newest role first, the most important skill first), then the working method;
+ * each once. A record the catalog does not have is left out, as is the profile (the page has no section for it).
+ */
+export function returnedSources(outputs: readonly ToolOutput[], catalog: SourceCatalog): string[] {
+  const returned = returnedBy(outputs);
+  return [
+    ...catalog.experiences
+      .filter(({ slug }) => returned.experiences.has(slug))
+      .map(({ slug }) => `experience:${slug}`),
+    ...catalog.skills
+      .filter(({ slug, name }) => returned.skillSlugs.has(slug) || returned.skillNames.has(name))
+      .map(({ slug }) => `skill:${slug}`),
+    ...catalog.caseStudies
+      .filter(
+        ({ slug }) => returned.caseStudies.has(slug) || returned.readCaseStudies.includes(slug),
+      )
+      .map(({ slug }) => `case-study:${slug}`),
+    ...(returned.workflow ? ["workflow"] : []),
+  ];
+}

@@ -1,7 +1,8 @@
 # 0023. The MCP server is a route in the web app
 
 - Status: Accepted, amended 2026-12-15 ([the route and its limits](#amendment-2026-12-15-the-route-and-its-limits),
-  [the counters](#amendment-2026-12-15-the-counters))
+  [the counters](#amendment-2026-12-15-the-counters),
+  [the resource, the prompt and the links](#amendment-2026-12-15-the-resource-the-prompt-and-the-links))
 - Date: 2026-12-14
 - Supersedes: [0001](0001-monorepo-layout.md), in part: the MCP server is no longer an app of its own
   (`apps/mcp-server`, stdio, bundled with tsup); the rest of 0001 stands
@@ -143,3 +144,39 @@ refusals could not be counted. Counting only tool calls: cheap, but blind to the
 - (+) A flood of refusals costs no more Upstash commands than a quiet day; the limits can be checked against real use.
 - (−) The counts can miss the last seconds of an instance; `waitUntil` keeps a function alive up to 20 seconds after a
   request, which costs a little function time.
+
+## Amendment 2026-12-15: the resource, the prompt and the links
+
+**Context.** The decision above names a summary resource and the `assess_fit` prompt without their shape. The chat
+links each answer to the places on the site that show it (source chips, [ADR 0016](0016-source-chips-from-named-records.md));
+an MCP client's answer is written by its own model, out of the server's reach, so chips cannot follow it.
+
+**Decision** (owner decisions, 2026-12-15).
+
+- **Links after a result:** a tool result that returned roles, skills, case studies or the working method is followed
+  by a second text block, `{"links":[{"label","url"}]}`: every record returned (`returnedSources`, no answer to
+  match), roles first, then skills by importance, case studies and the working method, at most 10, as absolute links
+  built by code from the records' names and the page's anchors, the chat's (`lib/source-links.ts`). The result's JSON
+  is unchanged, so the tool descriptions stay shared with the chat. The profile gets none. A failed read of the names
+  costs the links, never the result.
+- **`cv://summary`:** the text of `/llms.txt` (`siteSummary`), Markdown, from the server's own cached reads, so the
+  site and the resource cannot differ. A failed read answers a fixed word, `unavailable`, and is reported.
+- **`assess_fit`:** job match's rules ([ADR 0018](0018-job-match-as-a-two-step-chain.md)) for the client's model: one
+  argument, the job description (at most 10 000 characters, job match's limit), placed in tags as data; requirements
+  marked required or nice to have; what a CV cannot show left for the interview; Strong, Partial or Missing from the
+  tools only, never from general knowledge; years from the tenure the tools give; the evidence cited with its link;
+  a table, never a percentage or a score. The server reads nothing for it and calls no model.
+- **Counted:** `resource:summary` (and `unavailable:resource:summary`) and `prompt:assess_fit`; never the description.
+
+**Alternatives considered.** No links in the results, only in the resource: a smaller step, but a recruiter's
+assistant could not point to the role or skill it talks about. Links inside the result's JSON: changes the shape the
+shared descriptions promise. A free-form prompt with only the grounding rule: shorter, but answers would differ from
+client to client and could carry a percentage, which job match never shows.
+
+**Consequences.**
+
+- (+) A client's answer can cite the page itself, as the chat's chips do; the links are built by code, never by a
+  model.
+- (+) The resource and `/llms.txt` are one function: a change to the summary reaches both.
+- (−) A result costs three cached reads more for the names (kept per instance, so Neon is read once).
+- (−) The prompt's rules are followed by a model the site does not control: it guides, it cannot enforce.

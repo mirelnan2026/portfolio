@@ -16,16 +16,17 @@ src/
 │                          /job-match is the page, behind the same flag (a ternary: off, `notFound()`);
 │                          /api/mcp lists the MCP server's guards (flag, Origin, JSON, everyone's limit
 │                          configured, the instance gate, everyone's limit before the client's) and wires
-│                          its own cached reads into the handler
+│                          its own cached reads into the handler, and cv://summary through siteSummary
 ├─ features/portfolio/     the portfolio feature
 │  ├─ queries.ts           every read, cached ("use cache" + cacheLife("max")), server-only
 │  ├─ *.ts                 pure, tested helpers: highlights, timeline, skills, case studies, metadata,
-│  │                       structured data, llms.txt, format (years, durations, tenure)
+│  │                       structured data, llms.ts (siteSummary: /llms.txt and the MCP server's
+│  │                       cv://summary), format (years, durations, tenure)
 │  └─ components/          the sections; Server Components unless they need the browser
 ├─ features/chat/          the chat: request.ts parses and verifies the request before the model,
 │                          turn.ts runs the tool-use loop (timeout, step limit, cancellation, generic errors),
 │                          handler.ts turns one request into a signed answer and its source links
-│                          (ADR 0016; tested with a fake client), source-links.ts labels and links each chip;
+│                          (ADR 0016; tested with a fake client);
 │                          messages.ts holds the error lines both sides know, client.ts the browser's pure logic
 │                          (request body, reading a reply, limits, the elapsed time), suggestions.ts the
 │                          "Try asking" questions (each an evaluation case), components/chat-panel.tsx the panel,
@@ -93,7 +94,11 @@ src/
 │                          malformed request) and counts each answered request with the client's name
 │                          from its handshake; repositories.ts answers getBySlug from the kept list;
 │                          stats.ts, the fields of mcp:stats (clients by a fixed list, tool calls and how
-│                          they ended, refusals by limit), over the buffered counter
+│                          they ended, reads of the summary and the prompt, refusals by limit), over the
+│                          buffered counter; a result that names records is followed by their absolute links
+│                          (returnedSources, lib/source-links.ts, at most 10); the resource cv://summary (the
+│                          text of /llms.txt, passed in by the route) and the prompt assess_fit
+│                          (assess-fit.ts: job match's rules for the client's own model)
 ├─ components/             shared pieces of content (take one away and an object disappears): card.tsx (the
 │                          one card surface), disclosure.tsx (every "Show all / Show fewer" toggle),
 │                          external-link.tsx (every link to a new tab), error-notice.tsx (what both error
@@ -107,7 +112,9 @@ src/
 │                          alternates them)
 ├─ components/ui/          shadcn/ui components on Base UI, with our accessibility fixes
 ├─ lib/                    the fonts (shared with global-error), security headers, deployment flags, the canonical origin, the 429 and 503 responses, formatElapsed, homePageHref (the
-│                          only link shape a server response may carry: chat chips, job match evidence)
+│                          only link shape a server response may carry: chat chips, job match evidence),
+│                          source-links.ts (a source id as a label and its place on the page: the chat's
+│                          chips and the MCP server's links)
 ├─ server/                 env validation, the composition root (with cachedRepositories, the CV reads the AI
 │                          routes make, kept per instance), the rate limiter and the chat turn
 │                          signature (server-only; the signature functions are pure, see ADR 0010); error

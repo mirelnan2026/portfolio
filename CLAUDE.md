@@ -150,13 +150,27 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   capability is in its README.
 - AI tools are shared by the chat and the MCP server: defined once in `@mirelnan/ai`.
 - **MCP server** ([ADR 0023](docs/adr/0023-mcp-server-as-a-route-in-the-web-app.md), superseding 0001 in part; stage 3,
-  being built: the server, its route and its counters, behind the flag; the resource and the prompt next): a route of `apps/web`, `/api/mcp`, the feature slice `features/mcp/`; no `apps/mcp-server`.
+  being built: the server, its route, its counters, the resource and the prompt, behind the flag; the site card and the
+  launch next): a route of `apps/web`, `/api/mcp`, the feature slice `features/mcp/`; no `apps/mcp-server`.
   Stateless Streamable HTTP, public with no auth, read-only: the CV tools through `runCvTool`, the site summary as a
   resource, fit for a role only as the `assess_fit` prompt run by the client's model. It never calls a model and
   never exposes job match. `features/mcp/server.ts` (`createMcpServer(deps)`, one per request) registers the chat's
   eight tools with its descriptions and zod input schemas (`cvToolInputSchemas`), read-only annotations, the answer as
   JSON text; a tool error is a fixed word (`not_found`, `unavailable` for a failed read, which is reported), never an
-  error's message, since the SDK would send a thrown one to the client. `features/mcp/handler.ts` serves it with the
+  error's message, since the SDK would send a thrown one to the client. **Links after a result** (owner decision,
+  2026-12-15, ADR 0023's resource-and-prompt amendment): a result that returned roles, skills, case studies or the
+  working method is followed by a second text block, `{"links":[{label,url}]}`, at most 10, absolute
+  (`https://mirelnan.dev/#…`), from `returnedSources` (`@mirelnan/ai`: every record returned, no answer to match) and
+  `lib/source-links.ts` (shared with the chat's chips); the result's JSON is unchanged; `get_profile` gets none and
+  reads no names; a failed read of the names costs the links, never the result (reported). **`cv://summary`**
+  (`text/markdown`): `siteSummary` from `features/portfolio/llms.ts` (the text of `/llms.txt`, so the two cannot
+  differ), built by the route over the server's own cached reads and passed in as `summary` (features do not import
+  each other); a failed read is a `ProtocolError` "unavailable", reported. **`assess_fit`** (owner decision,
+  2026-12-15: job match's rules), `features/mcp/assess-fit.ts`: one argument, `job_description` (trimmed, 1 to
+  10 000 characters), returned in `<job_description>` tags as data, with the rules: requirements required or nice to
+  have, what a CV cannot show left for the interview, Strong / Partial / Missing from the tools only, years from
+  `list_skills`' tenure, owned only when the tools say so, evidence cited with its link, a table, no percentage or
+  score. It reads nothing; the client's model runs the tools. `features/mcp/handler.ts` serves it with the
   SDK's `createMcpHandler` (2025-era clients served statelessly, no `subscriptions/listen`, 32 KB body, GET and DELETE
   `405`; malformed requests are not reported, a failure building the server and any other `5xx` are);
   `features/mcp/repositories.ts` answers `getBySlug` from the kept list over the route's own `cachedReads`. The route
@@ -170,7 +184,8 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   `maxDuration`) and 120 times a UTC day; a lower bound, never retried. Fields: `requests`, `response:4xx|5xx`,
   `client:<category>` (a fixed list matched on the name from `initialize`, read through the SDK's deprecated
   `getClientVersion`, the one place a 2025-era client's name is kept; never the name itself), `tool:<name>`,
-  `result:<outcome>`, `refused:origin`, `limited:<gate|global|minute|day|timeout>` (the route's `counted` guards). Guarded like the other routes: flag `MCP_ENABLED`, the `Origin` check the MCP spec
+  `result:<outcome>`, `resource:summary` and `prompt:assess_fit` (`unavailable:resource:summary` for a failed read),
+  `refused:origin`, `limited:<gate|global|minute|day|timeout>` (the route's `counted` guards). Guarded like the other routes: flag `MCP_ENABLED`, the `Origin` check the MCP spec
   requires, rate limits per IP and for everyone (numbers in the environment), counters with numbers and fixed-list
   values only (never a search's text), errors to the same Sentry project. Committed with the `web` scope.
 - **AI feature patterns** ([ADR 0019](docs/adr/0019-application-patterns-for-the-ai-features.md)): every feature
@@ -591,7 +606,7 @@ checks accessibility.
   or the workflow read in full; each once, at most four. The handler loads the names through the injected
   `sourceCatalog` only for an answer written with tools (a failure, or a read over 2 s, since the database has no query timeout, means no chips, reported, never a failed
   answer),
-  and `sourceLinks` (`features/chat/source-links.ts`) builds each label and link from the page's anchors. The links go
+  and `sourceLinks` (`lib/source-links.ts`, shared with the MCP server's links) builds each label and link from the page's anchors. The links go
   **next to** the signed turn, not inside it: they never go back to the model, so nothing needs to trust them later,
   and the signed fields stay as they are. The browser keeps them per answer, never sends them back, and accepts only a
   label and a link to a place on the home page (`/#…` or `/?skill=…#…`), each link once. The panel renders them (`components/source-chips.tsx`) as a
@@ -674,8 +689,8 @@ Technical quality, people-first content, structured data and AI search (GEO). Re
 - **Share image and AI search:** `app/opengraph-image.tsx`, a 1200×630 card drawn with `next/og` from the profile
   (dark-theme colours in hex, since the renderer has no OKLCH; Geist; alt text from the profile through
   `generateImageMetadata`, served at `/opengraph-image/card`), `twitter:card summary_large_image`;
-  `app/llms.txt/route.ts` renders the site as Markdown from `features/portfolio/llms.ts` (owned highlights marked
-  "(owned)", products left out). All prerendered from the cached reads.
+  `app/llms.txt/route.ts` renders the site as Markdown from `features/portfolio/llms.ts` (`siteSummary`, owned
+  highlights marked "(owned)", products left out; the MCP server's `cv://summary` is the same text). All prerendered from the cached reads.
 - **Content:** facts only from the data; one `h1`, descriptive headings and link text, meaningful `alt`.
 - **Verified by:** Lighthouse SEO = 100 (desktop and mobile); the Playwright tests for title, description, canonical,
   robots, JSON-LD and `robots.txt`/`sitemap.xml`/`llms.txt`. Google Search Console (a Domain property verified by a

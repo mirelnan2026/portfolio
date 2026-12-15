@@ -4,10 +4,13 @@ import type {
   Experience,
   Language,
   Profile,
+  Project,
+  Skill,
   WorkflowStep,
+  YearMonth,
 } from "@mirelnan/domain";
 import { tenureLabel, yearRange } from "./format";
-import type { SkillItem } from "./skills";
+import { type SkillItem, skillGroups, topSkills } from "./skills";
 
 export interface LlmsInput {
   profile: Profile;
@@ -88,4 +91,29 @@ export function llmsTxt(input: LlmsInput): string {
     "",
   );
   return lines.join("\n");
+}
+
+/** The records the site summary is written from, as the repositories return them. */
+export interface SiteRecords {
+  profile: Profile;
+  experiences: Experience[];
+  projects: Project[];
+  skills: Skill[];
+  caseStudies: CaseStudy[];
+  workflow: WorkflowStep[];
+  education: Education[];
+  languages: Language[];
+}
+
+/** How many skills the summary states: the page's top skills, always visible. */
+const summarySkillCount = 12;
+
+/**
+ * The site summary from the records: /llms.txt, and the MCP server's `cv://summary` (passed in by `app/`), so the two
+ * cannot differ. The skills are the page's top 12, with their tenure up to `currentMonth`.
+ */
+export function siteSummary(records: SiteRecords, currentMonth: YearMonth, url: string): string {
+  const { projects, skills, ...rest } = records;
+  const groups = skillGroups(skills, records.experiences, projects, currentMonth);
+  return llmsTxt({ ...rest, skills: topSkills(groups, skills, summarySkillCount), url });
 }
