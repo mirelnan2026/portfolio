@@ -4,7 +4,7 @@ import "server-only";
 export const statsTtlSeconds = 90 * 24 * 60 * 60;
 
 /** The features that keep daily counters, each under its own key prefix. */
-export type StatsFeature = "chat" | "jobmatch";
+export type StatsFeature = "chat" | "jobmatch" | "mcp";
 
 /** The part of the Redis client the counters use: increments in one round trip, and the key's expiry. */
 export interface StatsStore {

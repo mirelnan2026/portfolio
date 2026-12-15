@@ -20,6 +20,23 @@ const fake = vi.hoisted(() => ({
   handlerDeps: undefined as Record<string, unknown> | undefined,
   reportError: vi.fn(),
   cachedPorts: undefined as Record<string, unknown> | undefined,
+  statsDeps: undefined as Record<string, unknown> | undefined,
+  /** What the counters were told, in order. */
+  counted: [] as unknown[][],
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@vercel/functions", () => ({ waitUntil: () => undefined }));
+vi.mock("@/server/upstash", () => ({ upstashRedis: () => ({}) }));
+vi.mock("@/features/mcp/stats", () => ({
+  createMcpStats: (deps: Record<string, unknown>) => {
+    fake.statsDeps = deps;
+    return {
+      recordRefusal: (refusal: string) => fake.counted.push(["refusal", refusal]),
+      recordTool: (name: string, outcome: string) => fake.counted.push(["tool", name, outcome]),
+      recordExchange: (exchange: unknown) => fake.counted.push(["exchange", exchange]),
+    };
+  },
 }));
 
 vi.mock("@/server/rate-limit", () => ({
@@ -98,6 +115,7 @@ beforeEach(() => {
   fake.gate = null;
   fake.gateAsked = 0;
   fake.handle.mockClear();
+  fake.counted.length = 0;
 });
 
 afterEach(() => {
@@ -127,6 +145,7 @@ describe("POST /api/mcp, the checks before the server", () => {
     expect(fake.gateAsked).toBe(1);
     expect(fake.asked).toEqual(["mcp-global", "mcp-minute", "mcp-day"]);
     expect(fake.handle).toHaveBeenCalledExactlyOnceWith(request);
+    expect(fake.counted).toEqual([]);
   });
 
   it("lets this site's own page through", async () => {
@@ -139,6 +158,7 @@ describe("POST /api/mcp, the checks before the server", () => {
     expect(fake.gateAsked).toBe(0);
     expect(fake.asked).toEqual([]);
     expect(fake.handle).not.toHaveBeenCalled();
+    expect(fake.counted).toEqual([["refusal", "origin"]]);
   });
 
   it("refuses a body that is not JSON (415) before any limit", async () => {
@@ -146,6 +166,8 @@ describe("POST /api/mcp, the checks before the server", () => {
     expect(response.status).toBe(415);
     expect(fake.gateAsked).toBe(0);
     expect(fake.asked).toEqual([]);
+    // A client's mistake, not a signal: not counted.
+    expect(fake.counted).toEqual([]);
   });
 
   it("turns a flood away at the instance's gate, before any Upstash limit", async () => {
@@ -154,24 +176,27 @@ describe("POST /api/mcp, the checks before the server", () => {
     expect(response.status).toBe(429);
     expect(fake.asked).toEqual([]);
     expect(fake.handle).not.toHaveBeenCalled();
+    expect(fake.counted).toEqual([["refusal", "gate"]]);
   });
 
   it.each([
-    ["mcp-global", ["mcp-global"]],
-    ["mcp-minute", ["mcp-global", "mcp-minute"]],
-    ["mcp-day", ["mcp-global", "mcp-minute", "mcp-day"]],
-  ])("stops at %s and asks no limit after it", async (name, asked) => {
+    ["mcp-global", ["mcp-global"], "global"],
+    ["mcp-minute", ["mcp-global", "mcp-minute"], "minute"],
+    ["mcp-day", ["mcp-global", "mcp-minute", "mcp-day"], "day"],
+  ])("stops at %s, asks no limit after it and counts it", async (name, asked, counted) => {
     fake.limits.set(name, tooMany());
     const response = await POST(message());
     expect(response.status).toBe(429);
     expect(fake.asked).toEqual(asked);
     expect(fake.handle).not.toHaveBeenCalled();
+    expect(fake.counted).toEqual([["refusal", counted]]);
   });
 
-  it("passes a 503 of a limit that cannot answer in time on as it is", async () => {
+  it("passes a 503 of a limit that cannot answer in time on as it is, counted as a timeout", async () => {
     fake.limits.set("mcp-minute", new Response(null, { status: 503 }));
     expect((await POST(message())).status).toBe(503);
     expect(fake.handle).not.toHaveBeenCalled();
+    expect(fake.counted).toEqual([["refusal", "timeout"]]);
   });
 });
 
@@ -199,6 +224,8 @@ describe("POST /api/mcp, everyone's limit not configured", () => {
       expect(fake.handle).not.toHaveBeenCalled();
       expect(fake.reportError).toHaveBeenCalledOnce();
       expect(fake.reportError).toHaveBeenCalledWith(expect.any(Error), { feature: "mcp" });
+      // The owner's configuration, reported to Sentry: not a refusal to count.
+      expect(fake.counted).toEqual([]);
     },
   );
 });
@@ -242,5 +269,31 @@ describe("/api/mcp, the wiring", () => {
 
   it("stops within 30 seconds", () => {
     expect(maxDuration).toBe(30);
+  });
+
+  it("writes the counters at most every 20 s and 120 times a day per instance, the window inside maxDuration", () => {
+    expect(fake.statsDeps).toMatchObject({ windowMs: 20_000, maxWritesPerDay: 120 });
+    // The write that ends a window waits in `waitUntil`: past maxDuration the platform would stop it first.
+    expect(fake.statsDeps?.windowMs as number).toBeLessThan(maxDuration * 1000);
+  });
+
+  it("counts by environment, development without one", () => {
+    expect(fake.statsDeps?.environment).toBe("development");
+  });
+
+  it("reports a failed counter write under its own feature", () => {
+    fake.reportError.mockClear();
+    const error = new Error("upstash");
+    (fake.statsDeps?.reportError as (error: unknown) => void)(error);
+    expect(fake.reportError).toHaveBeenCalledExactlyOnceWith(error, { feature: "mcp-stats" });
+  });
+
+  it("hands the server and the handler the counters for tool calls and answered requests", () => {
+    (fake.handlerDeps?.recordTool as (name: string, outcome: string) => void)("search_cv", "ok");
+    (fake.handlerDeps?.recordExchange as (exchange: unknown) => void)({ status: 200, client: "x" });
+    expect(fake.counted).toEqual([
+      ["tool", "search_cv", "ok"],
+      ["exchange", { status: 200, client: "x" }],
+    ]);
   });
 });

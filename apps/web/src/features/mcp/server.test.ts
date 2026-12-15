@@ -105,6 +105,7 @@ const deps = (overrides: Partial<McpServerDeps> = {}): McpServerDeps => ({
   repos: fakeRepos(),
   now: () => new Date("2026-11-15T12:00:00Z"),
   reportError: () => undefined,
+  recordTool: () => undefined,
   ...overrides,
 });
 
@@ -223,6 +224,14 @@ describe("MCP server", () => {
     expect(reportError).not.toHaveBeenCalled();
   });
 
+  it("counts no call the SDK refused before the tool ran", async () => {
+    const recordTool = vi.fn();
+    const client = await connect(deps({ recordTool }));
+    await client.callTool({ name: "get_experience", arguments: { slug: "Not A Slug" } });
+    await client.callTool({ name: "list_products", arguments: {} }).catch(() => undefined);
+    expect(recordTool).not.toHaveBeenCalled();
+  });
+
   it("runs a tool that takes no input when the client sends no arguments", async () => {
     const result = await (await connect()).callTool({ name: "get_workflow" });
     expect(JSON.parse(textOf(result))).toEqual(workflow);
@@ -244,5 +253,21 @@ describe("MCP server", () => {
     expect(result.isError).toBe(true);
     expect(textOf(result)).toBe(JSON.stringify({ error: "unavailable" }));
     expect(reportError).toHaveBeenCalledExactlyOnceWith(error);
+  });
+});
+
+describe("createMcpServer, counting the tool calls", () => {
+  it("counts each call by tool and how it ended, never its input", async () => {
+    const recordTool = vi.fn();
+    const repos = { ...fakeRepos(), profile: { get: () => Promise.reject(new Error("down")) } };
+    const client = await connect(deps({ repos, recordTool }));
+    await client.callTool({ name: "search_cv", arguments: { query: "angular" } });
+    await client.callTool({ name: "get_experience", arguments: { slug: "nowhere" } });
+    await client.callTool({ name: "get_profile", arguments: {} });
+    expect(recordTool.mock.calls).toEqual([
+      ["search_cv", "ok"],
+      ["get_experience", "not_found"],
+      ["get_profile", "unavailable"],
+    ]);
   });
 });

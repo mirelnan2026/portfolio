@@ -90,7 +90,10 @@ src/
 │                          client over its in-memory transport; handler.ts serves it over HTTP with the
 │                          SDK's createMcpHandler (stateless, 2025-era clients too, no subscriptions, 32 KB
 │                          body; reports a failure building the server and any other 5xx, never a client's
-│                          malformed request); repositories.ts answers getBySlug from the kept list
+│                          malformed request) and counts each answered request with the client's name
+│                          from its handshake; repositories.ts answers getBySlug from the kept list;
+│                          stats.ts, the fields of mcp:stats (clients by a fixed list, tool calls and how
+│                          they ended, refusals by limit), over the buffered counter
 ├─ components/             shared pieces of content (take one away and an object disappears): card.tsx (the
 │                          one card surface), disclosure.tsx (every "Show all / Show fewer" toggle),
 │                          external-link.tsx (every link to a new tab), error-notice.tsx (what both error
@@ -113,6 +116,8 @@ src/
 │                          request-guards.ts (firstRefusal over a route's checks in order, sameOrigin 403,
 │                          noOtherSite for a route other programs call, jsonContentType 415);
 │                          instance-gate.ts, a limit in the instance's memory checked before any Upstash one;
+│                          buffered-stats-counter.ts, daily counters added up in memory and written at most
+│                          once a window, for a route whose requests come in floods (the MCP server);
 │                          withinTime, for reads that have no timeout of their own
 └─ instrumentation.ts      starts Sentry once per server instance (Node.js runtime) and reports errors that
                            escape a route or a render

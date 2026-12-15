@@ -158,7 +158,8 @@ The live site is watched without keeping any conversation: no question, answer o
 - **Daily counters** in Redis, per environment: for the chat, the kind of each answer, how far conversations go,
   which records the chips link to; for job match, how requirements were matched, by importance and kind, and which
   records were cited; for both, visitors who left before the answer, rate limits reached, and the summed time and
-  cost.
+  cost; for the MCP server (being built), the clients, the tool calls and the requests refused, added up in memory
+  and written at most every 20 seconds, so a flood costs no more than a quiet day.
 - **Errors** in Sentry (server side only), **real spending** in the Anthropic Console, **visits** in Vercel Web
   Analytics and **search** in Google Search Console.
 

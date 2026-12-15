@@ -150,7 +150,7 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   capability is in its README.
 - AI tools are shared by the chat and the MCP server: defined once in `@mirelnan/ai`.
 - **MCP server** ([ADR 0023](docs/adr/0023-mcp-server-as-a-route-in-the-web-app.md), superseding 0001 in part; stage 3,
-  being built: the server and its route, behind the flag; the counters next): a route of `apps/web`, `/api/mcp`, the feature slice `features/mcp/`; no `apps/mcp-server`.
+  being built: the server, its route and its counters, behind the flag; the resource and the prompt next): a route of `apps/web`, `/api/mcp`, the feature slice `features/mcp/`; no `apps/mcp-server`.
   Stateless Streamable HTTP, public with no auth, read-only: the CV tools through `runCvTool`, the site summary as a
   resource, fit for a role only as the `assess_fit` prompt run by the client's model. It never calls a model and
   never exposes job match. `features/mcp/server.ts` (`createMcpServer(deps)`, one per request) registers the chat's
@@ -163,7 +163,14 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   (ADR 0023's 2026-12-15 amendment): flag `404`, `noOtherSite` (no `Origin` passes, another site's `403`), JSON `415`,
   everyone's limit configured `503`, the instance's in-memory gate (60 a minute), then `mcp-global`
   (`MCP_GLOBAL_DAILY_LIMIT`) **before** `mcp-minute` (10) and `mcp-day` (80), so a used-up day costs no Upstash
-  command; an Upstash timeout denies; `maxDuration` 30. Guarded like the other routes: flag `MCP_ENABLED`, the `Origin` check the MCP spec
+  command; an Upstash timeout denies; `maxDuration` 30. **Counters** (ADR 0023's 2026-12-15 counters amendment):
+  `features/mcp/stats.ts` over `server/buffered-stats-counter.ts` (`createBufferedStatsCounter`): the fields are added
+  up in the instance's memory and written to `mcp:stats:<env>:<day>` at most every 20 s (the first after a quiet
+  window at once, the rest by the write that ends it, kept alive by `waitUntil`, so the window stays under
+  `maxDuration`) and 120 times a UTC day; a lower bound, never retried. Fields: `requests`, `response:4xx|5xx`,
+  `client:<category>` (a fixed list matched on the name from `initialize`, read through the SDK's deprecated
+  `getClientVersion`, the one place a 2025-era client's name is kept; never the name itself), `tool:<name>`,
+  `result:<outcome>`, `refused:origin`, `limited:<gate|global|minute|day|timeout>` (the route's `counted` guards). Guarded like the other routes: flag `MCP_ENABLED`, the `Origin` check the MCP spec
   requires, rate limits per IP and for everyone (numbers in the environment), counters with numbers and fixed-list
   values only (never a search's text), errors to the same Sentry project. Committed with the `web` scope.
 - **AI feature patterns** ([ADR 0019](docs/adr/0019-application-patterns-for-the-ai-features.md)): every feature

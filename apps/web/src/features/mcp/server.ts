@@ -9,6 +9,7 @@ import {
 import { toYearMonth } from "@mirelnan/domain";
 import { type CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import { siteUrl } from "@/lib/site";
+import type { McpToolOutcome } from "./stats";
 
 export interface McpServerDeps {
   /** The ports the tools may read; `products` is not one of them, so product text never leaves through MCP. */
@@ -17,6 +18,8 @@ export interface McpServerDeps {
   now: () => Date;
   /** Error monitoring (ADR 0014), injected: the server does not know Sentry. Gets the error alone. */
   reportError: (error: unknown) => void;
+  /** Counts a tool call and how it ended (the counters, injected); never its input. */
+  recordTool: (name: string, outcome: McpToolOutcome) => void;
 }
 
 /** How the server names itself to a client in the handshake. */
@@ -72,8 +75,10 @@ async function callTool(
     // A failed read (the database, most likely). The SDK would send the error's message to the client, so the
     // client gets a fixed word and Sentry gets the error.
     deps.reportError(error);
+    deps.recordTool(name, "unavailable");
     return failure("unavailable");
   }
+  deps.recordTool(name, result.ok ? "ok" : result.error);
   return result.ok
     ? { content: [{ type: "text", text: JSON.stringify(result.data) }] }
     : failure(result.error);

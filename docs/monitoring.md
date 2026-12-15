@@ -10,14 +10,14 @@ count, a time or an error. What visitors actually asked cannot be read back, on 
 
 ## Where the signals are
 
-| Source                           | What it shows                                                                                                    | Kept                               |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| Vercel → Logs                    | one `chat_turn` line per chat question, one `job_match` line per analysis; server errors (`chat turn failed: …`) | short (the plan's log retention)   |
-| Upstash → Data Browser           | the daily counters, `chat:stats:<env>:<YYYY-MM-DD>` and `jobmatch:stats:<env>:<YYYY-MM-DD>`                      | 90 days after the day's last write |
-| Sentry (`portfolio-web`)         | server errors, tagged `feature: chat`, `chat-stats`, `job-match` or `job-match-stats`, by environment            | the free plan's retention          |
-| Anthropic Console → Usage / Cost | what each workspace really spent (production key: `portfolio-production`)                                        | the console's history              |
-| Vercel → Web Analytics           | page views, referrers, countries, devices (cookieless)                                                           | the plan's retention               |
-| Google Search Console            | indexing, search queries, Core Web Vitals from real visitors                                                     | 16 months                          |
+| Source                           | What it shows                                                                                                               | Kept                               |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Vercel → Logs                    | one `chat_turn` line per chat question, one `job_match` line per analysis; server errors (`chat turn failed: …`)            | short (the plan's log retention)   |
+| Upstash → Data Browser           | the daily counters, `chat:stats:<env>:<YYYY-MM-DD>`, `jobmatch:stats:<env>:<YYYY-MM-DD>` and `mcp:stats:<env>:<YYYY-MM-DD>` | 90 days after the day's last write |
+| Sentry (`portfolio-web`)         | server errors, tagged `feature: chat`, `chat-stats`, `job-match`, `job-match-stats`, `mcp` or `mcp-stats`, by environment   | the free plan's retention          |
+| Anthropic Console → Usage / Cost | what each workspace really spent (production key: `portfolio-production`)                                                   | the console's history              |
+| Vercel → Web Analytics           | page views, referrers, countries, devices (cookieless)                                                                      | the plan's retention               |
+| Google Search Console            | indexing, search queries, Core Web Vitals from real visitors                                                                | 16 months                          |
 
 Environments are kept apart everywhere: production, `preview` (pull requests) and `development` (local runs) have
 their own Redis keys, their own Sentry environment and their own Vercel log filter. Test on a preview: on
@@ -187,6 +187,37 @@ the CV has: reproduce it on a preview and add an evaluation case); a `rule:<rule
 `unlisted:technology` growing (tools the lists do not know: their names come only from the owner's own
 analyses, through "Copy debug data" on a preview, whose rows carry `checks`).
 
+## The MCP server's counters
+
+`/api/mcp` (behind `MCP_ENABLED`) logs no line: it calls no model, and its requests are many and small. It counts into
+`mcp:stats:<env>:<YYYY-MM-DD>` with the same rules (90 days, numbers and fixed-list values only, never a search's
+text, a slug a client sent, an IP or a client's own name), with one difference
+([ADR 0023's counters amendment](adr/0023-mcp-server-as-a-route-in-the-web-app.md#amendment-2026-12-15-the-counters)):
+each instance adds the fields up in memory and writes them at most every 20 seconds and 120 times a day, so a flood
+of refusals costs no more Upstash commands than a quiet day. The counts are a lower bound: an instance stopped before
+its write loses its last seconds.
+
+| Field                                                             | What it counts                                                                                                   |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `requests`, `response:4xx`, `response:5xx`                        | requests that passed every check and the server answered, and those it answered with an error                    |
+| `client:<category>`                                               | connections by client (`claude-code`, `claude`, `cursor`, `vscode`, `chatgpt`, `windsurf`, `inspector`, `other`) |
+| `tool:<name>`, `result:<outcome>`                                 | tool calls by tool, and how they ended (`ok`, `not_found`, `invalid_input`, `unavailable`)                       |
+| `refused:origin`                                                  | requests from another site's page (a browser), refused before any limit                                          |
+| `limited:gate`, `limited:global`, `limited:minute`, `limited:day` | requests refused by the instance's gate and by each limit (a 429)                                                |
+| `limited:timeout`                                                 | requests refused because Upstash did not answer in time (a 503)                                                  |
+
+`client:<category>` counts a 2025-era client once per connection (it names itself only in `initialize`). A tool call
+the SDK refuses before the tool runs (an input that fails the schema, a tool that does not exist) is in `requests` but
+not in `tool:*`.
+
+Signals to watch: any `limited:global` (every client's allowance ran out: a good day or someone at work; the same
+day's `limited:gate` and `limited:minute` tell which); `limited:gate` above a few (a flood reached one instance);
+`refused:origin` above zero (a page on another site tried to use the server through its visitors' browsers);
+`limited:timeout` or `response:5xx` above zero (Upstash or the server failing: Sentry, `feature: mcp`); a high
+`result:not_found` share against `tool:get_*` (clients guess slugs instead of listing first: the tool descriptions);
+`result:unavailable` (the database failing). A new Sentry issue with `feature: mcp-stats` means the counters could not
+be written; the server itself is unaffected.
+
 ## What to look for
 
 | Signal                                                | Likely meaning                                                                                          | First thing to check                                                                                                      |
@@ -217,7 +248,8 @@ analyses, through "Copy debug data" on a preview, whose rows carry `checks`).
 - **Daily for the first seven days after a feature launches,** then weekly: its hash, Sentry, and the Console's usage
   against its `costMicroUsd`.
 - **Weekly (five minutes):** the last seven production hashes of both features (turns or analyses, outcomes,
-  abandoned, limited, cost), open Sentry issues, the Anthropic usage page against the counters' cost.
+  abandoned, limited, cost), and of the MCP server once it is launched (requests, clients, limited), open Sentry
+  issues, the Anthropic usage page against the counters' cost.
 - **Monthly:** Web Analytics (visits, referrers) next to the chat's `question:1` (how many conversations are started),
   Search Console (queries, indexing, Core Web Vitals).
 
