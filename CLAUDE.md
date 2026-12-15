@@ -171,7 +171,9 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   have, what a CV cannot show left for the interview, Strong / Partial / Missing from the tools only, years from
   `list_skills`' tenure, owned only when the tools say so, evidence cited with its link, a table, no percentage or
   score. It reads nothing; the client's model runs the tools. **The `/mcp` page** (owner decision, 2026-12-15: a page
-  of documentation, "MCP" in the header after "Job match"): `app/mcp/page.tsx` behind `MCP_ENABLED` (a ternary,
+  of documentation; its link "MCP server" in the footer after "Accessibility", passed by the root layout through
+  `SiteFooter`'s `pages` behind the flag, moved there from the header the same day: with two page links the header's
+  inline row no longer fit): `app/mcp/page.tsx` behind `MCP_ENABLED` (a ternary,
   `notFound()` off; metadata and the sitemap entry behind the same comparison), `features/mcp/components/mcp-guide.tsx`
   (the address with `CopyEndpoint`, example questions, each client's setup, the reference, limits and privacy). The
   reference is never written by hand: the tools come from `cvToolDefinitions` through `toolReference`

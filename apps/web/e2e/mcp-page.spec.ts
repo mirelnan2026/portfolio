@@ -33,17 +33,24 @@ test("documents every tool the server registers, the resource and the prompt", a
   ).toBeVisible();
 });
 
-test("the header links the page and marks it while it is open", async ({ page, isMobile }) => {
+test("the footer links the page after the accessibility statement; the header does not", async ({
+  page,
+  isMobile,
+}) => {
   await page.goto("/");
+  const footer = page.getByRole("contentinfo");
+  expect((await footer.getByRole("link").allInnerTexts()).slice(-2)).toEqual([
+    "Accessibility",
+    "MCP server",
+  ]);
+  if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
   const nav = page.getByRole("navigation", { name: "Sections" }).filter({ visible: true });
-  if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
-  await nav.getByRole("link", { name: "MCP", exact: true }).click();
+  await expect(nav.getByRole("link", { name: /MCP/ })).toHaveCount(0);
+  if (isMobile) await page.keyboard.press("Escape");
+
+  await footer.getByRole("link", { name: "MCP server" }).click();
   await expect(page).toHaveURL(/\/mcp$/);
-  if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
-  await expect(nav.getByRole("link", { name: "MCP", exact: true })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
 test("nothing scrolls sideways at 320px", async ({ page }) => {
