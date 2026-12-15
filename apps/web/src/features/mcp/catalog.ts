@@ -1,5 +1,5 @@
 import { siteUrl } from "@/lib/site";
-import { jobDescriptionMaxLength } from "./assess-fit";
+import { jobDescriptionMaxLength, jobDescriptionMinLength } from "./assess-fit";
 
 /**
  * What the MCP server offers besides its tools, described once: the server registers them with these words and the
@@ -31,6 +31,7 @@ export const assessFitPromptInfo = {
   argument: {
     name: "job_description",
     description: "The job description: its requirements and responsibilities.",
+    minLength: jobDescriptionMinLength,
     maxLength: jobDescriptionMaxLength,
   },
 } as const;
@@ -38,6 +39,7 @@ export const assessFitPromptInfo = {
 /**
  * The requests each network address may make, which the route's limiters enforce and the /mcp page states, so the
  * two cannot differ. Everyone's daily allowance is not here: its number stays in the environment (a public figure
- * would say how many requests take the server offline for the day).
+ * would say how many requests take the server offline for the day). Raised from 10 and 80 on 2026-12-15 (ADR 0023's
+ * limits amendment): one `assess_fit` run on a real job description made 15 requests in a minute, and 5 were refused.
  */
-export const mcpAddressLimits = { perMinute: 10, perDay: 80 } as const;
+export const mcpAddressLimits = { perMinute: 30, perDay: 200 } as const;

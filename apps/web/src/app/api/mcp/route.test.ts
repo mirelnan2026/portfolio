@@ -250,10 +250,10 @@ describe("POST /api/mcp, everyone's limit not configured", () => {
 });
 
 describe("/api/mcp, the wiring", () => {
-  it("sets the limits decided: 10 a minute and 80 a day per client, everyone's from the environment", () => {
+  it("sets the limits decided: 30 a minute and 200 a day per client, everyone's from the environment", () => {
     const byName = new Map(fake.policies.map((policy) => [policy.name, policy]));
-    expect(byName.get("mcp-minute")).toMatchObject({ requests: 10, window: "1 m" });
-    expect(byName.get("mcp-day")).toMatchObject({ requests: 80, window: "24 h" });
+    expect(byName.get("mcp-minute")).toMatchObject({ requests: 30, window: "1 m" });
+    expect(byName.get("mcp-day")).toMatchObject({ requests: 200, window: "24 h" });
     const global = byName.get("mcp-global");
     expect(global).toMatchObject({ window: "24 h", by: "everyone" });
     expect((global?.requests as () => number)()).toBe(500);

@@ -1,6 +1,6 @@
 import { cvToolNames } from "@mirelnan/ai";
 import { expect, test } from "@playwright/test";
-import { mcpAddressLimits } from "@/features/mcp/catalog";
+import { assessFitPromptInfo, mcpAddressLimits } from "@/features/mcp/catalog";
 
 /*
  * The MCP server's documentation page, on the production build (CI builds it with MCP_ENABLED=true). The server itself
@@ -129,6 +129,21 @@ test("the footer links the page after the accessibility statement; the header do
   await footer.getByRole("link", { name: "MCP server" }).click();
   await expect(page).toHaveURL(/\/mcp$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+// Claude Code passes a prompt command's arguments split at spaces: a pasted description reached assess_fit as its
+// first word (2026-12-15). The page says how to ask for a fit check there, and the prompt's lengths from its constant.
+test("tells Claude Code users to paste a job description into a message", async ({ page }) => {
+  await page.goto("/mcp");
+  const claudeCode = page
+    .getByRole("article")
+    .filter({ has: page.getByRole("heading", { name: "Claude Code" }) });
+  await expect(claudeCode).toContainText(
+    "For a fit check, paste the job description into a message.",
+  );
+  await expect(page.getByRole("region", { name: "Prompt" })).toContainText(
+    `From ${assessFitPromptInfo.argument.minLength.toLocaleString("en-US")} to ${assessFitPromptInfo.argument.maxLength.toLocaleString("en-US")} characters.`,
+  );
 });
 
 test("states the limits the route enforces, from the same constant", async ({ page }) => {
