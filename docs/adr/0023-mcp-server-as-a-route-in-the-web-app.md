@@ -2,7 +2,8 @@
 
 - Status: Accepted, amended 2026-12-15 ([the route and its limits](#amendment-2026-12-15-the-route-and-its-limits),
   [the counters](#amendment-2026-12-15-the-counters),
-  [the resource, the prompt and the links](#amendment-2026-12-15-the-resource-the-prompt-and-the-links))
+  [the resource, the prompt and the links](#amendment-2026-12-15-the-resource-the-prompt-and-the-links),
+  [the clients set out](#amendment-2026-12-15-the-clients-set-out))
 - Date: 2026-12-14
 - Supersedes: [0001](0001-monorepo-layout.md), in part: the MCP server is no longer an app of its own
   (`apps/mcp-server`, stdio, bundled with tsup); the rest of 0001 stands
@@ -180,3 +181,34 @@ client to client and could carry a percentage, which job match never shows.
 - (+) The resource and `/llms.txt` are one function: a change to the summary reaches both.
 - (−) A result costs three cached reads more for the names (kept per instance, so Neon is read once).
 - (−) The prompt's rules are followed by a model the site does not control: it guides, it cannot enforce.
+
+## Amendment 2026-12-15: the clients set out
+
+**Context.** The limits per network address (10 a minute, 80 a day) assume one address per person. Claude's custom
+connectors connect from Anthropic's cloud on every Claude client (claude.ai, the desktop and mobile apps), from
+addresses all of Anthropic's customers share (Anthropic's own documentation, checked 2026-12-15); ChatGPT's connect
+from OpenAI's cloud. Everyone using one of them would share one allowance, and a few conversations, at 3 to 7 requests
+each, use it up. The MCP server is a showcase, secondary to the CV, the chat and job match.
+
+**Decision** (owner decision, 2026-12-15: a few features that work well, scaled later, rather than many that do not).
+The `/mcp` page and the home page's card set out only clients that connect from the visitor's own machine: Claude Code
+and VS Code, plus "another client by its URL". The server is unchanged: a cloud client still connects, under the same
+limits, and the page says that such a client reaches them sooner. To be reconsidered when the counters
+(`client:claude`, `limited:minute`, `limited:day`) show demand from the cloud.
+
+**Alternatives considered.**
+
+- Every client set out, the same limits: nothing to build, but the page would promise a connector that fails after a
+  few conversations.
+- Higher limits for the address ranges Anthropic publishes: the connectors would work for more people and the address
+  cannot be forged (Vercel's network sets it), but it is code with a security effect to keep in step with the
+  published list; kept as the next step if the counters ask for it.
+- No limit per address, only everyone's: one client could use up the day for all.
+- A sign-in per person: correct limits, but against this ADR's public, no-auth decision, and a sign-up for reading a
+  CV.
+
+**Consequences.**
+
+- (+) The page promises only what works for each visitor; nothing to keep in step.
+- (+) The higher-limit option stays open: nothing here has to be undone.
+- (−) No demonstration without installing anything: a visitor without Claude Code or VS Code cannot try it.

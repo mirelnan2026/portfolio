@@ -11,7 +11,7 @@ export function McpCard() {
       <LinkCard
         href="/mcp"
         title="Use my CV from your AI assistant"
-        description="Connect Claude, VS Code or ChatGPT to the CV through MCP."
+        description="Connect Claude Code or VS Code to the CV through MCP."
         icon={PlugIcon}
         headingLevel={3}
       />

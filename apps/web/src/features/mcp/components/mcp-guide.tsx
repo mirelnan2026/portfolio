@@ -37,7 +37,9 @@ const examples = [
 
 /**
  * The /mcp page's content: what the MCP server is, how to add it to each client (steps checked against each client's
- * own documentation on 2026-12-15), and its reference. The tools, the resource and the prompt are read from the same
+ * own documentation on 2026-12-15), and its reference. Only clients that connect from the visitor's own machine are
+ * set out (owner decision, 2026-12-15): Claude's custom connectors and ChatGPT connect from their provider's cloud,
+ * so everyone using them shares one network address and its limits; few features that work well, scaled later. The tools, the resource and the prompt are read from the same
  * definitions the server registers, so the page cannot drift from what a client lists.
  */
 export function McpGuide() {
@@ -65,19 +67,6 @@ export function McpGuide() {
         <SectionHeading id="connect">Connect your assistant</SectionHeading>
         <div className="@container">
           <div className="grid gap-4 @2xl:grid-cols-2">
-            <ClientSetup title="Claude (web and desktop apps)">
-              <ol className="flex list-decimal flex-col gap-1 pl-5 text-prose">
-                <li>
-                  Open Customize, then Connectors, and select + Add, then Add custom connector.
-                </li>
-                <li>Paste the address, select Continue, choose No sign-in, then Add.</li>
-                <li>In a chat, turn it on from + and Connectors.</li>
-              </ol>
-              <p className="text-sm text-muted-foreground">
-                Free plans can add one custom connector. On Team and Enterprise plans, an owner adds
-                it in Organization settings, Connectors.
-              </p>
-            </ClientSetup>
             <ClientSetup title="Claude Code">
               <CodeBlock label="Copy the Claude Code command">{claudeCodeCommand}</CodeBlock>
               <p className="text-sm text-muted-foreground">
@@ -91,13 +80,6 @@ export function McpGuide() {
                 <code className="font-mono">.mcp.json</code>):
               </p>
               <CodeBlock label="Copy the VS Code configuration">{vsCodeConfig}</CodeBlock>
-            </ClientSetup>
-            <ClientSetup title="ChatGPT">
-              <p className="text-prose">
-                On ChatGPT Business, Enterprise and Edu, on the web: in Plugins, select +, then Add
-                custom MCP server, paste the address with no authentication, and create it as a
-                plugin. An admin or owner adds it.
-              </p>
             </ClientSetup>
           </div>
         </div>
@@ -199,6 +181,11 @@ export function McpGuide() {
             {mcpAddressLimits.perDay} a day; one question to an assistant takes 3 to 7. Every client
             together also shares a daily allowance. Past a limit the answer is 429, with the time to
             wait in Retry-After.
+          </li>
+          <li>
+            An assistant that connects from its provider&apos;s cloud, rather than from your
+            machine, shares one network address with everyone using it, so it reaches the limits
+            sooner.
           </li>
           <li>
             A request from a page on another site is refused (403), as the MCP specification asks.

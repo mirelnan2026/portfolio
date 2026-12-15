@@ -251,7 +251,7 @@ be written; the server itself is unaffected.
 - **Daily for the first seven days after a feature launches,** then weekly: its hash, Sentry, and the Console's usage
   against its `costMicroUsd`.
 - **Weekly (five minutes):** the last seven production hashes of both features (turns or analyses, outcomes,
-  abandoned, limited, cost), and of the MCP server once it is launched (requests, clients, limited), open Sentry
+  abandoned, limited, cost), and of the MCP server (requests, clients, limited), open Sentry
   issues, the Anthropic usage page against the counters' cost.
 - **Monthly:** Web Analytics (visits, referrers) next to the chat's `question:1` (how many conversations are started),
   Search Console (queries, indexing, Core Web Vitals).
