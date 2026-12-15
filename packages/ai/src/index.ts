@@ -8,7 +8,7 @@ export type { SourceCatalog, ToolOutput } from "./chat/answer-sources";
 export { buildChatPrompt } from "./chat/prompt";
 
 // The CV tools, shared by the chat and the MCP server.
-export { cvToolNames, runCvTool } from "./cv-tools/cv-tools";
+export { cvToolInputSchemas, cvToolNames, runCvTool } from "./cv-tools/cv-tools";
 export type { CvRepositories, ToolResult } from "./cv-tools/cv-tools";
 export { cvToolDefinitions } from "./cv-tools/tool-definitions";
 export type { ToolDefinition } from "./cv-tools/tool-definitions";

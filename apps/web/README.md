@@ -79,6 +79,12 @@ src/
 │                          contract.ts is everything that leaves the pipeline (the response, the error body,
 │                          the failures by name, the analysis as counted), so the handler, the page and
 │                          stats.ts (the fields an analysis adds to jobmatch:stats) never import each other
+├─ features/mcp/           the MCP server (ADR 0023; no route yet): server.ts builds one McpServer per
+│                          request over the chat's eight CV tools (its descriptions and input schemas,
+│                          read-only annotations, run through runCvTool), the answer as JSON text, a tool
+│                          error as a fixed word ({"error":"not_found"}, "unavailable" for a failed read,
+│                          reported, never its message); never calls a model; tested with the SDK's real
+│                          client over its in-memory transport
 ├─ components/             shared pieces of content (take one away and an object disappears): card.tsx (the
 │                          one card surface), disclosure.tsx (every "Show all / Show fewer" toggle),
 │                          external-link.tsx (every link to a new tab), error-notice.tsx (what both error

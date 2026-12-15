@@ -150,10 +150,13 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   capability is in its README.
 - AI tools are shared by the chat and the MCP server: defined once in `@mirelnan/ai`.
 - **MCP server** ([ADR 0023](docs/adr/0023-mcp-server-as-a-route-in-the-web-app.md), superseding 0001 in part; stage 3,
-  not built yet): a route of `apps/web`, `/api/mcp`, the feature slice `features/mcp/`; no `apps/mcp-server`.
+  being built: the server, no route yet): a route of `apps/web`, `/api/mcp`, the feature slice `features/mcp/`; no `apps/mcp-server`.
   Stateless Streamable HTTP, public with no auth, read-only: the CV tools through `runCvTool`, the site summary as a
   resource, fit for a role only as the `assess_fit` prompt run by the client's model. It never calls a model and
-  never exposes job match. Guarded like the other routes: flag `MCP_ENABLED`, the `Origin` check the MCP spec
+  never exposes job match. `features/mcp/server.ts` (`createMcpServer(deps)`, one per request) registers the chat's
+  eight tools with its descriptions and zod input schemas (`cvToolInputSchemas`), read-only annotations, the answer as
+  JSON text; a tool error is a fixed word (`not_found`, `unavailable` for a failed read, which is reported), never an
+  error's message, since the SDK would send a thrown one to the client. Guarded like the other routes: flag `MCP_ENABLED`, the `Origin` check the MCP spec
   requires, rate limits per IP and for everyone (numbers in the environment), counters with numbers and fixed-list
   values only (never a search's text), errors to the same Sentry project. Committed with the `web` scope.
 - **AI feature patterns** ([ADR 0019](docs/adr/0019-application-patterns-for-the-ai-features.md)): every feature
