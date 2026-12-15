@@ -1076,7 +1076,7 @@ the owner `DATABASE_URL` into the app): set the reader URL by hand.
 - **ESLint 10**. `eslint-config-next` wraps `eslint-plugin-react` and `eslint-plugin-import` for ESLint 10 itself, and
   `jsx-a11y` works unwrapped, so no `@eslint/compat`. Their peer ranges stop at ESLint 9:
   `peerDependencyRules.allowedVersions` in `pnpm-workspace.yaml` allows 10 for exactly those three plugins.
-- **Next.js 16.4.x** (exact, `eslint-config-next` the same version, in `@mirelnan/eslint-config`), React 19.3.x exact,
+- **Next.js 16.5.x** (exact, `eslint-config-next` the same version, in `@mirelnan/eslint-config`), React 19.3.x exact,
   Tailwind 4.3.x exact with `@tailwindcss/turbopack` (Tailwind as a Turbopack loader, no PostCSS config).
   `next.config.ts`: `cacheComponents: true` (prerendered by default, `"use cache"` for cached data, instead of
   route-level ISR `revalidate`) with `partialPrefetching: true`, `agentRules: false` (no generated `AGENTS.md`). The
