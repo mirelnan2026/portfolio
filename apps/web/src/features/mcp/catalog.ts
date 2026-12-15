@@ -34,3 +34,10 @@ export const assessFitPromptInfo = {
     maxLength: jobDescriptionMaxLength,
   },
 } as const;
+
+/**
+ * The requests each network address may make, which the route's limiters enforce and the /mcp page states, so the
+ * two cannot differ. Everyone's daily allowance is not here: its number stays in the environment (a public figure
+ * would say how many requests take the server offline for the day).
+ */
+export const mcpAddressLimits = { perMinute: 10, perDay: 80 } as const;

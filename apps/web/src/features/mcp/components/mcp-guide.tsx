@@ -2,7 +2,13 @@ import { cvToolDefinitions } from "@mirelnan/ai";
 import type { ReactNode } from "react";
 import { Card } from "@/components/card";
 import { SectionHeading } from "@/components/section-heading";
-import { assessFitPromptInfo, mcpEndpoint, mcpServerInfo, summaryResource } from "../catalog";
+import {
+  assessFitPromptInfo,
+  mcpAddressLimits,
+  mcpEndpoint,
+  mcpServerInfo,
+  summaryResource,
+} from "../catalog";
 import { toolReference } from "../reference";
 import { CodeBlock } from "./code-block";
 
@@ -189,9 +195,10 @@ export function McpGuide() {
         <SectionHeading id="limits">Limits and privacy</SectionHeading>
         <ul className="flex list-disc flex-col gap-2 pl-5 text-prose">
           <li>
-            Each network address can make 10 requests a minute and 80 a day; one question to an
-            assistant takes 3 to 7. Every client together also shares a daily allowance. Past a
-            limit the answer is 429, with the time to wait in Retry-After.
+            Each network address can make {mcpAddressLimits.perMinute} requests a minute and{" "}
+            {mcpAddressLimits.perDay} a day; one question to an assistant takes 3 to 7. Every client
+            together also shares a daily allowance. Past a limit the answer is 429, with the time to
+            wait in Retry-After.
           </li>
           <li>
             A request from a page on another site is refused (403), as the MCP specification asks.

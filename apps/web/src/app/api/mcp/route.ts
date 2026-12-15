@@ -1,5 +1,6 @@
 import { toYearMonth } from "@mirelnan/domain";
 import { waitUntil } from "@vercel/functions";
+import { mcpAddressLimits } from "@/features/mcp/catalog";
 import { createMcpRequestHandler } from "@/features/mcp/handler";
 import { withSlugsFromLists } from "@/features/mcp/repositories";
 import { createMcpStats, type McpRefusal } from "@/features/mcp/stats";
@@ -100,10 +101,23 @@ const guards: readonly Guard[] = [
     "global",
   ),
   counted(
-    createRateLimit({ name: "mcp-minute", requests: 10, window: "1 m", ...policy }),
+    createRateLimit({
+      name: "mcp-minute",
+      requests: mcpAddressLimits.perMinute,
+      window: "1 m",
+      ...policy,
+    }),
     "minute",
   ),
-  counted(createRateLimit({ name: "mcp-day", requests: 80, window: "24 h", ...policy }), "day"),
+  counted(
+    createRateLimit({
+      name: "mcp-day",
+      requests: mcpAddressLimits.perDay,
+      window: "24 h",
+      ...policy,
+    }),
+    "day",
+  ),
 ];
 
 // The MCP server's own cache of the CV reads (MCP step 2), apart from the chat's and job match's, so its traffic

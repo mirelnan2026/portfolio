@@ -1,5 +1,6 @@
 import { cvToolNames } from "@mirelnan/ai";
 import { expect, test } from "@playwright/test";
+import { mcpAddressLimits } from "@/features/mcp/catalog";
 
 /*
  * The MCP server's documentation page, on the production build (CI builds it with MCP_ENABLED=true). The server itself
@@ -109,6 +110,13 @@ test("the footer links the page after the accessibility statement; the header do
   await footer.getByRole("link", { name: "MCP server" }).click();
   await expect(page).toHaveURL(/\/mcp$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+test("states the limits the route enforces, from the same constant", async ({ page }) => {
+  await page.goto("/mcp");
+  await expect(page.getByRole("region", { name: "Limits and privacy" })).toContainText(
+    `${String(mcpAddressLimits.perMinute)} requests a minute and ${String(mcpAddressLimits.perDay)} a day`,
+  );
 });
 
 test("nothing scrolls sideways at 320px", async ({ page }) => {
