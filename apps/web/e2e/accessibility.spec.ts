@@ -24,6 +24,7 @@ const pages = [
   "/?skill=nextjs",
   "/accessibility",
   "/job-match",
+  "/mcp",
   "/no-such-page",
 ];
 
@@ -48,7 +49,7 @@ for (const path of pages) {
 }
 
 // What axe cannot see: text spacing (1.4.12) and focus under the sticky header or without an outline (2.4.11, 2.4.7).
-for (const path of ["/", "/accessibility", "/job-match"]) {
+for (const path of ["/", "/accessibility", "/job-match", "/mcp"]) {
   test(`${path} keeps every text whole with WCAG text spacing`, async ({ page }) => {
     await page.goto(path);
     expect(await textCutBySpacing(page)).toEqual([]);

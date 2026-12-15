@@ -14,7 +14,8 @@ src/
 │                          the share image, /llms.txt, /api/health; /api/job-match is a composition root
 │                          (flag, guards in order, the evidence's six ports, the model, the counters);
 │                          /job-match is the page, behind the same flag (a ternary: off, `notFound()`);
-│                          /api/mcp lists the MCP server's guards (flag, Origin, JSON, everyone's limit
+│                          /mcp is the MCP server's documentation, behind MCP_ENABLED (a ternary, as
+│                          /job-match); /api/mcp lists the MCP server's guards (flag, Origin, JSON, everyone's limit
 │                          configured, the instance gate, everyone's limit before the client's) and wires
 │                          its own cached reads into the handler, and cv://summary through siteSummary
 ├─ features/portfolio/     the portfolio feature
@@ -98,7 +99,10 @@ src/
 │                          buffered counter; a result that names records is followed by their absolute links
 │                          (returnedSources, lib/source-links.ts, at most 10); the resource cv://summary (the
 │                          text of /llms.txt, passed in by the route) and the prompt assess_fit
-│                          (assess-fit.ts: job match's rules for the client's own model)
+│                          (assess-fit.ts: job match's rules for the client's own model); catalog.ts holds
+│                          the address, the server's name, the resource and the prompt as both the server
+│                          and the /mcp page use them; reference.ts reads the tools' schemas for the page;
+│                          components/ is the /mcp page (mcp-guide.tsx, copy-endpoint.tsx)
 ├─ components/             shared pieces of content (take one away and an object disappears): card.tsx (the
 │                          one card surface), disclosure.tsx (every "Show all / Show fewer" toggle),
 │                          external-link.tsx (every link to a new tab), error-notice.tsx (what both error

@@ -942,7 +942,7 @@ test.describe("the ways in", () => {
     await expect(field(page)).toHaveValue(description);
   });
 
-  test("the header links the page, last, and marks it while it is open", async ({
+  test("the header links the page, among the pages after the sections, and marks it while it is open", async ({
     page,
     isMobile,
   }) => {
@@ -950,11 +950,18 @@ test.describe("the ways in", () => {
     if (isMobile) {
       await page.getByRole("button", { name: "Menu" }).click();
       const sheet = page.getByRole("dialog", { name: "Menu" });
-      await expect(sheet.getByRole("link").last()).toHaveAccessibleName("Job match");
+      // The pages after the sections: job match, then the MCP server's page (CI builds both flags on).
+      expect((await sheet.getByRole("link").allInnerTexts()).slice(-2)).toEqual([
+        "Job match",
+        "MCP",
+      ]);
       await expect(sheet.getByRole("separator")).toBeVisible();
       await expectNoViolations(page);
     } else {
-      await expect(nav(page).getByRole("link").last()).toHaveAccessibleName("Job match");
+      expect((await nav(page).getByRole("link").allInnerTexts()).slice(-2)).toEqual([
+        "Job match",
+        "MCP",
+      ]);
     }
     await expect(nav(page).getByRole("link", { name: "Job match" })).not.toHaveAttribute(
       "aria-current",

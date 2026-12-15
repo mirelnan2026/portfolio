@@ -32,12 +32,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <>
       <SiteHeader
         sections={pageSections}
-        // The flag compared here, as for the chat (ADR 0013): a build with it off has no link to the page.
-        pages={
-          process.env.JOB_MATCH_ENABLED === "true"
+        // Each flag compared here, as for the chat (ADR 0013): a build with one off has no link to its page.
+        pages={[
+          ...(process.env.JOB_MATCH_ENABLED === "true"
             ? [{ href: "/job-match", label: "Job match" }]
-            : []
-        }
+            : []),
+          ...(process.env.MCP_ENABLED === "true" ? [{ href: "/mcp", label: "MCP" }] : []),
+        ]}
         actions={process.env.CHAT_ENABLED === "true" ? <ChatPanel /> : null}
         menuActions={process.env.CHAT_ENABLED === "true" ? <ChatMenuItem /> : undefined}
       />
