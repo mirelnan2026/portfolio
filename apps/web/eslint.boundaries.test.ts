@@ -156,7 +156,7 @@ describe("sliceBoundaries", () => {
 
   it("covers every feature folder, so a new feature gets the rule the day it is created", () => {
     const features = folderNames(new URL("./src/features", import.meta.url));
-    expect(features).toEqual(["chat", "job-match", "portfolio"]);
+    expect(features).toEqual(["chat", "job-match", "mcp", "portfolio"]);
     const covered = web(features).flatMap((config) => config.files);
     for (const feature of features) expect(covered).toContain(`src/features/${feature}/**`);
   });
