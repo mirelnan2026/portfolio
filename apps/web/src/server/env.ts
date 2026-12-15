@@ -44,6 +44,11 @@ const chatLimitEnvSchema = z.object({
   CHAT_GLOBAL_DAILY_LIMIT: dailyLimit,
 });
 
+const mcpLimitEnvSchema = z.object({
+  // How many requests every MCP client together may send in a day (ADR 0023).
+  MCP_GLOBAL_DAILY_LIMIT: dailyLimit,
+});
+
 const errorReportingEnvSchema = z.object({
   // Optional: without it error reporting is off (CI, builds, local runs). "" counts as missing, as .env.example has it.
   SENTRY_DSN: z
@@ -59,6 +64,7 @@ export type AnthropicEnv = z.infer<typeof anthropicEnvSchema>;
 export type ChatSigningEnv = z.infer<typeof chatSigningEnvSchema>;
 export type JobMatchEnv = z.infer<typeof jobMatchEnvSchema>;
 export type ChatLimitEnv = z.infer<typeof chatLimitEnvSchema>;
+export type McpLimitEnv = z.infer<typeof mcpLimitEnvSchema>;
 export type ErrorReportingEnv = z.infer<typeof errorReportingEnvSchema>;
 
 /**
@@ -108,6 +114,11 @@ export function readJobMatchEnv(env: Record<string, string | undefined>): JobMat
 /** The chat's daily limit for every visitor together: read on the first request, never at build. */
 export function readChatLimitEnv(env: Record<string, string | undefined>): ChatLimitEnv {
   return readEnv(chatLimitEnvSchema, env);
+}
+
+/** The MCP server's daily limit for every client together: read on the first request, never at build. */
+export function readMcpLimitEnv(env: Record<string, string | undefined>): McpLimitEnv {
+  return readEnv(mcpLimitEnvSchema, env);
 }
 
 /** Sentry's address: read when the server starts. Optional, and not a secret: it can only send events. */

@@ -5,6 +5,7 @@ import {
   readErrorReportingEnv,
   readChatLimitEnv,
   readJobMatchEnv,
+  readMcpLimitEnv,
   readRateLimitEnv,
   readServerEnv,
 } from "./env";
@@ -126,6 +127,31 @@ describe("readChatLimitEnv", () => {
   it("never reads job match's limit as the chat's", () => {
     expect(() => readChatLimitEnv({ JOB_MATCH_GLOBAL_DAILY_LIMIT: "300" })).toThrow(
       "CHAT_GLOBAL_DAILY_LIMIT",
+    );
+  });
+});
+
+describe("readMcpLimitEnv", () => {
+  it("reads the MCP server's daily limit as a whole number", () => {
+    expect(readMcpLimitEnv({ MCP_GLOBAL_DAILY_LIMIT: "2000" })).toEqual({
+      MCP_GLOBAL_DAILY_LIMIT: 2000,
+    });
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["zero", "0"],
+    ["a fraction", "10.5"],
+    ["in exponent form", "1e3"],
+  ])("names the variable when it is %s, with the same rule as the others", (_case, value) => {
+    expect(() => readMcpLimitEnv({ MCP_GLOBAL_DAILY_LIMIT: value })).toThrow(
+      "Missing or invalid environment variables: MCP_GLOBAL_DAILY_LIMIT.",
+    );
+  });
+
+  it("never reads the chat's limit as the MCP server's", () => {
+    expect(() => readMcpLimitEnv({ CHAT_GLOBAL_DAILY_LIMIT: "300" })).toThrow(
+      "MCP_GLOBAL_DAILY_LIMIT",
     );
   });
 });

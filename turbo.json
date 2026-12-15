@@ -12,6 +12,7 @@
         "VERCEL_GIT_COMMIT_SHA",
         "CHAT_ENABLED",
         "JOB_MATCH_ENABLED",
+        "MCP_ENABLED",
         "E2E_ERROR_PAGES"
       ],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]

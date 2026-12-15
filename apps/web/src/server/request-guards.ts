@@ -32,6 +32,16 @@ export function sameOrigin(request: Request): Response | null {
 }
 
 /**
+ * For a route other programs call (the MCP server): a request without `Origin` passes, since an MCP client outside a
+ * browser sends none, while one with an `Origin` passes only from this site's own pages (403 otherwise), as the MCP
+ * specification requires against DNS rebinding. So a page on another site cannot spend the route's allowance through
+ * its visitors' browsers either.
+ */
+export function noOtherSite(request: Request): Response | null {
+  return request.headers.has("origin") ? sameOrigin(request) : null;
+}
+
+/**
  * The body must be declared JSON (415 otherwise). A cross-site form can post only `text/plain`, form or multipart
  * bodies without asking the browser first, so this also closes that door, and the parser never meets another format.
  */

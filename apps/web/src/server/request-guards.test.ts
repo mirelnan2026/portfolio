@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { firstRefusal, type Guard, jsonContentType, sameOrigin } from "./request-guards";
+import {
+  firstRefusal,
+  type Guard,
+  jsonContentType,
+  noOtherSite,
+  sameOrigin,
+} from "./request-guards";
 
 const url = "https://mirelnan.dev/api/job-match";
 
@@ -63,6 +69,31 @@ describe("sameOrigin", () => {
     ["another port", { origin: "https://mirelnan.dev:8443" }],
   ])("refuses %s with a generic 403, never cached", async (_case, headers) => {
     const refusal = sameOrigin(post(headers));
+    expect(refusal?.status).toBe(403);
+    expect(refusal?.headers.get("Cache-Control")).toBe("no-store");
+    await expect(refusal?.json()).resolves.toEqual({ error: "Forbidden." });
+  });
+});
+
+describe("noOtherSite", () => {
+  const mcp = "https://mirelnan.dev/api/mcp";
+
+  it("lets a request without Origin through: an MCP client outside a browser sends none", () => {
+    expect(noOtherSite(post({}, mcp))).toBeNull();
+  });
+
+  it("lets this site's own page through", () => {
+    expect(noOtherSite(post({ origin: "https://mirelnan.dev" }, mcp))).toBeNull();
+  });
+
+  it.each([
+    ["another site", "https://attacker.example"],
+    ["an opaque origin", "null"],
+    ["an empty Origin", ""],
+    ["a look-alike that starts the same", "https://mirelnan.dev.attacker.example"],
+    ["a local page, as in DNS rebinding", "http://localhost:3000"],
+  ])("refuses %s with the same 403 as sameOrigin", async (_case, origin) => {
+    const refusal = noOtherSite(post({ origin }, mcp));
     expect(refusal?.status).toBe(403);
     expect(refusal?.headers.get("Cache-Control")).toBe("no-store");
     await expect(refusal?.json()).resolves.toEqual({ error: "Forbidden." });
