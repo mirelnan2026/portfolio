@@ -22,6 +22,25 @@ test("shows the server's address and copies it", async ({ page, context, browser
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(endpoint);
 });
 
+// Owner decision (2026-12-15): only clients that connect from the visitor's own machine are set out. Claude's custom
+// connectors and ChatGPT connect from their provider's cloud, where everyone shares one address and its limits.
+test("sets out only the clients that connect from the visitor's machine", async ({ page }) => {
+  await page.goto("/mcp");
+  const connect = page.getByRole("region", { name: "Connect your assistant" });
+  await expect(connect.getByRole("heading", { level: 3 })).toHaveText([
+    "Claude Code",
+    "VS Code (GitHub Copilot)",
+  ]);
+  await expect(page.getByText(/ChatGPT|custom connector/)).toHaveCount(0);
+  await expect(page.getByRole("main")).toContainText(
+    "An assistant that connects from its provider's cloud, rather than from your machine, shares one network address",
+  );
+  await page.goto("/");
+  await expect(page.locator("#for-developers")).toContainText(
+    "Connect Claude Code or VS Code to the CV through MCP.",
+  );
+});
+
 test("each block of code copies its own text from the button in its corner", async ({
   page,
   context,

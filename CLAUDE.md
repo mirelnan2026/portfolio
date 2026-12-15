@@ -153,8 +153,8 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   capability is in its README.
 - AI tools are shared by the chat and the MCP server: defined once in `@mirelnan/ai`.
 - **MCP server** ([ADR 0023](docs/adr/0023-mcp-server-as-a-route-in-the-web-app.md), superseding 0001 in part; stage 3,
-  being built: the server, its route, its counters, the resource, the prompt, the `/mcp` page and the home page's
-  For developers section, behind the flag; the launch next): a route of `apps/web`, `/api/mcp`, the feature slice `features/mcp/`; no `apps/mcp-server`.
+  launched 2026-12-15: the server, its route, its counters, the resource, the prompt, the `/mcp` page and the home
+  page's For developers section, behind `MCP_ENABLED`, on in CI, Preview and Production): a route of `apps/web`, `/api/mcp`, the feature slice `features/mcp/`; no `apps/mcp-server`.
   Stateless Streamable HTTP, public with no auth, read-only: the CV tools through `runCvTool`, the site summary as a
   resource, fit for a role only as the `assess_fit` prompt run by the client's model. It never calls a model and
   never exposes job match. `features/mcp/server.ts` (`createMcpServer(deps)`, one per request) registers the chat's
@@ -182,8 +182,12 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   reference is never written by hand: the tools come from `cvToolDefinitions` through `toolReference`
   (`features/mcp/reference.ts`), the resource, the prompt, the server's name and the address from
   `features/mcp/catalog.ts`, the same constants the server registers. Each client's steps were checked against its
-  own documentation (2026-12-15: Claude's custom connectors, Claude Code, VS Code's Copilot `mcpServers`, ChatGPT
-  Business/Enterprise/Edu); a client not checked is not named ("Another client: add a remote server by its URL").
+  own documentation (2026-12-15: Claude Code, VS Code's Copilot `mcpServers`); a client not checked is not named
+  ("Another client: add a remote server by its URL"). **Only clients that connect from the visitor's machine are set
+  out** (owner decision, 2026-12-15, ADR 0023's clients amendment: a few features that work well, scaled later):
+  Claude's custom connectors and ChatGPT connect from their provider's cloud, where everyone shares one address and its
+  limits, so the page and the card name Claude Code and VS Code only and say that a cloud client reaches the limits
+  sooner; higher limits for Anthropic's published ranges are the next step if `client:claude` and `limited:*` ask.
   **For developers** (owner decision, 2026-12-15: the hero stays for recruiters; "Under the hood"
   rejected as a name): the home page's last section, right before the footer, on the band, behind `MCP_ENABLED`
   (a false build has none of it), not in the header's section links; `features/portfolio/components/for-developers.tsx`

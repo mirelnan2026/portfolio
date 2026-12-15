@@ -195,9 +195,9 @@ turning it off takes the links, the page and the route away together.
 ([ADR 0023](adr/0023-mcp-server-as-a-route-in-the-web-app.md)). It calls no model, so it spends no money; what it uses
 is the Upstash database and the Neon compute it shares with the site.
 
-- **Where it is set:** CI sets `MCP_ENABLED` in `ci.yml` (its refusals are tested on the build). On Vercel, before the
-  launch: `MCP_ENABLED` = `true` (plain) for **Preview** only, and `MCP_GLOBAL_DAILY_LIMIT` for **Preview**; at the
-  launch, both for **Production**. Same rule as the other daily limits: digits only, from 1, plain, the number kept
+- **Where it is set:** CI sets `MCP_ENABLED` in `ci.yml` (its refusals are tested on the build). On Vercel,
+  `MCP_ENABLED` = `true` (plain) and `MCP_GLOBAL_DAILY_LIMIT` for **Preview** and **Production** (Production set
+  before the launch's merge, 2026-12-15, since the merge deploys). Same rule as the other daily limits: digits only, from 1, plain, the number kept
   in the password manager. Missing or invalid, the server is closed: a generic `503` before any limit, reported to
   Sentry once per instance.
 - **The Upstash budget:** a request that reaches the limits costs about one Upstash command per limit it is checked

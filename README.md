@@ -11,14 +11,14 @@ for every claim, and accessibility, security and SEO rules enforced by tooling a
 
 ## Features
 
-| Feature                                                                                                         | Status     |
-| --------------------------------------------------------------------------------------------------------------- | ---------- |
-| Portfolio page rendered from Postgres, light / dark / system themes, keyboard-first                             | ✅ live    |
-| Experience timeline, skills with years from roles and projects, case studies                                    | ✅ live    |
-| A skill filter with shareable links (`?skill=react`), section navigation, a share image                         | ✅ live    |
-| **Ask about me** — a Claude chat grounded in the CV through tool use, with source links                         | ✅ live    |
-| **Job match** — paste a job description, get requirement → evidence → match, weighted by the importance you set | ✅ live    |
-| **MCP server** — the same CV tools for Claude and other AI assistants, added by URL                             | 🚧 planned |
+| Feature                                                                                                         | Status  |
+| --------------------------------------------------------------------------------------------------------------- | ------- |
+| Portfolio page rendered from Postgres, light / dark / system themes, keyboard-first                             | ✅ live |
+| Experience timeline, skills with years from roles and projects, case studies                                    | ✅ live |
+| A skill filter with shareable links (`?skill=react`), section navigation, a share image                         | ✅ live |
+| **Ask about me** — a Claude chat grounded in the CV through tool use, with source links                         | ✅ live |
+| **Job match** — paste a job description, get requirement → evidence → match, weighted by the importance you set | ✅ live |
+| **MCP server** — the same CV tools for Claude Code, VS Code and other AI assistants, added by URL               | ✅ live |
 
 ## Architecture highlights
 
@@ -37,8 +37,8 @@ for every claim, and accessibility, security and SEO rules enforced by tooling a
   content tests reject unknown references, unlinked skills and anything that looks like a phone number.
 - **Static by default.** The page is prerendered at build time from the database and served from the CDN; at run
   time only the dynamic AI routes query it.
-- **One set of AI tools.** The chat and the MCP server will share the same tool definitions (zod schema + handler).
-  The MCP server will be a route of the web app, not a second app: a public, read-only endpoint any AI assistant can
+- **One set of AI tools.** The chat and the MCP server share the same tool definitions (zod schema + handler).
+  The MCP server is a route of the web app, not a second app: a public, read-only endpoint any AI assistant can
   add by URL, reusing the site's rate limits and monitoring, and never calling a model, so it costs nothing to run
   ([ADR 0023](docs/adr/0023-mcp-server-as-a-route-in-the-web-app.md)). Besides the tools it offers the CV as one
   Markdown resource (the text of `/llms.txt`), a prompt that checks a job description against the CV with the
@@ -141,7 +141,7 @@ how their cost is kept low and bounded is in [`docs/ai-costs.md`](docs/ai-costs.
 - ✅ Server error monitoring with Sentry, server side only and with no visitor data: no script in the page, no
   question, answer or address in any event ([ADR 0014](docs/adr/0014-error-monitoring-sentry.md)).
 - ✅ Prompt-injection evaluations for the chat and job match, in English and Romanian, in every full evaluation run;
-  the MCP server gets its own when it ships.
+  the MCP server calls no model, so the assistant that adds it reads the text with its own.
 
 **SEO**
 
@@ -160,7 +160,7 @@ The live site is watched without keeping any conversation: no question, answer o
 - **Daily counters** in Redis, per environment: for the chat, the kind of each answer, how far conversations go,
   which records the chips link to; for job match, how requirements were matched, by importance and kind, and which
   records were cited; for both, visitors who left before the answer, rate limits reached, and the summed time and
-  cost; for the MCP server (being built), the clients, the tool calls, the reads of its resource and prompt and the
+  cost; for the MCP server, the clients, the tool calls, the reads of its resource and prompt and the
   requests refused, added up in memory
   and written at most every 20 seconds, so a flood costs no more than a quiet day.
 - **Errors** in Sentry (server side only), **real spending** in the Anthropic Console, **visits** in Vercel Web

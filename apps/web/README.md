@@ -149,7 +149,7 @@ e2e/                       Playwright specs: axe on every page and theme and on 
 Neon (read-only role) → server/container.ts → features/portfolio/queries.ts ("use cache")
                                                   → app/page.tsx, opengraph-image.tsx, llms.txt/route.ts
                                             → cachedRepositories (kept per instance)
-                                                  → app/api/chat, app/api/job-match (the MCP server next)
+                                                  → app/api/chat, app/api/job-match, app/api/mcp
 ```
 
 The AI routes read the CV at request time, through `cachedRepositories` (`server/cached-repositories.ts`): the same

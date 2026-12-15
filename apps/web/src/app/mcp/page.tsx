@@ -10,7 +10,7 @@ export const metadata: Metadata =
     ? {
         title: "Use my CV from your AI assistant",
         description:
-          "Add the CV's MCP server to Claude, VS Code or another assistant: read-only tools, a summary and a fit check.",
+          "Add the CV's MCP server to Claude Code, VS Code or another assistant: read-only tools, a summary and a fit check.",
         alternates: { canonical: "/mcp" },
       }
     : {};
