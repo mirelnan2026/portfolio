@@ -175,13 +175,16 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   `SiteFooter`'s `pages` behind the flag, moved there from the header the same day: with two page links the header's
   inline row no longer fit): `app/mcp/page.tsx` behind `MCP_ENABLED` (a ternary,
   `notFound()` off; metadata and the sitemap entry behind the same comparison), `features/mcp/components/mcp-guide.tsx`
-  (the address with `CopyEndpoint`, example questions, each client's setup, the reference, limits and privacy). The
+  (the address, example questions, each client's setup, the reference, limits and privacy). The
   reference is never written by hand: the tools come from `cvToolDefinitions` through `toolReference`
   (`features/mcp/reference.ts`), the resource, the prompt, the server's name and the address from
   `features/mcp/catalog.ts`, the same constants the server registers. Each client's steps were checked against its
   own documentation (2026-12-15: Claude's custom connectors, Claude Code, VS Code's Copilot `mcpServers`, ChatGPT
   Business/Enterprise/Edu); a client not checked is not named ("Another client: add a remote server by its URL").
-  Code blocks wrap (`whitespace-pre-wrap wrap-anywhere`), so none scrolls and needs keyboard focus. `features/mcp/handler.ts` serves it with the
+  Code blocks wrap (`whitespace-pre-wrap wrap-anywhere`), so none scrolls and needs keyboard focus; each has a copy
+  button in its corner (`code-block.tsx`, named after what it copies, a check mark and an announced "Copied." for 2 s,
+  a visible line when the browser refuses), the address is one of these blocks too (one function, one look, WCAG 3.2.4); `lib/use-copy-text.ts` is shared with job
+  match's "Copy debug data" (every copy control of the app uses it). `features/mcp/handler.ts` serves it with the
   SDK's `createMcpHandler` (2025-era clients served statelessly, no `subscriptions/listen`, 32 KB body, GET and DELETE
   `405`; malformed requests are not reported, a failure building the server and any other `5xx` are);
   `features/mcp/repositories.ts` answers `getBySlug` from the kept list over the route's own `cachedReads`. The route

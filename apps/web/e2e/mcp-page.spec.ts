@@ -17,8 +17,66 @@ test("shows the server's address and copies it", async ({ page, context, browser
   );
   await expect(page.getByText(endpoint, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Copy the address" }).click();
-  await expect(page.getByText("Copied.")).toBeVisible();
+  await expect(page.getByText("Copied.")).toBeAttached();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(endpoint);
+});
+
+test("each block of code copies its own text from the button in its corner", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "clipboard permissions are granted in Chromium only");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/mcp");
+  const blocks = [
+    ["Copy the Claude Code command", "Claude Code"],
+    ["Copy the VS Code configuration", "VS Code (GitHub Copilot)"],
+  ] as const;
+  for (const [name, client] of blocks) {
+    const article = page
+      .getByRole("article")
+      .filter({ has: page.getByRole("heading", { name: client }) });
+    const button = article.getByRole("button", { name });
+    await button.click();
+    await expect(article.getByText("Copied.")).toBeAttached();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      await article.locator("pre").innerText(),
+    );
+    // The check mark goes back to the copy icon, and the line is emptied, so a second copy is announced again.
+    await expect(article.getByText("Copied.")).toHaveCount(0, { timeout: 4000 });
+  }
+});
+
+// Seen on a phone, 2026-12-15: the 44px touch button ran past the bottom of the one-line address block.
+test("every copy button sits inside its block, at 44px on touch screens", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/mcp");
+  const blocks = page.locator("pre");
+  await expect(blocks).toHaveCount(3);
+  for (const block of await blocks.all()) {
+    const button = block.locator("xpath=following-sibling::button");
+    const [outer, inner] = await Promise.all([block.boundingBox(), button.boundingBox()]);
+    if (outer === null || inner === null) throw new Error("a block or its button is not shown");
+    expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height);
+    expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width);
+    if (isMobile) expect(inner.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test("a refused clipboard says what to do instead, under the block", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: () => Promise.reject(new Error("denied")) },
+    });
+  });
+  await page.goto("/mcp");
+  await page.getByRole("button", { name: "Copy the Claude Code command" }).click();
+  await expect(
+    page.getByText("The browser refused the clipboard: select the text and copy it."),
+  ).toBeVisible();
 });
 
 test("documents every tool the server registers, the resource and the prompt", async ({ page }) => {

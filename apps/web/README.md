@@ -102,7 +102,8 @@ src/
 │                          (assess-fit.ts: job match's rules for the client's own model); catalog.ts holds
 │                          the address, the server's name, the resource and the prompt as both the server
 │                          and the /mcp page use them; reference.ts reads the tools' schemas for the page;
-│                          components/ is the /mcp page (mcp-guide.tsx, copy-endpoint.tsx)
+│                          components/ is the /mcp page (mcp-guide.tsx, code-block.tsx: a block with
+│                          a copy button in its corner, the address's included)
 ├─ components/             shared pieces of content (take one away and an object disappears): card.tsx (the
 │                          one card surface), disclosure.tsx (every "Show all / Show fewer" toggle),
 │                          external-link.tsx (every link to a new tab), error-notice.tsx (what both error
@@ -118,7 +119,8 @@ src/
 ├─ lib/                    the fonts (shared with global-error), security headers, deployment flags, the canonical origin, the 429 and 503 responses, formatElapsed, homePageHref (the
 │                          only link shape a server response may carry: chat chips, job match evidence),
 │                          source-links.ts (a source id as a label and its place on the page: the chat's
-│                          chips and the MCP server's links)
+│                          chips and the MCP server's links), use-copy-text.ts (every copy control: the /mcp
+│                          page's code blocks, job match's debug data)
 ├─ server/                 env validation, the composition root (with cachedRepositories, the CV reads the AI
 │                          routes make, kept per instance), the rate limiter and the chat turn
 │                          signature (server-only; the signature functions are pure, see ADR 0010); error

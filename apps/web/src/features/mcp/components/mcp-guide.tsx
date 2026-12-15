@@ -4,16 +4,7 @@ import { Card } from "@/components/card";
 import { SectionHeading } from "@/components/section-heading";
 import { assessFitPromptInfo, mcpEndpoint, mcpServerInfo, summaryResource } from "../catalog";
 import { toolReference } from "../reference";
-import { CopyEndpoint } from "./copy-endpoint";
-
-/** A block of code or configuration: wrapped, never scrolled sideways (a scrolling block would need keyboard focus). */
-function CodeBlock({ children }: { children: string }) {
-  return (
-    <pre className="rounded-lg border p-3 font-mono text-sm whitespace-pre-wrap wrap-anywhere">
-      <code>{children}</code>
-    </pre>
-  );
-}
+import { CodeBlock } from "./code-block";
 
 function ClientSetup({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -52,7 +43,7 @@ export function McpGuide() {
         <h2 id="mcp-address" className="text-base font-semibold">
           The server&apos;s address
         </h2>
-        <CopyEndpoint endpoint={mcpEndpoint} />
+        <CodeBlock label="Copy the address">{mcpEndpoint}</CodeBlock>
         <p className="text-prose">
           Add it to any assistant that connects to remote MCP servers over Streamable HTTP. There is
           no sign-in: every tool only reads the public CV. Then ask, for example:
@@ -82,7 +73,7 @@ export function McpGuide() {
               </p>
             </ClientSetup>
             <ClientSetup title="Claude Code">
-              <CodeBlock>{claudeCodeCommand}</CodeBlock>
+              <CodeBlock label="Copy the Claude Code command">{claudeCodeCommand}</CodeBlock>
               <p className="text-sm text-muted-foreground">
                 Add <code className="font-mono">--scope user</code> to have it in every project.
               </p>
@@ -93,7 +84,7 @@ export function McpGuide() {
                 <code className="font-mono">~/.copilot/mcp-config.json</code> (or a workspace&apos;s{" "}
                 <code className="font-mono">.mcp.json</code>):
               </p>
-              <CodeBlock>{vsCodeConfig}</CodeBlock>
+              <CodeBlock label="Copy the VS Code configuration">{vsCodeConfig}</CodeBlock>
             </ClientSetup>
             <ClientSetup title="ChatGPT">
               <p className="text-prose">
