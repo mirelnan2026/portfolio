@@ -1,6 +1,7 @@
 # 0023. The MCP server is a route in the web app
 
-- Status: Accepted, amended 2026-12-15 ([the route and its limits](#amendment-2026-12-15-the-route-and-its-limits))
+- Status: Accepted, amended 2026-12-15 ([the route and its limits](#amendment-2026-12-15-the-route-and-its-limits),
+  [the counters](#amendment-2026-12-15-the-counters))
 - Date: 2026-12-14
 - Supersedes: [0001](0001-monorepo-layout.md), in part: the MCP server is no longer an app of its own
   (`apps/mcp-server`, stdio, bundled with tsup); the rest of 0001 stands
@@ -107,3 +108,38 @@ MCP requests must not use up the Upstash commands or the database time the site'
 - (+) Neon is read once per list per instance, however many requests and slugs arrive.
 - (−) One client's burst can use up the day's allowance for every MCP client; the site's own features are not
   affected, which is the point.
+
+## Amendment 2026-12-15: the counters
+
+**Context.** The chat and job match write their daily counters once per request: each of their requests is already
+bounded by strict limits and costs a model call, so a few Upstash commands more do not matter. The MCP server's
+requests are cheap and can arrive in floods, most of them refused for free by the gate or by a used-up daily limit.
+Written once per request, the counters would spend on Upstash exactly what the order of the checks saves; counting
+refusals would make a flood cost commands again.
+
+**Decision** (owner decision, 2026-12-15).
+
+- **What is counted**, in `mcp:stats:<env>:<day>` (90 days, like the others): for traffic, `requests` answered by the
+  server and their `response:4xx` / `response:5xx`, the client's category (`client:<category>`, from a fixed list
+  matched on the name the client gives itself; the name is never stored), each tool call (`tool:<name>`) and how it
+  ended (`result:<outcome>`); for security, `refused:origin` and `limited:<gate|global|minute|day|timeout>`.
+  Never a search's text, a slug a client sent, an IP or a client's own name.
+- **Added up in memory, written at most once a window:** each instance holds the fields and writes them in one
+  pipeline at most every 20 seconds, and at most 120 times a UTC day; past that, they wait for the next day's first
+  write. The first count after a quiet window is written at once; the ones that follow within it go with the write
+  that ends the window, kept alive by `waitUntil` (20 seconds, inside the route's 30-second `maxDuration`). So the
+  commands depend on time, never on traffic: at most 120 writes per instance a day, each a few commands.
+- **Best effort:** an instance stopped before its write loses what it held; a failed write is reported and dropped,
+  never retried. The counts are a lower bound, for trends.
+- **The client's name** comes from `initialize` (clients of the 2025 revisions name themselves only there), read
+  after the server answered it, so `client:<category>` counts connections; a 2026-era client names itself on every
+  request.
+
+**Alternatives considered.** One write per request, as the chat's: exact, but the commands grow with the traffic, and
+refusals could not be counted. Counting only tool calls: cheap, but blind to the clients and to the limits.
+
+**Consequences.**
+
+- (+) A flood of refusals costs no more Upstash commands than a quiet day; the limits can be checked against real use.
+- (−) The counts can miss the last seconds of an instance; `waitUntil` keeps a function alive up to 20 seconds after a
+  request, which costs a little function time.

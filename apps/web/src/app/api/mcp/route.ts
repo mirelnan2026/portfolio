@@ -1,5 +1,7 @@
+import { waitUntil } from "@vercel/functions";
 import { createMcpRequestHandler } from "@/features/mcp/handler";
 import { withSlugsFromLists } from "@/features/mcp/repositories";
+import { createMcpStats, type McpRefusal } from "@/features/mcp/stats";
 import { cachedReads } from "@/server/cached-repositories";
 import { repositories } from "@/server/container";
 import { readMcpLimitEnv } from "@/server/env";
@@ -7,10 +9,37 @@ import { reportError } from "@/server/error-reporting";
 import { createInstanceGate } from "@/server/instance-gate";
 import { createRateLimit } from "@/server/rate-limit";
 import { firstRefusal, type Guard, jsonContentType, noOtherSite } from "@/server/request-guards";
+import { redisStatsStore } from "@/server/stats-store";
+import { upstashRedis } from "@/server/upstash";
 
 // A request reads the CV at most once (the first read after Neon's compute suspended took over 5 s); nothing else
 // waits. Past this the platform stops the function.
 export const maxDuration = 30;
+
+// The counters (ADR 0023's 2026-12-15 counters amendment), added up in memory and written at most every 20 s per
+// instance, 120 times a day at most, so a flood of refusals costs no more Upstash commands than a quiet day. The write
+// that ends a window waits in `waitUntil`, well inside `maxDuration`.
+const mcpStats = createMcpStats({
+  store: { increment: (...args) => redisStatsStore(upstashRedis()).increment(...args) },
+  environment: process.env.VERCEL_ENV ?? "development",
+  now: () => new Date(),
+  waitUntil,
+  reportError: (error) => {
+    reportError(error, { feature: "mcp-stats" });
+  },
+  windowMs: 20_000,
+  maxWritesPerDay: 120,
+});
+
+/** A guard whose refusal is counted: another site's page by its 403, a limit by its 429, an Upstash timeout by its 503. */
+function counted(guard: Guard, refusal: Exclude<McpRefusal, "timeout">): Guard {
+  return async (request) => {
+    const response = await guard(request);
+    if (response?.status === 403 || response?.status === 429) mcpStats.recordRefusal(refusal);
+    else if (response?.status === 503) mcpStats.recordRefusal("timeout");
+    return response;
+  };
+}
 
 const unavailable = () =>
   Response.json(
@@ -52,20 +81,26 @@ const policy = { timeout: 2_000, onTimeout: "deny" } as const;
  * answer in memory and the requests that follow cost no Upstash command; then the client's minute and day.
  */
 const guards: readonly Guard[] = [
-  noOtherSite,
+  counted(noOtherSite, "origin"),
   jsonContentType,
   configured,
-  createInstanceGate({ requests: 60, windowMs: 60_000 }),
-  createRateLimit({
-    name: "mcp-global",
-    // Read before any limit (`configured`); 0, which refuses every request, only if that ever changed.
-    requests: () => dailyLimitForEveryone() ?? 0,
-    window: "24 h",
-    ...policy,
-    by: "everyone",
-  }),
-  createRateLimit({ name: "mcp-minute", requests: 10, window: "1 m", ...policy }),
-  createRateLimit({ name: "mcp-day", requests: 80, window: "24 h", ...policy }),
+  counted(createInstanceGate({ requests: 60, windowMs: 60_000 }), "gate"),
+  counted(
+    createRateLimit({
+      name: "mcp-global",
+      // Read before any limit (`configured`); 0, which refuses every request, only if that ever changed.
+      requests: () => dailyLimitForEveryone() ?? 0,
+      window: "24 h",
+      ...policy,
+      by: "everyone",
+    }),
+    "global",
+  ),
+  counted(
+    createRateLimit({ name: "mcp-minute", requests: 10, window: "1 m", ...policy }),
+    "minute",
+  ),
+  counted(createRateLimit({ name: "mcp-day", requests: 80, window: "24 h", ...policy }), "day"),
 ];
 
 // The MCP server's own cache of the CV reads (MCP step 2), apart from the chat's and job match's, so its traffic
@@ -91,6 +126,12 @@ const handleMcp = createMcpRequestHandler({
   now: () => new Date(),
   reportError: (error) => {
     reportError(error, { feature: "mcp" });
+  },
+  recordTool: (name, outcome) => {
+    mcpStats.recordTool(name, outcome);
+  },
+  recordExchange: (exchange) => {
+    mcpStats.recordExchange(exchange);
   },
 });
 

@@ -33,9 +33,19 @@ const workflow = [{ slug: "specify", title: "Specify", body: "Spec first.", sour
 const repos = { workflow: { list: () => Promise.resolve(workflow) } } as unknown as CvRepositories;
 
 function handler(reportError = vi.fn()) {
+  const recordTool = vi.fn();
+  const recordExchange = vi.fn();
   return {
-    handle: createMcpRequestHandler({ repos, now: () => new Date("2026-12-15"), reportError }),
+    handle: createMcpRequestHandler({
+      repos,
+      now: () => new Date("2026-12-15"),
+      reportError,
+      recordTool,
+      recordExchange,
+    }),
     reportError,
+    recordTool,
+    recordExchange,
   };
 }
 
@@ -69,6 +79,28 @@ describe("createMcpRequestHandler", () => {
     expect(result.content).toEqual([{ type: "text", text: JSON.stringify(workflow) }]);
   });
 
+  it("counts every answered request, and the client's own name only from its handshake", async () => {
+    const { handle, recordExchange, recordTool } = handler();
+    const client = new Client({ name: "claude-code", version: "2.0.0" });
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL(url), {
+        fetch: (input, init) => handle(new Request(input, init)),
+      }),
+    );
+    onTestFinished(() => client.close());
+    await client.callTool({ name: "get_workflow", arguments: {} });
+    const exchanges = recordExchange.mock.calls.map(([exchange]) => exchange as unknown);
+    // initialize, notifications/initialized, the GET for a stream (405), then the call. The GET reaches the SDK
+    // here; on the site Next answers it before the route, so it is never counted there.
+    expect(exchanges[0]).toEqual({ status: 200, client: "claude-code" });
+    expect(exchanges.slice(1)).toEqual([
+      { status: 202, client: undefined },
+      { status: 405, client: undefined },
+      { status: 200, client: undefined },
+    ]);
+    expect(recordTool).toHaveBeenCalledExactlyOnceWith("get_workflow", "ok");
+  });
+
   it("answers a 2025-era request with no handshake before it, since nothing is kept between requests", async () => {
     const response = await handler().handle(post(toolsList));
     expect(response.status).toBe(200);
@@ -82,7 +114,9 @@ describe("createMcpRequestHandler", () => {
       method: "tools/list",
       params: { padding: "a".repeat(mcpMaxBodyBytes) },
     });
-    expect((await handler().handle(post(big))).status).toBe(413);
+    const { handle, recordExchange } = handler();
+    expect((await handle(post(big))).status).toBe(413);
+    expect(recordExchange).toHaveBeenCalledExactlyOnceWith({ status: 413, client: undefined });
   });
 
   it("accepts a body just under the limit", async () => {
@@ -116,11 +150,12 @@ describe("createMcpRequestHandler", () => {
     onTestFinished(() => {
       failure.next = undefined;
     });
-    const { handle, reportError } = handler();
+    const { handle, reportError, recordExchange } = handler();
     const response = await handle(post(toolsList));
     expect(response.status).toBe(500);
     expect(await response.text()).not.toContain("ECONNREFUSED");
     expect(reportError).toHaveBeenCalledExactlyOnceWith(error);
+    expect(recordExchange).toHaveBeenCalledExactlyOnceWith({ status: 500, client: undefined });
   });
 
   it("reports any other 500 by its status alone, never its cause", async () => {
