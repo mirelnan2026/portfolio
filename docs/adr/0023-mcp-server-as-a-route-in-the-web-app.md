@@ -1,6 +1,6 @@
 # 0023. The MCP server is a route in the web app
 
-- Status: Accepted
+- Status: Accepted, amended 2026-12-15 ([the route and its limits](#amendment-2026-12-15-the-route-and-its-limits))
 - Date: 2026-12-14
 - Supersedes: [0001](0001-monorepo-layout.md), in part: the MCP server is no longer an app of its own
   (`apps/mcp-server`, stdio, bundled with tsup); the rest of 0001 stands
@@ -71,3 +71,39 @@ project ([ADR 0014](0014-error-monitoring-sentry.md) expected one), its own limi
   the database and the Upstash quota.
 - (−) A public endpoint more to watch: its counters and limits are read with the others ([monitoring](../monitoring.md)).
 - (−) A client that only speaks stdio cannot use it until the optional stdio entry exists.
+
+## Amendment 2026-12-15: the route and its limits
+
+**Context.** The MCP server shares the site's one Upstash database (the free plan allows one) and its Neon database
+with the chat and job match. A public endpoint that any program can call must never rank above the site: a flood of
+MCP requests must not use up the Upstash commands or the database time the site's own features need (owner decision,
+2026-12-14).
+
+**Decision.**
+
+- **`Origin`:** a request without one passes (an MCP client outside a browser sends none); a request with one passes
+  only from the site's own pages, otherwise `403` (`noOtherSite` in `server/request-guards.ts`). The specification's
+  rule against DNS rebinding, and a page on another site cannot spend the allowance through its visitors' browsers.
+- **The order of the checks**, the cheapest first: the flag (`404`), `Origin` (`403`), a JSON body (`415`), everyone's
+  limit configured (`503`), then a gate in this instance's memory (60 requests a minute, every client together; no
+  Upstash command), then **everyone's daily limit before the client's own** (`MCP_GLOBAL_DAILY_LIMIT`, the number only
+  in the environment): once it is used up, the limiter keeps that answer in memory and the requests that follow cost
+  no Upstash command. Then the client's own limits, 10 a minute and 80 a day per IP (one question to an assistant is
+  3 to 7 MCP requests). Unlike the chat and job match, a burst of one client counts against everyone's allowance:
+  accepted, since the MCP allowance protects the shared database, not a model budget. An Upstash timeout refuses
+  (`503`).
+- **Reads:** the server has its own cache of the CV reads (`cachedReads`, apart from the chat's and job match's), and a
+  slug is looked up in the kept list, so a made-up slug never reaches Neon nor takes a cache entry.
+- **Serving:** the SDK's `createMcpHandler`, a new server per request; clients of the 2025 revisions are served
+  statelessly (most clients today); no `subscriptions/listen` (an open stream would hold a function); a body over 32 KB
+  is `413` before it is parsed; GET and DELETE are `405`.
+- **Errors:** a tool's failed read answers a fixed word (`unavailable`) and is reported; the SDK would send a thrown
+  error's message to the client. Malformed requests are the client's mistake and are not reported.
+
+**Consequences.**
+
+- (+) The MCP server's Upstash commands are bounded by its daily limit, whatever the traffic; the runbook gives the
+  budget.
+- (+) Neon is read once per list per instance, however many requests and slugs arrive.
+- (−) One client's burst can use up the day's allowance for every MCP client; the site's own features are not
+  affected, which is the point.

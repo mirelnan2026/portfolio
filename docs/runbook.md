@@ -9,16 +9,16 @@ limiting), GitHub for code and CI.
 
 Every service the site depends on. Secrets are never written here, only the names of the variables they become.
 
-| Platform                     | Used for                                                                                                                                                    | Secrets → where they go                                                                                                     |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| GitHub                       | repository, CI, Dependabot, secret scanning                                                                                                                 | none                                                                                                                        |
-| Vercel                       | hosting, previews, Web Analytics                                                                                                                            | none (holds the variables below)                                                                                            |
-| Neon                         | Postgres: the CV data                                                                                                                                       | owner URL → `packages/db/.env.local` (`DATABASE_ADMIN_URL`); reader URL → `apps/web/.env.local` and Vercel (`DATABASE_URL`) |
-| Upstash                      | Redis (database `portfolio-redis`): the rate-limit counters, and the daily counters (`chat:stats:<env>:<day>`, `jobmatch:stats:<env>:<day>`, 90-day expiry) | REST URL and token → `apps/web/.env.local` and Vercel (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`)                |
-| Anthropic                    | Claude API: the chat and job match                                                                                                                          | API key → `apps/web/.env.local` and Vercel (`ANTHROPIC_API_KEY`); spend limit set in the console                            |
-| Registrar                    | the domain `mirelnan.dev` and its DNS                                                                                                                       | none                                                                                                                        |
-| Google Search Console / Bing | indexing (Bing imported from Search Console)                                                                                                                | none; verified by a DNS `TXT` record that must stay                                                                         |
-| Sentry (ADR 0014)            | server error alerts (EU region, free plan)                                                                                                                  | project DSN → Vercel (`SENTRY_DSN`, Production and Preview); optional locally, never in CI                                  |
+| Platform                     | Used for                                                                                                                                                                                                      | Secrets → where they go                                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| GitHub                       | repository, CI, Dependabot, secret scanning                                                                                                                                                                   | none                                                                                                                        |
+| Vercel                       | hosting, previews, Web Analytics                                                                                                                                                                              | none (holds the variables below)                                                                                            |
+| Neon                         | Postgres: the CV data                                                                                                                                                                                         | owner URL → `packages/db/.env.local` (`DATABASE_ADMIN_URL`); reader URL → `apps/web/.env.local` and Vercel (`DATABASE_URL`) |
+| Upstash                      | Redis (database `portfolio-redis`): the rate-limit counters, and the daily counters (`chat:stats:<env>:<day>`, `jobmatch:stats:<env>:<day>`, 90-day expiry), shared by the chat, job match and the MCP server | REST URL and token → `apps/web/.env.local` and Vercel (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`)                |
+| Anthropic                    | Claude API: the chat and job match                                                                                                                                                                            | API key → `apps/web/.env.local` and Vercel (`ANTHROPIC_API_KEY`); spend limit set in the console                            |
+| Registrar                    | the domain `mirelnan.dev` and its DNS                                                                                                                                                                         | none                                                                                                                        |
+| Google Search Console / Bing | indexing (Bing imported from Search Console)                                                                                                                                                                  | none; verified by a DNS `TXT` record that must stay                                                                         |
+| Sentry (ADR 0014)            | server error alerts (EU region, free plan)                                                                                                                                                                    | project DSN → Vercel (`SENTRY_DSN`, Production and Preview); optional locally, never in CI                                  |
 
 Vercel variables are **Sensitive**, for Production **and** Preview. No store is connected through a Vercel
 integration: each variable is set by hand.
@@ -188,6 +188,31 @@ turning it off takes the links, the page and the route away together.
   plain, the number kept in the password manager. Raise it the same way.
 - **Raising everyone's daily limit:** change `JOB_MATCH_GLOBAL_DAILY_LIMIT` and redeploy; the counter itself
   (`ratelimit:job-match-global:<env>`) is a sliding window of 24 hours and needs no reset.
+
+### The MCP server (`MCP_ENABLED`)
+
+`/api/mcp` answers only when `MCP_ENABLED` is exactly `true`; off, it answers `404` before any other check
+([ADR 0023](adr/0023-mcp-server-as-a-route-in-the-web-app.md)). It calls no model, so it spends no money; what it uses
+is the Upstash database and the Neon compute it shares with the site.
+
+- **Where it is set:** CI sets `MCP_ENABLED` in `ci.yml` (its refusals are tested on the build). On Vercel, before the
+  launch: `MCP_ENABLED` = `true` (plain) for **Preview** only, and `MCP_GLOBAL_DAILY_LIMIT` for **Preview**; at the
+  launch, both for **Production**. Same rule as the other daily limits: digits only, from 1, plain, the number kept
+  in the password manager. Missing or invalid, the server is closed: a generic `503` before any limit, reported to
+  Sentry once per instance.
+- **The Upstash budget:** a request that reaches the limits costs about one Upstash command per limit it is checked
+  against (three at most); once everyone's limit is used up, the limiter remembers it in memory and the rest of the
+  day costs nothing. So the MCP server's day is bounded by about three commands × `MCP_GLOBAL_DAILY_LIMIT` (plus the
+  counters, once they exist). Choose the limit so that this stays a small share of the plan's daily commands (the
+  Upstash console shows the quota and the use), the chat's and job match's share left untouched.
+- **To turn it off:** set `MCP_ENABLED` for Production to empty, then redeploy; then
+  `curl -s -o /dev/null -w "%{http_code}" -X POST https://mirelnan.dev/api/mcp` prints `404`.
+- **To try it locally:** `MCP_ENABLED=true` and `MCP_GLOBAL_DAILY_LIMIT` in `apps/web/.env.local`, then `pnpm dev`,
+  and add the URL to a client. In Claude Code:
+
+  ```sh
+  claude mcp add --transport http cv http://localhost:3000/api/mcp
+  ```
 
 **Debug tools** are not flags: they are built into every build except production's, decided from `VERCEL_ENV`, with
 nothing to set on Vercel ([ADR 0021](adr/0021-debug-tools-off-production.md)). To check a change to one, build with

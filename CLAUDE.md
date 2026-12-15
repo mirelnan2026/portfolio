@@ -150,13 +150,20 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   capability is in its README.
 - AI tools are shared by the chat and the MCP server: defined once in `@mirelnan/ai`.
 - **MCP server** ([ADR 0023](docs/adr/0023-mcp-server-as-a-route-in-the-web-app.md), superseding 0001 in part; stage 3,
-  being built: the server, no route yet): a route of `apps/web`, `/api/mcp`, the feature slice `features/mcp/`; no `apps/mcp-server`.
+  being built: the server and its route, behind the flag; the counters next): a route of `apps/web`, `/api/mcp`, the feature slice `features/mcp/`; no `apps/mcp-server`.
   Stateless Streamable HTTP, public with no auth, read-only: the CV tools through `runCvTool`, the site summary as a
   resource, fit for a role only as the `assess_fit` prompt run by the client's model. It never calls a model and
   never exposes job match. `features/mcp/server.ts` (`createMcpServer(deps)`, one per request) registers the chat's
   eight tools with its descriptions and zod input schemas (`cvToolInputSchemas`), read-only annotations, the answer as
   JSON text; a tool error is a fixed word (`not_found`, `unavailable` for a failed read, which is reported), never an
-  error's message, since the SDK would send a thrown one to the client. Guarded like the other routes: flag `MCP_ENABLED`, the `Origin` check the MCP spec
+  error's message, since the SDK would send a thrown one to the client. `features/mcp/handler.ts` serves it with the
+  SDK's `createMcpHandler` (2025-era clients served statelessly, no `subscriptions/listen`, 32 KB body, GET and DELETE
+  `405`; malformed requests are not reported, a failure building the server and any other `5xx` are);
+  `features/mcp/repositories.ts` answers `getBySlug` from the kept list over the route's own `cachedReads`. The route
+  (ADR 0023's 2026-12-15 amendment): flag `404`, `noOtherSite` (no `Origin` passes, another site's `403`), JSON `415`,
+  everyone's limit configured `503`, the instance's in-memory gate (60 a minute), then `mcp-global`
+  (`MCP_GLOBAL_DAILY_LIMIT`) **before** `mcp-minute` (10) and `mcp-day` (80), so a used-up day costs no Upstash
+  command; an Upstash timeout denies; `maxDuration` 30. Guarded like the other routes: flag `MCP_ENABLED`, the `Origin` check the MCP spec
   requires, rate limits per IP and for everyone (numbers in the environment), counters with numbers and fixed-list
   values only (never a search's text), errors to the same Sentry project. Committed with the `web` scope.
 - **AI feature patterns** ([ADR 0019](docs/adr/0019-application-patterns-for-the-ai-features.md)): every feature

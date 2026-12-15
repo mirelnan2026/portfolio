@@ -44,6 +44,8 @@ jobs:
       CHAT_ENABLED: "true"
       # Job match is built in CI too, so its tests run against its route; nothing calls the model there.
       JOB_MATCH_ENABLED: "true"
+      # The MCP server's route is built in CI too, so its refusals are tested on the build (no Upstash there).
+      MCP_ENABLED: "true"
       # Builds the test hook that makes the error pages appear (`?e2e-error=page|global`); never set on Vercel.
       E2E_ERROR_PAGES: "true"
 

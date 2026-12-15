@@ -13,7 +13,10 @@ src/
 │                          global-error.tsx when the root layout fails), /accessibility, robots, sitemap,
 │                          the share image, /llms.txt, /api/health; /api/job-match is a composition root
 │                          (flag, guards in order, the evidence's six ports, the model, the counters);
-│                          /job-match is the page, behind the same flag (a ternary: off, `notFound()`)
+│                          /job-match is the page, behind the same flag (a ternary: off, `notFound()`);
+│                          /api/mcp lists the MCP server's guards (flag, Origin, JSON, everyone's limit
+│                          configured, the instance gate, everyone's limit before the client's) and wires
+│                          its own cached reads into the handler
 ├─ features/portfolio/     the portfolio feature
 │  ├─ queries.ts           every read, cached ("use cache" + cacheLife("max")), server-only
 │  ├─ *.ts                 pure, tested helpers: highlights, timeline, skills, case studies, metadata,
@@ -79,12 +82,15 @@ src/
 │                          contract.ts is everything that leaves the pipeline (the response, the error body,
 │                          the failures by name, the analysis as counted), so the handler, the page and
 │                          stats.ts (the fields an analysis adds to jobmatch:stats) never import each other
-├─ features/mcp/           the MCP server (ADR 0023; no route yet): server.ts builds one McpServer per
+├─ features/mcp/           the MCP server (ADR 0023): server.ts builds one McpServer per
 │                          request over the chat's eight CV tools (its descriptions and input schemas,
 │                          read-only annotations, run through runCvTool), the answer as JSON text, a tool
 │                          error as a fixed word ({"error":"not_found"}, "unavailable" for a failed read,
 │                          reported, never its message); never calls a model; tested with the SDK's real
-│                          client over its in-memory transport
+│                          client over its in-memory transport; handler.ts serves it over HTTP with the
+│                          SDK's createMcpHandler (stateless, 2025-era clients too, no subscriptions, 32 KB
+│                          body; reports a failure building the server and any other 5xx, never a client's
+│                          malformed request); repositories.ts answers getBySlug from the kept list
 ├─ components/             shared pieces of content (take one away and an object disappears): card.tsx (the
 │                          one card surface), disclosure.tsx (every "Show all / Show fewer" toggle),
 │                          external-link.tsx (every link to a new tab), error-notice.tsx (what both error
@@ -105,13 +111,15 @@ src/
 │                          reporting to Sentry and its pure event scrubber (ADR 0014); the daily counters'
 │                          store, shared by the AI features; the size-limited body reader every API route uses;
 │                          request-guards.ts (firstRefusal over a route's checks in order, sameOrigin 403,
-│                          jsonContentType 415);
+│                          noOtherSite for a route other programs call, jsonContentType 415);
+│                          instance-gate.ts, a limit in the instance's memory checked before any Upstash one;
 │                          withinTime, for reads that have no timeout of their own
 └─ instrumentation.ts      starts Sentry once per server instance (Node.js runtime) and reports errors that
                            escape a route or a render
 e2e/                       Playwright specs: axe on every page and theme and on the chat's states, smoke,
                            headers, SEO, the chat panel against a faked /api/chat, the two error pages,
-                           /api/job-match's checks before its limits (no Upstash or API key in CI)
+                           /api/job-match's and /api/mcp's checks before their limits (no Upstash or API key in
+                           CI)
 ```
 
 ## How data reaches the page
@@ -163,6 +171,7 @@ match's messages stayed in a chunk); none of our modules may rely on a side-effe
 | `ANTHROPIC_API_KEY`        | `.env.local`, Vercel (Sensitive) | Claude API key for the chat; read on the first chat request, never at build                                                                              |
 | `CHAT_SIGNING_KEY`         | `.env.local`, Vercel (Sensitive) | HMAC key for the chat's assistant turns (ADR 0010): 32 random bytes, base64url; a different key per environment                                          |
 | `CHAT_ENABLED`             | `.env.local`, CI, Vercel Preview | `true` builds the chat panel into the page; inlined at build, so a change needs a new deploy; on Production since the launch; its kill switch (ADR 0017) |
+| `MCP_ENABLED`              | `.env.local`, CI, Vercel Preview | `true` opens `/api/mcp` (ADR 0023); inlined at build; with `MCP_GLOBAL_DAILY_LIMIT`, every client's requests in a day, read at request time              |
 | `E2E_ERROR_PAGES`          | CI only                          | `true` builds the test hook that shows an error page on `?e2e-error=page` or `?e2e-error=global`; never set on Vercel                                    |
 | `SENTRY_DSN`               | Vercel (Sensitive), optional     | Sentry's address for server errors (ADR 0014); read when the server starts, never at build; without it reporting is off                                  |
 
