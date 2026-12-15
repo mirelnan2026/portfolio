@@ -202,6 +202,8 @@ its write loses its last seconds.
 | `requests`, `response:4xx`, `response:5xx`                        | requests that passed every check and the server answered, and those it answered with an error                    |
 | `client:<category>`                                               | connections by client (`claude-code`, `claude`, `cursor`, `vscode`, `chatgpt`, `windsurf`, `inspector`, `other`) |
 | `tool:<name>`, `result:<outcome>`                                 | tool calls by tool, and how they ended (`ok`, `not_found`, `invalid_input`, `unavailable`)                       |
+| `resource:summary`, `unavailable:resource:summary`                | reads of the CV summary resource, and those that failed                                                          |
+| `prompt:assess_fit`                                               | requests for the fit prompt (the client's model then runs the tools; never the description)                      |
 | `refused:origin`                                                  | requests from another site's page (a browser), refused before any limit                                          |
 | `limited:gate`, `limited:global`, `limited:minute`, `limited:day` | requests refused by the instance's gate and by each limit (a 429)                                                |
 | `limited:timeout`                                                 | requests refused because Upstash did not answer in time (a 503)                                                  |
@@ -215,7 +217,8 @@ day's `limited:gate` and `limited:minute` tell which); `limited:gate` above a fe
 `refused:origin` above zero (a page on another site tried to use the server through its visitors' browsers);
 `limited:timeout` or `response:5xx` above zero (Upstash or the server failing: Sentry, `feature: mcp`); a high
 `result:not_found` share against `tool:get_*` (clients guess slugs instead of listing first: the tool descriptions);
-`result:unavailable` (the database failing). A new Sentry issue with `feature: mcp-stats` means the counters could not
+`result:unavailable` or `unavailable:resource:summary` (the database failing); `prompt:assess_fit` against
+`tool:search_cv` (how often a fit check is how clients use the server). A new Sentry issue with `feature: mcp-stats` means the counters could not
 be written; the server itself is unaffected.
 
 ## What to look for

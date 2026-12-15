@@ -1,5 +1,10 @@
 import type { SourceCatalog } from "@mirelnan/ai";
-import type { SourceLink } from "./client";
+
+/** A record as a label and its place on the home page: a fragment, with a skill selection at most. */
+export interface SourceLink {
+  label: string;
+  href: string;
+}
 
 /** The working method has no slug: one section of the page holds it. */
 const workflowLink: SourceLink = { label: "How Mirel works", href: "/#how-i-work" };
@@ -32,8 +37,9 @@ function linkOf(id: string, catalog: SourceCatalog): SourceLink | null {
 }
 
 /**
- * The chips under an answer (ADR 0016): each source id as a label and a place on the page, built here from the
- * repositories' names and the page's anchors, never by the model. An id the catalog does not have is left out.
+ * Each source id as a label and a place on the page, built here from the repositories' names and the page's anchors,
+ * never by a model: the chat's chips under an answer (ADR 0016) and the MCP server's links after a tool's result. An id
+ * the catalog does not have is left out.
  */
 export function sourceLinks(ids: readonly string[], catalog: SourceCatalog): SourceLink[] {
   return ids.flatMap((id) => {

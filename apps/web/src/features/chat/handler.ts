@@ -9,9 +9,9 @@ import { toYearMonth } from "@mirelnan/domain";
 import { signAssistantTurn } from "@/server/chat-turn-signature";
 import { type AnswerOutcome, answerOutcome } from "./answer-outcome";
 import type { SourceLink } from "./client";
+import { sourceLinks } from "@/lib/source-links";
 import { costMicroUsd, type PricedModel } from "@/server/model-pricing";
 import { parseChatRequest } from "./request";
-import { sourceLinks } from "./source-links";
 import { runChatTurn } from "./turn";
 
 /** The model the evaluations ran on: a change goes through a commit and the evaluations again. */

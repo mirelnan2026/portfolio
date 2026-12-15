@@ -2,7 +2,7 @@
 export { chatConversationSchema, chatLimits } from "./chat/conversation";
 export type { ChatConversation, ChatMessage } from "./chat/conversation";
 export { withSourcesNote, withoutSourcesTags } from "./chat/sources-note";
-export { answerSources } from "./chat/answer-sources";
+export { answerSources, returnedSources } from "./chat/answer-sources";
 export type { SourceCatalog, ToolOutput } from "./chat/answer-sources";
 
 export { buildChatPrompt } from "./chat/prompt";

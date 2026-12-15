@@ -87,6 +87,9 @@ describe("createMcpStats", () => {
     stats.recordRefusal("timeout");
     stats.recordTool("search_cv", "ok");
     stats.recordTool("get_experience", "not_found");
+    stats.recordRead("resource:summary", "ok");
+    stats.recordRead("resource:summary", "unavailable");
+    stats.recordRead("prompt:assess_fit", "ok");
     stats.recordExchange({ status: 200, client: "claude-ai" });
     await vi.advanceTimersByTimeAsync(0);
     expect(writes).toEqual([
@@ -101,6 +104,9 @@ describe("createMcpStats", () => {
           "tool:get_experience": 1,
           "result:ok": 1,
           "result:not_found": 1,
+          "resource:summary": 2,
+          "unavailable:resource:summary": 1,
+          "prompt:assess_fit": 1,
           requests: 1,
           "client:claude": 1,
         },
