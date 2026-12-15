@@ -120,7 +120,7 @@ const normalized = (text: string) =>
 const genericWords = new Set(
   (
     "a an the and or of in on for to with at by his your you my mirel " +
-    "experience tool tools skill skills technology technologies stack"
+    "experience tool tools skill skills technology technologies stack system systems"
   ).split(" "),
 );
 
@@ -289,22 +289,34 @@ const tools = {
     );
     const skillsBySlug = new Map(skills.map((skill) => [skill.slug, skill] as const));
 
+    /** The names searched, whole: a skill named exactly one of them is the role's best hit ("Angular", not "Angular Material"). */
+    const searchedNames = new Set(
+      [
+        ...(searched === null ? [] : [searched]),
+        ...technologies.flatMap(({ skills: named }) => named.map(({ name }) => name)),
+      ].map(normalized),
+    );
+
     /** A skill matches by its name and its category, read with spaces ("testing and tooling"). */
     const matchingSkill = (skillSlug: string) => {
       const skill = skillsBySlug.get(skillSlug);
       if (skill === undefined) return null;
       const category = normalized(skill.category);
       const score = scoreOf(`${skill.name} ${category}`);
-      return score === null ? null : { score, skill: skill.name, category };
+      return score === null
+        ? null
+        : { score, exact: searchedNames.has(normalized(skill.name)), skill: skill.name, category };
     };
 
-    const found: { hit: SearchHit; score: number }[] = [];
+    const found: { hit: SearchHit; score: number; place: string; exact: boolean }[] = [];
     for (const experience of experiences) {
       for (const highlight of experience.highlights) {
         const score = scoreOf(highlight.body);
         if (score !== null) {
           found.push({
             score,
+            place: `experience:${experience.slug}`,
+            exact: false,
             hit: {
               kind: "highlight",
               experienceSlug: experience.slug,
@@ -319,9 +331,11 @@ const tools = {
       for (const link of experience.skills) {
         const match = matchingSkill(link.skillSlug);
         if (match) {
-          const { score, ...skill } = match;
+          const { score, exact, ...skill } = match;
           found.push({
             score,
+            place: `experience:${experience.slug}`,
+            exact,
             hit: {
               kind: "skill",
               experienceSlug: experience.slug,
@@ -340,6 +354,8 @@ const tools = {
         if (score !== null) {
           found.push({
             score,
+            place: `project:${project.slug}`,
+            exact: false,
             hit: {
               kind: "highlight",
               projectSlug: project.slug,
@@ -354,9 +370,11 @@ const tools = {
       for (const link of project.skills) {
         const match = matchingSkill(link.skillSlug);
         if (match) {
-          const { score, ...skill } = match;
+          const { score, exact, ...skill } = match;
           found.push({
             score,
+            place: `project:${project.slug}`,
+            exact,
             hit: {
               kind: "skill",
               projectSlug: project.slug,
@@ -368,11 +386,23 @@ const tools = {
         }
       }
     }
-    // What is similar comes first, then the best matches; the sort is stable, so equal scores keep the order above.
+    // What is similar comes first, then the best matches. Among equal scores every role and project gets its first hit
+    // before any gets a second, so the limit cuts repeats, never a whole role: "Angular" matched 11 hits on the
+    // CV, and the cut left out the one role whose Angular was only a skill, while "Angular Material" took three places
+    // (2026-12-15). Within a role, a skill named exactly as searched comes first. The sort is stable.
+    const byPlaceFirst = [...found].sort(
+      (a, b) => b.score - a.score || Number(b.exact) - Number(a.exact),
+    );
+    const seen = new Map<string, number>();
+    const ranked = byPlaceFirst.map((entry) => {
+      const rank = seen.get(entry.place) ?? 0;
+      seen.set(entry.place, rank + 1);
+      return { ...entry, rank };
+    });
     return [
       ...related,
-      ...found
-        .sort((a, b) => b.score - a.score)
+      ...ranked
+        .sort((a, b) => b.score - a.score || a.rank - b.rank)
         .slice(0, maxSearchResults)
         .map(({ hit }) => hit),
     ];
