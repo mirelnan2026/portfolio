@@ -3,7 +3,8 @@ import type { CaseStudy, Experience, Profile, Skill, WorkflowStep } from "@mirel
 import { Client } from "@modelcontextprotocol/client";
 import { type CallToolResult, InMemoryTransport } from "@modelcontextprotocol/server";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
-import { createMcpServer, mcpServerInfo, type McpServerDeps } from "./server";
+import { mcpServerInfo } from "./catalog";
+import { createMcpServer, type McpServerDeps } from "./server";
 
 const period = (start: string, end: string | null) => ({ start, end });
 

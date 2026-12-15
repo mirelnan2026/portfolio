@@ -20,7 +20,8 @@ import {
 import { z } from "zod";
 import { siteUrl } from "@/lib/site";
 import { sourceLinks } from "@/lib/source-links";
-import { assessFitPrompt, jobDescriptionMaxLength } from "./assess-fit";
+import { assessFitPrompt } from "./assess-fit";
+import { assessFitPromptInfo, mcpServerInfo, summaryResource } from "./catalog";
 import type { McpRead, McpToolOutcome } from "./stats";
 
 export interface McpServerDeps {
@@ -41,9 +42,6 @@ export interface McpServerDeps {
   summary: () => Promise<string>;
 }
 
-/** How the server names itself to a client in the handshake. */
-export const mcpServerInfo = { name: "mirelnan-cv", version: "1.0.0" };
-
 /** Read by the client's model before it picks a tool: the same grounding rule as the chat's. */
 const instructions = [
   `Read-only tools over the public CV of Mirel Nan, as published on ${siteUrl}.`,
@@ -51,9 +49,6 @@ const instructions = [
   "Every tool returns JSON; a result that names roles, skills or case studies is followed by `links`, the pages on the site that show them, to cite.",
   "The resource cv://summary is the whole CV as Markdown; the prompt assess_fit checks a job description against the CV.",
 ].join(" ");
-
-/** The summary's address: a name of this server's own, not a place on the web. */
-export const summaryUri = "cv://summary";
 
 /** At most this many links after a result: a search can return dozens of skills, and the first ones matter most. */
 const maxLinks = 10;
@@ -86,30 +81,20 @@ export function createMcpServer(deps: McpServerDeps): McpServer {
       (input: unknown) => callTool(name, input, deps),
     );
   }
-  server.registerResource(
-    "summary",
-    summaryUri,
-    {
-      title: "Mirel Nan's CV",
-      description:
-        "The whole public CV as Markdown, as published on the site: profile, experience, top skills, case studies, way of working, education, languages and contact.",
-      mimeType: "text/markdown",
-    },
-    () => readSummary(deps),
-  );
+  const { name: resourceName, uri, ...resourceInfo } = summaryResource;
+  server.registerResource(resourceName, uri, resourceInfo, () => readSummary(deps));
+  const { name: promptName, argument, ...promptInfo } = assessFitPromptInfo;
   server.registerPrompt(
-    "assess_fit",
+    promptName,
     {
-      title: "Assess fit for a role",
-      description:
-        "Checks a job description against Mirel Nan's CV with this server's tools: each requirement Strong, Partial or Missing, with evidence and links.",
+      ...promptInfo,
       argsSchema: z.object({
         job_description: z
           .string()
           .trim()
           .min(1)
-          .max(jobDescriptionMaxLength)
-          .describe("The job description: its requirements and responsibilities."),
+          .max(argument.maxLength)
+          .describe(argument.description),
       }),
     },
     ({ job_description }): GetPromptResult => {
@@ -135,7 +120,9 @@ async function readSummary(deps: McpServerDeps): Promise<ReadResourceResult> {
     throw new ProtocolError(ProtocolErrorCode.InternalError, "unavailable");
   }
   deps.recordRead("resource:summary", "ok");
-  return { contents: [{ uri: summaryUri, mimeType: "text/markdown", text }] };
+  return {
+    contents: [{ uri: summaryResource.uri, mimeType: summaryResource.mimeType, text }],
+  };
 }
 
 async function callTool(

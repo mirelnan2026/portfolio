@@ -1,11 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { type CopyState, useCopyText } from "@/lib/use-copy-text";
 import { debugDataOf } from "../debug-data";
 import type { ShownResult } from "../reducer";
-
-type CopyState = "idle" | "copied" | "failed";
 
 const copyLines = {
   idle: "",
@@ -19,16 +17,12 @@ const copyLines = {
  * behind `process.env.DEBUG_TOOLS === "true"`, written inline where it is imported. Nothing is sent anywhere.
  */
 export function DebugCopy({ result }: { result: ShownResult }) {
-  const [state, setState] = useState<CopyState>("idle");
+  const [state, copyText] = useCopyText();
 
-  const copy = async () => {
+  // The data is read when the button is pressed, so it carries the importances as they are then.
+  const copy = () => {
     const data = debugDataOf(result, process.env.DEBUG_BUILD ?? "", new Date());
-    try {
-      await navigator.clipboard.writeText(`${JSON.stringify(data, null, 2)}\n`);
-      setState("copied");
-    } catch {
-      setState("failed");
-    }
+    return copyText(`${JSON.stringify(data, null, 2)}\n`);
   };
 
   return (

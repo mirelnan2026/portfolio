@@ -10,5 +10,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...(process.env.JOB_MATCH_ENABLED === "true"
       ? [{ url: `${siteUrl}/job-match`, changeFrequency: "monthly" as const, priority: 0.5 }]
       : []),
+    // The MCP server's switch, compared inline (ADR 0013): off, the documentation page is gone and so is its entry.
+    ...(process.env.MCP_ENABLED === "true"
+      ? [{ url: `${siteUrl}/mcp`, changeFrequency: "monthly" as const, priority: 0.5 }]
+      : []),
   ];
 }

@@ -150,8 +150,8 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   capability is in its README.
 - AI tools are shared by the chat and the MCP server: defined once in `@mirelnan/ai`.
 - **MCP server** ([ADR 0023](docs/adr/0023-mcp-server-as-a-route-in-the-web-app.md), superseding 0001 in part; stage 3,
-  being built: the server, its route, its counters, the resource and the prompt, behind the flag; the site card and the
-  launch next): a route of `apps/web`, `/api/mcp`, the feature slice `features/mcp/`; no `apps/mcp-server`.
+  being built: the server, its route, its counters, the resource, the prompt and the `/mcp` page, behind the flag; the
+  home page card and the launch next): a route of `apps/web`, `/api/mcp`, the feature slice `features/mcp/`; no `apps/mcp-server`.
   Stateless Streamable HTTP, public with no auth, read-only: the CV tools through `runCvTool`, the site summary as a
   resource, fit for a role only as the `assess_fit` prompt run by the client's model. It never calls a model and
   never exposes job match. `features/mcp/server.ts` (`createMcpServer(deps)`, one per request) registers the chat's
@@ -170,7 +170,21 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   10 000 characters), returned in `<job_description>` tags as data, with the rules: requirements required or nice to
   have, what a CV cannot show left for the interview, Strong / Partial / Missing from the tools only, years from
   `list_skills`' tenure, owned only when the tools say so, evidence cited with its link, a table, no percentage or
-  score. It reads nothing; the client's model runs the tools. `features/mcp/handler.ts` serves it with the
+  score. It reads nothing; the client's model runs the tools. **The `/mcp` page** (owner decision, 2026-12-15: a page
+  of documentation; its link "MCP server" in the footer after "Accessibility", passed by the root layout through
+  `SiteFooter`'s `pages` behind the flag, moved there from the header the same day: with two page links the header's
+  inline row no longer fit): `app/mcp/page.tsx` behind `MCP_ENABLED` (a ternary,
+  `notFound()` off; metadata and the sitemap entry behind the same comparison), `features/mcp/components/mcp-guide.tsx`
+  (the address, example questions, each client's setup, the reference, limits and privacy). The
+  reference is never written by hand: the tools come from `cvToolDefinitions` through `toolReference`
+  (`features/mcp/reference.ts`), the resource, the prompt, the server's name and the address from
+  `features/mcp/catalog.ts`, the same constants the server registers. Each client's steps were checked against its
+  own documentation (2026-12-15: Claude's custom connectors, Claude Code, VS Code's Copilot `mcpServers`, ChatGPT
+  Business/Enterprise/Edu); a client not checked is not named ("Another client: add a remote server by its URL").
+  Code blocks wrap (`whitespace-pre-wrap wrap-anywhere`), so none scrolls and needs keyboard focus; each has a copy
+  button in its corner (`code-block.tsx`, named after what it copies, a check mark and an announced "Copied." for 2 s,
+  a visible line when the browser refuses), the address is one of these blocks too (one function, one look, WCAG 3.2.4); `lib/use-copy-text.ts` is shared with job
+  match's "Copy debug data" (every copy control of the app uses it). `features/mcp/handler.ts` serves it with the
   SDK's `createMcpHandler` (2025-era clients served statelessly, no `subscriptions/listen`, 32 KB body, GET and DELETE
   `405`; malformed requests are not reported, a failure building the server and any other `5xx` are);
   `features/mcp/repositories.ts` answers `getBySlug` from the kept list over the route's own `cachedReads`. The route

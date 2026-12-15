@@ -32,7 +32,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <>
       <SiteHeader
         sections={pageSections}
-        // The flag compared here, as for the chat (ADR 0013): a build with it off has no link to the page.
+        // Each flag compared here, as for the chat (ADR 0013): a build with one off has no link to its page.
         pages={
           process.env.JOB_MATCH_ENABLED === "true"
             ? [{ href: "/job-match", label: "Job match" }]
@@ -42,7 +42,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         menuActions={process.env.CHAT_ENABLED === "true" ? <ChatMenuItem /> : undefined}
       />
       <main id="main">{children}</main>
-      <SiteFooter name={profile.name} email={profile.email} linkedinUrl={profile.linkedinUrl} />
+      {/* The MCP server's page is a reference, like the accessibility statement: its link sits beside it in the
+          footer, not in the header (owner decision, 2026-12-15). A ternary on the flag, as everywhere (ADR 0013). */}
+      <SiteFooter
+        name={profile.name}
+        email={profile.email}
+        linkedinUrl={profile.linkedinUrl}
+        pages={process.env.MCP_ENABLED === "true" ? [{ href: "/mcp", label: "MCP server" }] : []}
+      />
       {/* The chat's floating button on phones, and room under the footer so it never covers the footer's links. */}
       {/* A ternary, as everywhere the flag decides (ADR 0013): with `&&` the bundler kept ChatFab in a false build. */}
       {process.env.CHAT_ENABLED === "true" ? (
