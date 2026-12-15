@@ -31,7 +31,7 @@ const claudeCodeCommand = `claude mcp add --transport http ${mcpServerInfo.name}
 
 const examples = [
   "What has Mirel built with Angular, and which of that work did he own?",
-  `Use ${assessFitPromptInfo.name} with this job description: …`,
+  "Check this job description against his CV: …",
   `Read ${summaryResource.uri} and sum up his last five years.`,
 ];
 
@@ -71,6 +71,12 @@ export function McpGuide() {
               <CodeBlock label="Copy the Claude Code command">{claudeCodeCommand}</CodeBlock>
               <p className="text-sm text-muted-foreground">
                 Add <code className="font-mono">--scope user</code> to have it in every project.
+              </p>
+              <p className="text-sm text-muted-foreground">
+                For a fit check, paste the job description into a message. Claude Code splits a
+                command&apos;s arguments at spaces, so the{" "}
+                <code className="font-mono">{assessFitPromptInfo.name}</code> command would get only
+                its first word, and refuses it.
               </p>
             </ClientSetup>
             <ClientSetup title="VS Code (GitHub Copilot)">
@@ -151,7 +157,8 @@ export function McpGuide() {
             <code className="font-mono">{assessFitPromptInfo.name}</code>:{" "}
             {assessFitPromptInfo.description} Its one argument:{" "}
             <code className="font-mono">{assessFitPromptInfo.argument.name}</code> (
-            {assessFitPromptInfo.argument.description} At most{" "}
+            {assessFitPromptInfo.argument.description} From{" "}
+            {assessFitPromptInfo.argument.minLength.toLocaleString("en-US")} to{" "}
             {assessFitPromptInfo.argument.maxLength.toLocaleString("en-US")} characters.) Your
             assistant&apos;s own model runs the check with the tools: this server never calls a
             model.
@@ -178,9 +185,9 @@ export function McpGuide() {
         <ul className="flex list-disc flex-col gap-2 pl-5 text-prose">
           <li>
             Each network address can make {mcpAddressLimits.perMinute} requests a minute and{" "}
-            {mcpAddressLimits.perDay} a day; one question to an assistant takes 3 to 7. Every client
-            together also shares a daily allowance. Past a limit the answer is 429, with the time to
-            wait in Retry-After.
+            {mcpAddressLimits.perDay} a day; a question to an assistant takes a few, a fit check
+            with {assessFitPromptInfo.name} 10 to 20. Every client together also shares a daily
+            allowance. Past a limit the answer is 429, with the time to wait in Retry-After.
           </li>
           <li>
             An assistant that connects from its provider&apos;s cloud, rather than from your

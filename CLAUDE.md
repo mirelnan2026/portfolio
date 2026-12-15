@@ -47,7 +47,8 @@ Follow both; where they differ, `CLAUDE.local.md` wins.
 Personal portfolio for Mirel Nan (Senior Frontend Engineer), built from the CV, plus an "Ask about me" chat with
 Claude using tool use (must never invent experience), a job-match feature with structured output, and an MCP server
 exposing the CV. Stages: 0 foundation + portfolio page → 1 Claude API → 2 tool use + structured output → 3 MCP →
-4 Claude Code. The site itself is a personal project in `cv-data` (`portfolio`, source `portfolio-brief`).
+5 search over the project's documentation (stage 4, Claude Code commands, hooks and a review Action, and the MCP
+server's stdio entry were dropped by the owner on 2026-12-15). The site itself is a personal project in `cv-data` (`portfolio`, source `portfolio-brief`).
 Domain `mirelnan.dev` (DNS at the registrar: `A @` and `CNAME www` from Vercel; `www` and `http://` 308-redirect to
 `https://mirelnan.dev`; `.dev` is HTTPS-only via HSTS preload).
 The repository is public, but **all rights reserved** (`LICENSE`): code and content may be read, not reused. The
@@ -169,8 +170,9 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   (`text/markdown`): `siteSummary` from `features/portfolio/llms.ts` (the text of `/llms.txt`, so the two cannot
   differ), built by the route over the server's own cached reads and passed in as `summary` (features do not import
   each other); a failed read is a `ProtocolError` "unavailable", reported. **`assess_fit`** (owner decision,
-  2026-12-15: job match's rules), `features/mcp/assess-fit.ts`: one argument, `job_description` (trimmed, 1 to
-  10 000 characters), returned in `<job_description>` tags as data, with the rules: requirements required or nice to
+  2026-12-15: job match's rules), `features/mcp/assess-fit.ts`: one argument, `job_description` (trimmed, 200 to
+  10 000 characters, job match's limits; 1 until 2026-12-15, when Claude Code passed a pasted description as its first
+  word: the page tells Claude Code users to paste it into a message), returned in `<job_description>` tags as data, with the rules: requirements required or nice to
   have, what a CV cannot show left for the interview, Strong / Partial / Missing from the tools only, years from
   `list_skills`' tenure, owned only when the tools say so, evidence cited with its link, a table, no percentage or
   score. It reads nothing; the client's model runs the tools. **The `/mcp` page** (owner decision, 2026-12-15: a page
@@ -203,7 +205,7 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   `features/mcp/repositories.ts` answers `getBySlug` from the kept list over the route's own `cachedReads`. The route
   (ADR 0023's 2026-12-15 amendment): flag `404`, `noOtherSite` (no `Origin` passes, another site's `403`), JSON `415`,
   everyone's limit configured `503`, the instance's in-memory gate (60 a minute), then `mcp-global`
-  (`MCP_GLOBAL_DAILY_LIMIT`) **before** `mcp-minute` (10) and `mcp-day` (80), so a used-up day costs no Upstash
+  (`MCP_GLOBAL_DAILY_LIMIT`) **before** `mcp-minute` (30) and `mcp-day` (200; raised from 10 and 80 on 2026-12-15, ADR 0023's limits amendment), so a used-up day costs no Upstash
   command; an Upstash timeout denies; `maxDuration` 30. **Counters** (ADR 0023's 2026-12-15 counters amendment):
   `features/mcp/stats.ts` over `server/buffered-stats-counter.ts` (`createBufferedStatsCounter`): the fields are added
   up in the instance's memory and written to `mcp:stats:<env>:<day>` at most every 20 s (the first after a quiet

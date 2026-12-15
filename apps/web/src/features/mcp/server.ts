@@ -92,7 +92,10 @@ export function createMcpServer(deps: McpServerDeps): McpServer {
         job_description: z
           .string()
           .trim()
-          .min(1)
+          .min(
+            argument.minLength,
+            `Paste the whole job description: at least ${String(argument.minLength)} characters.`,
+          )
           .max(argument.maxLength)
           .describe(argument.description),
       }),

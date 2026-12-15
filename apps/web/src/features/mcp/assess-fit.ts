@@ -2,6 +2,13 @@
 export const jobDescriptionMaxLength = 10_000;
 
 /**
+ * The shortest job description the prompt takes, job match's own floor. Claude Code passes a prompt command's arguments
+ * split at spaces, so a pasted description reached the prompt as its first word (2026-12-15): refused here, the client
+ * says so, instead of the rules running on one word.
+ */
+export const jobDescriptionMinLength = 200;
+
+/**
  * The `assess_fit` prompt: job match's rules (ADR 0018) for the client's own model, which runs them with this server's
  * tools (ADR 0023: the server never calls a model). The description is the visitor's text, so it sits in tags, as
  * data; it reaches only the client's model, which already has it.

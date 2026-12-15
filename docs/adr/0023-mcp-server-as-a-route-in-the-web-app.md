@@ -3,7 +3,8 @@
 - Status: Accepted, amended 2026-12-15 ([the route and its limits](#amendment-2026-12-15-the-route-and-its-limits),
   [the counters](#amendment-2026-12-15-the-counters),
   [the resource, the prompt and the links](#amendment-2026-12-15-the-resource-the-prompt-and-the-links),
-  [the clients set out](#amendment-2026-12-15-the-clients-set-out))
+  [the clients set out](#amendment-2026-12-15-the-clients-set-out),
+  [the limits after the first fit check](#amendment-2026-12-15-the-limits-after-the-first-fit-check))
 - Date: 2026-12-14
 - Supersedes: [0001](0001-monorepo-layout.md), in part: the MCP server is no longer an app of its own
   (`apps/mcp-server`, stdio, bundled with tsup); the rest of 0001 stands
@@ -212,3 +213,35 @@ limits, and the page says that such a client reaches them sooner. To be reconsid
 - (+) The page promises only what works for each visitor; nothing to keep in step.
 - (+) The higher-limit option stays open: nothing here has to be undone.
 - (−) No demonstration without installing anything: a visitor without Claude Code or VS Code cannot try it.
+- (−) The optional stdio entry is dropped too (owner decision, the same day): the HTTP server already reaches the
+  clients set out, so a client that speaks only stdio cannot use it.
+
+## Amendment 2026-12-15: the limits after the first fit check
+
+**Context.** The first test after the launch, from Claude Code on production: a question took 1 to 6 requests, but
+`assess_fit` on a real job description (about 25 requirements) took 15 in a minute, and the limit of 10 refused 5, so
+the client's model judged some requirements without their search; at 80 a day, an address had room for about five
+fit checks. Claude Code passes a prompt command's arguments split at spaces (its documentation: "space-separated", no
+quoting described), so the pasted description reached the prompt as its first word, and the rules ran on "About".
+
+**Decision** (owner decision, 2026-12-15).
+
+- **Per address: 30 a minute and 200 a day** (were 10 and 80), in `mcpAddressLimits`, so the route and the page stay
+  one number. Everyone's daily limit is unchanged in the code and stays only in the environment: it remains the
+  ceiling of the day, and of the Upstash commands.
+- **The prompt takes 200 to 10 000 characters** (job match's limits): a shorter text is refused with a line that asks
+  for the whole description, instead of the rules running on a word. The page tells Claude Code users to paste the
+  description into a message, and states the lengths from the constant.
+
+**Alternatives considered.** Keeping 10 a minute and saying a fit check is slow: the client does not wait and retry,
+it reports the failures and guesses. Quoting the argument: not documented, so not promised. Reading the description
+from the conversation instead of an argument: a prompt cannot.
+
+**Consequences.**
+
+- (+) A fit check runs whole; an address has room for about ten a day.
+- (+) A cut description is refused with a reason, never judged.
+- (−) One client can use more of everyone's daily allowance before its own limit stops it; the daily limit still
+  bounds the total.
+- (−) In Claude Code the prompt itself is of little use for a pasted description: the tools and a plain message do
+  the same work.
