@@ -132,3 +132,28 @@ test("nothing scrolls sideways at 320px", async ({ page }) => {
 test("is listed in the sitemap", async ({ request }) => {
   expect(await (await request.get("/sitemap.xml")).text()).toContain("https://mirelnan.dev/mcp");
 });
+
+// The home page's way in (2026-12-15): For developers, the last section, with the MCP server's card and the
+// repository's, the latter in a new tab through ExternalLink (the new-tab checks of page.spec.ts cover its markup).
+test("the home page's For developers section leads to this page and to the source code", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const section = page.getByRole("region", { name: "For developers" });
+  await expect(section.getByRole("heading", { level: 3 })).toHaveText([
+    "Use my CV from your AI assistant",
+    "Source code on GitHub ↗ (opens in a new tab)",
+  ]);
+  const repository = section.getByRole("link", {
+    name: "Source code on GitHub (opens in a new tab)",
+  });
+  await expect(repository).toHaveAttribute("href", /^https:\/\/github\.com\//);
+  await expect(repository).toHaveAttribute("target", "_blank");
+  // One link per card, its name the title: each card is one target.
+  await expect(section.getByRole("link")).toHaveCount(2);
+  await section.getByRole("link", { name: "Use my CV from your AI assistant" }).click();
+  await expect(page).toHaveURL(/\/mcp$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Use my CV from your AI assistant",
+  );
+});

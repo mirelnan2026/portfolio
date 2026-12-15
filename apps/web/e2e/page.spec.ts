@@ -7,16 +7,19 @@ test("the home page names the owner and links every section", async ({ page, isM
     await page.getByRole("button", { name: "Menu" }).click();
   }
   const nav = page.getByRole("navigation", { name: "Sections" }).last();
-  for (const section of [
+  const sections = [
     "Highlights",
-    "Experience",
-    "Skills",
-    "Case studies",
     "How I work",
+    "Skills",
+    "Experience",
     "Education",
-  ]) {
+    "Case studies",
+  ];
+  for (const section of sections) {
     await expect(nav.getByRole("link", { name: section })).toBeVisible();
   }
+  // In the page's order (2026-12-15): the links come first, then the pages after the rule.
+  expect((await nav.getByRole("link").allInnerTexts()).slice(0, sections.length)).toEqual(sections);
 });
 
 test("a ?skill= link selects the skill and marks the roles that used it", async ({ page }) => {
@@ -132,7 +135,8 @@ test("the keyboard reaches both ways out of the error page", async ({ page }) =>
 });
 
 // Page redesign (2026-12-04): every section of the home page sits in a full-width PageSection, and their
-// backgrounds alternate from the hero down: plain, band, plain…
+// backgrounds alternate from the hero down: plain, band, plain… For developers closes the page (2026-12-15; CI
+// builds it with MCP_ENABLED=true), on the band, so the last two areas before the footer are not both plain.
 for (const colorScheme of ["light", "dark"] as const) {
   test(`every section alternates plain and band backgrounds across the whole width in ${colorScheme}`, async ({
     page,
@@ -153,15 +157,17 @@ for (const colorScheme of ["light", "dark"] as const) {
         })),
       };
     });
-    // The hero, Highlights, Experience, Skills, Case studies, How I work, then Education and Languages together.
+    // The order chosen on 2026-12-15: the hero, Highlights, How I work, Skills, Experience, Education and Languages
+    // together, Case studies, then For developers.
     expect(look.wrappers.map((wrapper) => wrapper.section)).toEqual([
       "hero-title",
       "highlights-title",
-      "experience-title",
-      "skills-title",
-      "case-studies-title",
       "how-i-work-title",
+      "skills-title",
+      "experience-title",
       "education-title",
+      "case-studies-title",
+      "for-developers-title",
     ]);
     const band = look.wrappers[1]?.background;
     // Not transparent: without its band every wrapper would be, and differ from the page's colour all the same.

@@ -19,7 +19,7 @@ export function CaseStudies({ cards }: { cards: CaseStudyCard[] }) {
           <li key={card.slug}>
             <article
               id={`case-study-${card.slug}`}
-              className="flex flex-col gap-2.5 border-t-2 border-foreground pt-4"
+              className="flex flex-col gap-2.5 border-t border-border pt-4"
             >
               {card.subject !== null && (
                 <p className="font-mono text-xs text-muted-foreground">

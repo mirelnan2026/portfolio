@@ -980,16 +980,17 @@ test.describe("the ways in", () => {
     test.skip(isMobile, "the inline row is for wide screens; the sheet has its own rule");
     await page.goto("/");
     const box = (name: string) => nav(page).getByRole("link", { name, exact: true }).boundingBox();
-    const [howIWork, education, jobMatch] = await Promise.all([
-      box("How I work"),
+    // The last two sections in the header's order (2026-12-15), then the page after the rule.
+    const [education, caseStudies, jobMatch] = await Promise.all([
       box("Education"),
+      box("Case studies"),
       box("Job match"),
     ]);
     const gap = (left: typeof education, right: typeof education) =>
       (right?.x ?? 0) - ((left?.x ?? 0) + (left?.width ?? 0));
-    const betweenSections = gap(howIWork, education);
+    const betweenSections = gap(education, caseStudies);
     // Two gaps and the rule between them; the rule itself is decoration, hidden from assistive technology.
-    expect(gap(education, jobMatch)).toBeGreaterThan(2 * betweenSections);
+    expect(gap(caseStudies, jobMatch)).toBeGreaterThan(2 * betweenSections);
     await expect(nav(page).getByRole("separator")).toHaveCount(0);
   });
 

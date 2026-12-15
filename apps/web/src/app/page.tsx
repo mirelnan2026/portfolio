@@ -6,6 +6,8 @@ import { Experience } from "@/features/portfolio/components/experience";
 import { E2eErrorTrigger } from "@/components/e2e-error-trigger";
 import { ChatButton } from "@/features/chat/components/chat-button";
 import { JobMatchCard } from "@/features/job-match/components/job-match-card";
+import { McpCard } from "@/features/mcp/components/mcp-card";
+import { ForDevelopers } from "@/features/portfolio/components/for-developers";
 import { Hero } from "@/features/portfolio/components/hero";
 import { Highlights } from "@/features/portfolio/components/highlights";
 import { HowIWork } from "@/features/portfolio/components/how-i-work";
@@ -90,8 +92,17 @@ export default async function HomePage() {
           aside={process.env.JOB_MATCH_ENABLED === "true" ? <JobMatchCard /> : null}
         />
       </PageSection>
+      {/* The CV's order (owner decision, 2026-12-15), the same as the header's links (features/portfolio/sections.ts):
+          the evidence first, then the way of working, the skills before the roles, education after them, the case
+          studies to close the CV. */}
       <PageSection tone="band">
         <Highlights cards={highlightCards(experiences, projects, caseStudies)} />
+      </PageSection>
+      <PageSection tone="plain">
+        <HowIWork intro={workflowIntro(profile.summary)} steps={workflow} />
+      </PageSection>
+      <PageSection tone="band">
+        <Skills groups={groups} top={top} />
       </PageSection>
       <PageSection tone="plain">
         <Experience
@@ -103,17 +114,23 @@ export default async function HomePage() {
         />
       </PageSection>
       <PageSection tone="band">
-        <Skills groups={groups} top={top} />
+        <EducationAndLanguages education={education} languages={languages} />
       </PageSection>
       <PageSection tone="plain">
         <CaseStudies cards={caseStudyCards(caseStudies, experiences, projects, skills)} />
       </PageSection>
-      <PageSection tone="band">
-        <HowIWork intro={workflowIntro(profile.summary)} steps={workflow} />
-      </PageSection>
-      <PageSection tone="plain">
-        <EducationAndLanguages education={education} languages={languages} />
-      </PageSection>
+      {/* For developers, the last section, right before the footer: it is not part of the CV, so it has no link in
+          the header (owner decision, 2026-12-15). Launched with the MCP server: a ternary on its flag (ADR 0013), so a
+          false build leaves the section and the card out of the page; the tones alternate on, so it takes the band. */}
+      {process.env.MCP_ENABLED === "true" ? (
+        <PageSection tone="band">
+          <ForDevelopers
+            repositoryUrl={caseStudies.find(({ slug }) => slug === "this-portfolio")?.url ?? null}
+          >
+            <McpCard />
+          </ForDevelopers>
+        </PageSection>
+      ) : null}
       {/* Test hook for error.tsx, only in CI builds (E2E_ERROR_PAGES); a ternary, so other builds drop it. */}
       {process.env.E2E_ERROR_PAGES === "true" ? <E2eErrorTrigger boundary="page" /> : null}
     </>

@@ -99,7 +99,10 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
 - **Page sections** (page redesign, 2026-12-04): `app/page.tsx` wraps every section of the home page, the hero
   included, in `PageSection` (`components/layout/page-section.tsx`, shared with /job-match): the full-width background
   (`tone`, `plain` or `band`, alternating from the hero down: plain, band, plain…), the vertical space (56px, 96px
-  from `md`) and the 1040px container. The sections know nothing of their tone; each keeps its own `<section>`,
+  from `md`) and the 1040px container. **Order** (owner decision, 2026-12-15, chosen from full-page mocks): hero,
+  Highlights, How I work, Skills, Experience, Education and Languages, Case studies, then For developers (behind
+  `MCP_ENABLED`, not part of the CV, so the last two areas before the black footer are not both plain); the header's
+  links follow it (`features/portfolio/sections.ts`, For developers has none). The sections know nothing of their tone; each keeps its own `<section>`,
   `id` and heading inside the container, so anchors land on the heading and a focused section's outline stays on
   screen. No `100vw` (it counts the scrollbar and scrolls sideways); a section that renders nothing leaves no
   empty band (`has-[>div:empty]:hidden`). Anything drawn as a card on a band (highlights, How I work, the skill
@@ -150,8 +153,8 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   capability is in its README.
 - AI tools are shared by the chat and the MCP server: defined once in `@mirelnan/ai`.
 - **MCP server** ([ADR 0023](docs/adr/0023-mcp-server-as-a-route-in-the-web-app.md), superseding 0001 in part; stage 3,
-  being built: the server, its route, its counters, the resource, the prompt and the `/mcp` page, behind the flag; the
-  home page card and the launch next): a route of `apps/web`, `/api/mcp`, the feature slice `features/mcp/`; no `apps/mcp-server`.
+  being built: the server, its route, its counters, the resource, the prompt, the `/mcp` page and the home page's
+  For developers section, behind the flag; the launch next): a route of `apps/web`, `/api/mcp`, the feature slice `features/mcp/`; no `apps/mcp-server`.
   Stateless Streamable HTTP, public with no auth, read-only: the CV tools through `runCvTool`, the site summary as a
   resource, fit for a role only as the `assess_fit` prompt run by the client's model. It never calls a model and
   never exposes job match. `features/mcp/server.ts` (`createMcpServer(deps)`, one per request) registers the chat's
@@ -181,7 +184,13 @@ Dependency direction (one way only): `domain` ← `cv-data`, `db`, `ai` ← `app
   `features/mcp/catalog.ts`, the same constants the server registers. Each client's steps were checked against its
   own documentation (2026-12-15: Claude's custom connectors, Claude Code, VS Code's Copilot `mcpServers`, ChatGPT
   Business/Enterprise/Edu); a client not checked is not named ("Another client: add a remote server by its URL").
-  Code blocks wrap (`whitespace-pre-wrap wrap-anywhere`), so none scrolls and needs keyboard focus; each has a copy
+  **For developers** (owner decision, 2026-12-15: the hero stays for recruiters; "Under the hood"
+  rejected as a name): the home page's last section, right before the footer, on the band, behind `MCP_ENABLED`
+  (a false build has none of it), not in the header's section links; `features/portfolio/components/for-developers.tsx`
+  is a grid of `LinkCard`s: the MCP server's card (`features/mcp/components/mcp-card.tsx`, passed through `children`
+  by `app/page.tsx`) and "Source code on GitHub" (`CodeXml` icon, kept over GitHub's logo by the owner), its link the
+  "This portfolio" case study's own `url` (no card without it), in a new tab; the project-docs search (stage 5) is
+  its third card. Code blocks wrap (`whitespace-pre-wrap wrap-anywhere`), so none scrolls and needs keyboard focus; each has a copy
   button in its corner (`code-block.tsx`, named after what it copies, a check mark and an announced "Copied." for 2 s,
   a visible line when the browser refuses), the address is one of these blocks too (one function, one look, WCAG 3.2.4); `lib/use-copy-text.ts` is shared with job
   match's "Copy debug data" (every copy control of the app uses it). `features/mcp/handler.ts` serves it with the
@@ -367,8 +376,8 @@ checks accessibility.
 - Respect `prefers-reduced-motion`, `prefers-contrast`, `forced-colors`. Never convey state by colour alone.
 - External links (the owner's profiles such as LinkedIn, and the product links in the timeline) open in a new tab with
   `target="_blank" rel="noopener noreferrer"`, a visible ↗ (`aria-hidden`) and an `sr-only` "(opens in a new tab)"
-  (WCAG G201), always through `components/external-link.tsx` (`ExternalLink`, two variants and no `className`: `plain` takes its line's look, `emphasis` is 14px medium sans in
-  the text colour, for a link in a muted or mono line); an e2e test checks every `<a target="_blank">` on `/` and `/accessibility`,
+  (WCAG G201), always through `components/external-link.tsx` (`ExternalLink`, three variants and no `className`: `plain` takes its line's look, `emphasis` is 14px medium sans in
+  the text colour, for a link in a muted or mono line, `card` a `LinkCard`'s title stretched over the card); an e2e test checks every `<a target="_blank">` on `/` and `/accessibility`,
   so a hand-written one fails. In-page and same-site links open in the same tab.
 - **One accent: teal** (light ≈ teal-700 `#0f766e`, dark ≈ teal-300 `#5eead4`). It marks information only
   (availability badge, the "Owned" pill, phase numbers, the selected skill together with a check mark), never
@@ -481,7 +490,7 @@ checks accessibility.
   however it opened: cleared only when the opening animation ended, an Escape pressed earlier sent focus to the old
   target. It speaks in the third person, by name ("Mirel
   worked…"), never as the owner, and an answer written from the CV ends with source chips that link to the role, skill, case
-  study or working method it names (ADR 0016; a chip per phase is a later change). Job match is its own route, `/job-match` (linked from the header's navigation as "Job match" and from a card beside the hero, under it on phones, `Card as="aside"` titled "Match me to your role", the title the one link, stretched over the card; `features/job-match/components/job-match-card.tsx`, passed to `Hero` through its `aside` slot by `app/page.tsx`, behind the flag; without it the hero is unchanged; under the hero, below `lg`, it keeps the intro's width, `max-w-2xl`),
+  study or working method it names (ADR 0016; a chip per phase is a later change). Job match is its own route, `/job-match` (linked from the header's navigation as "Job match" and from a card beside the hero, under it on phones, a `LinkCard` (`components/link-card.tsx`, shared with For developers: `Card as="aside"`, an icon, the title the one link, stretched over the card, a line, → or, for another site, `ExternalLink`'s ↗; `headingLevel` 2 or 3) titled "Match me to your role"; `features/job-match/components/job-match-card.tsx`, passed to `Hero` through its `aside` slot by `app/page.tsx`, behind the flag; without it the hero is unchanged; under the hero, below `lg`, it keeps the intro's width, `max-w-2xl`),
   so the home page stays static; requirement → importance → linked evidence → match ([ADR 0018](docs/adr/0018-job-match-as-a-two-step-chain.md)).
   The form, the coverage bar and the table take the container's full
   width; the intro and the summary stay at the reading width (760px). Under each requirement its label from the description, "Required" or "Nice to have" (12px mono, never edited). The
