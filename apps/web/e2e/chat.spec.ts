@@ -166,7 +166,8 @@ test("on phones, the menu offers the chat last, and the panel opens once the men
     ]);
     return (bottom?.y ?? 0) - ((top?.y ?? 0) + (top?.height ?? 0));
   };
-  const sectionsGap = await gapAfter("Highlights", menu.getByRole("link", { name: "Experience" }));
+  // The first two sections in the menu (their order since 2026-12-15).
+  const sectionsGap = await gapAfter("Highlights", menu.getByRole("link", { name: "How I work" }));
   const above =
     (await menu.getByRole("link", { name: "Job match" }).count()) > 0 ? "Job match" : null;
   if (above !== null) expect(await gapAfter(above, item)).toBeCloseTo(sectionsGap, 0);

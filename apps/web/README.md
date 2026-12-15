@@ -23,7 +23,8 @@ src/
 │  ├─ *.ts                 pure, tested helpers: highlights, timeline, skills, case studies, metadata,
 │  │                       structured data, llms.ts (siteSummary: /llms.txt and the MCP server's
 │  │                       cv://summary), format (years, durations, tenure)
-│  └─ components/          the sections; Server Components unless they need the browser
+│  └─ components/          the sections; Server Components unless they need the browser; for-developers.tsx
+│                          is the last one (the MCP card through children, the repository's card)
 ├─ features/chat/          the chat: request.ts parses and verifies the request before the model,
 │                          turn.ts runs the tool-use loop (timeout, step limit, cancellation, generic errors),
 │                          handler.ts turns one request into a signed answer and its source links
@@ -103,10 +104,12 @@ src/
 │                          the address, the server's name, the resource and the prompt as both the server
 │                          and the /mcp page use them; reference.ts reads the tools' schemas for the page;
 │                          components/ is the /mcp page (mcp-guide.tsx, code-block.tsx: a block with
-│                          a copy button in its corner, the address's included)
+│                          a copy button in its corner, the address's included) and mcp-card.tsx (its
+│                          card in the home page's For developers section)
 ├─ components/             shared pieces of content (take one away and an object disappears): card.tsx (the
 │                          one card surface), disclosure.tsx (every "Show all / Show fewer" toggle),
-│                          external-link.tsx (every link to a new tab), error-notice.tsx (what both error
+│                          external-link.tsx (every link to a new tab), link-card.tsx (a card that is one
+│                          link: job match beside the hero, For developers), error-notice.tsx (what both error
 │                          pages show), section-heading.tsx (every section title), owned-badge.tsx (the
 │                          "Owned" pill of the highlights, the timeline and job match), elapsed-time.tsx (the
 │                          seconds shown while the chat waits), e2e-error-trigger.tsx (the
