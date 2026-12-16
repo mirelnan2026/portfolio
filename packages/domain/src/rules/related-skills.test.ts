@@ -23,6 +23,7 @@ const skills: NamedSkill[] = [
   { slug: "tanstack-query", name: "TanStack Query" },
   { slug: "claude-code", name: "Claude Code" },
   { slug: "wcag", name: "Web Content Accessibility Guidelines (WCAG)" },
+  { slug: "mcp", name: "Model Context Protocol (MCP)" },
 ];
 
 /** A hit as the tests read it: name, kind and the slugs it points to. */
@@ -75,6 +76,9 @@ describe("technologiesIn", () => {
     ["Amazon Web Services", "Amazon Web Services (AWS)"],
     ["CI/CD pipelines", "Continuous Integration and Continuous Delivery (CI/CD)"],
     ["Next.js", "Next.js"],
+    // A related technology until the CV named it (2026-12-16): both its forms now read as the skill.
+    ["an MCP server", "Model Context Protocol (MCP)"],
+    ["tools over the Model Context Protocol", "Model Context Protocol (MCP)"],
   ])("reads %j as the CV skill %s", (text, name) => {
     expect(brief(technologiesIn(text, skills))).toEqual([
       [name, "skill", [skills.find((skill) => skill.name === name)?.slug]],
@@ -99,8 +103,8 @@ describe("technologiesIn", () => {
   it.each([
     ["SOLID principles and clean code", "SOLID principles"],
     ["APIs on AWS (EKS, SQS, Amazon Bedrock)", "Amazon EKS"],
-    ["tools over the Model Context Protocol", "Model Context Protocol"],
-    ["an MCP server", "Model Context Protocol"],
+    ["agents built with LangChain", "LangChain"],
+    ["retrieval with LlamaIndex", "LlamaIndex"],
   ])("reads %j as a related technology", (text, name) => {
     const withTargets = [
       ...skills,

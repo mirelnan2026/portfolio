@@ -127,6 +127,24 @@ export const portfolio = {
       featured: null,
       sourceSlug: "portfolio-brief",
     },
+    // The MCP server's pass (owner, 2026-12-16). Appended, like job match's, so earlier evidence ids stay stable.
+    {
+      body:
+        "Built a public MCP server that lets AI assistants read my CV: the chat's eight read-only tools, defined " +
+        "once and shared, the CV summary as a resource and a fit-check prompt that the client's own model runs, " +
+        "so a request costs no model spend; a stateless Streamable HTTP route of the Next.js app, guarded by an " +
+        "Origin check and rate limits.",
+      featured: null,
+      sourceSlug: "portfolio-brief",
+    },
+    {
+      body:
+        "Recorded the project's architecture decisions as ADRs, each with its context, the decision, the " +
+        "alternatives considered and the consequences; a decision is never rewritten: a changed one gets a new " +
+        "record that supersedes the old.",
+      featured: null,
+      sourceSlug: "portfolio-brief",
+    },
   ],
   skills: [
     { skillSlug: "typescript", contextNote: null, sourceSlug: "portfolio-brief" },
@@ -265,6 +283,12 @@ export const portfolio = {
       contextNote:
         "Job match's two calls: a zod schema fixes the shape, the server validates it again and checks " +
         "every evidence id",
+      sourceSlug: "portfolio-brief",
+    },
+    {
+      skillSlug: "mcp",
+      contextNote:
+        "A public, read-only MCP server over the CV's tools, as a route of the Next.js app; it never calls a model",
       sourceSlug: "portfolio-brief",
     },
   ],
