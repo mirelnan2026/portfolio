@@ -11,7 +11,7 @@ Every service the site depends on. Secrets are never written here, only the name
 
 | Platform                     | Used for                                                                                                                                                                                                                               | Secrets → where they go                                                                                                     |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| GitHub                       | repository, CI, Dependabot, secret scanning                                                                                                                                                                                            | none                                                                                                                        |
+| GitHub                       | repository, CI, Dependabot, secret scanning                                                                                                                                                                                            | `PRIVATE_TERMS` (Actions and Dependabot secrets): the excluded-topics patterns CI checks the data against                   |
 | Vercel                       | hosting, previews, Web Analytics                                                                                                                                                                                                       | none (holds the variables below)                                                                                            |
 | Neon                         | Postgres: the CV data                                                                                                                                                                                                                  | owner URL → `packages/db/.env.local` (`DATABASE_ADMIN_URL`); reader URL → `apps/web/.env.local` and Vercel (`DATABASE_URL`) |
 | Upstash                      | Redis (database `portfolio-redis`): the rate-limit counters, and the daily counters (`chat:stats:<env>:<day>`, `jobmatch:stats:<env>:<day>`, `mcp:stats:<env>:<day>`, 90-day expiry), shared by the chat, job match and the MCP server | REST URL and token → `apps/web/.env.local` and Vercel (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`)                |
@@ -269,6 +269,20 @@ finding becomes a change.
 - pnpm refuses any version younger than 7 days (`minimumReleaseAge`). A temporary exception is an exact version
   with a dated comment in `pnpm-workspace.yaml`: remove it on that date.
 - TypeScript stays on 6.x until the tools that need its JavaScript API support 7 (see `.github/dependabot.yml`).
+
+## Changing the excluded-topics patterns
+
+The patterns live in the git-ignored `.private-terms.local` (one extended regex per line) and, for CI, in the
+`PRIVATE_TERMS` secret, set twice: as an Actions secret and as a Dependabot secret (Dependabot's pull requests read
+only the latter). After changing the file, from the repository root:
+
+```sh
+gh secret set PRIVATE_TERMS < .private-terms.local
+gh secret set PRIVATE_TERMS --app dependabot < .private-terms.local
+```
+
+Then re-run CI on any open pull request. A missing or empty secret, or a pattern that is not a valid extended regex,
+fails CI's "Check the data for excluded topics" step; a match names only the file.
 
 ## Yearly
 

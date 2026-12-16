@@ -1028,9 +1028,13 @@ points to a registered source.
 
 **Excluded topics.** The owner keeps a list of topics from the employment brief that never go into the data, the UI or
 chat answers. The list is private (`CLAUDE.local.md`), because the terms themselves would reveal what they exclude. It
-is enforced by the `private terms` pre-commit job, which greps staged `cv-data` files against the git-ignored pattern
-file `.private-terms.local`; the public `cv-data` content tests check only what reveals nothing (phone numbers, change
-counts).
+is enforced twice (owner decision, 2026-12-15): by the `private terms` pre-commit job, which greps staged `cv-data`
+files against the git-ignored pattern file `.private-terms.local`, and, since a hook can be skipped, by CI's "Check the
+data for excluded topics" step, which greps every file of `packages/cv-data/src` against the same patterns from the
+`PRIVATE_TERMS` secret (an Actions secret and a Dependabot secret, the file's content). In CI a missing or empty
+secret or an invalid pattern fails the job, and a match is reported by file name only, never the line. The scope is the
+data on purpose: one pattern also matches ordinary words in code and docs. The public `cv-data` content tests check
+only what reveals nothing (phone numbers, change counts).
 
 ### Personal projects
 
@@ -1156,8 +1160,16 @@ the owner `DATABASE_URL` into the app): set the reader URL by hand.
 - **Drizzle ORM 0.45.x + drizzle-kit 0.31.x**, exact versions in `packages/db` (1.0 is still a release candidate).
 - Prettier runs once from the root (not via Turbo); ESLint and `tsc` run per package via Turbo. Tool-managed files
   (`pnpm-lock.yaml`, `pnpm-workspace.yaml`) are in `.prettierignore`.
-- Git hooks (`lefthook.yml`): pre-commit = gitleaks on staged diff, then Prettier on staged files, then ESLint
-  (`piped`); commit-msg = commitlint. ESLint is a `group` with one parallel job per package that has an
+- Git hooks (`lefthook.yml`): pre-commit = the forbidden files, then gitleaks on staged diff, then the private terms,
+  then Prettier on staged files, then ESLint (`piped`); pre-push = the forbidden files in every commit not yet on a
+  remote; commit-msg = commitlint. **Forbidden files** (owner decision, 2026-12-15): `.github/scripts/forbidden-files.sh`
+  reads paths on stdin and fails on any that must never reach the public repository, `git add -f` included:
+  `CLAUDE.local.md`, `.private-terms.local`, `.env` and `.env*.local`, `.claude/settings.local.json`, `.vercel/`, the
+  generators' private inputs (`packages/cv-data/scripts/input/`, except `.gitkeep`) and any PDF but
+  `apps/web/public/mirel-nan-cv.pdf`. A new private file goes into `.gitignore` and this script together. The hooks
+  stop it before it is pushed; CI's check of `git ls-files` comes after a push, when a branch is already public. The
+  pre-push job reads the history (`git log --all --not --remotes`), so a file added and then deleted is caught;
+  lefthook 2.3 skips the job when a push's net difference is empty, the one push it does not check. ESLint is a `group` with one parallel job per package that has an
   `eslint.config.js` (`root: packages/<name>/`, `glob: "*.{ts,tsx,js,mjs,cjs}"`, `pnpm exec eslint {staged_files}`): the
   same command as `pnpm lint`, no `--fix` (only Prettier rewrites staged files). A new package or app adds its job when
   it gets its ESLint config. Hooks are a convenience, not a control: CI re-runs everything.
@@ -1175,7 +1187,9 @@ the owner `DATABASE_URL` into the app): set the reader URL by hand.
   or limit change. A variable `next build` needs (the database URL, a feature flag) goes in `build.env`.
 - **CI** (`.github/workflows/ci.yml`): one job on `ubuntu-24.04` with a throwaway Postgres 18 service (image pinned by
   digest, `trust` auth, no secrets: it only ever holds the seeded public data), because `next build` prerenders from a
-  database. Steps: `pnpm install --frozen-lockfile --ignore-scripts` → `pnpm audit --audit-level=high` →
+  database. Steps: the forbidden files (`git ls-files`) → the excluded-topics check on `packages/cv-data/src`
+  (`PRIVATE_TERMS`, see "Excluded topics") →
+  `pnpm install --frozen-lockfile --ignore-scripts` → `pnpm audit --audit-level=high` →
   `format:check` → `db:check` → `db:migrate` → `db:seed` → `turbo run lint typecheck test build` → Playwright
   (accessibility section). Actions are pinned to a commit SHA (release in a comment, ≥ 7 days old),
   `permissions: contents: read`, `persist-credentials: false`, `concurrency` cancels superseded runs. CI never touches

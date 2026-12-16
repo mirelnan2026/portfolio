@@ -5,6 +5,10 @@
 pre-commit:
   piped: true
   jobs:
+    # Files that must never be committed (.github/scripts/forbidden-files.sh), `git add -f` included.
+    - name: forbidden files
+      run: git diff --cached --name-only --diff-filter=ACR | .github/scripts/forbidden-files.sh
+
     - name: secrets
       run: gitleaks git --pre-commit --staged --redact --verbose
 
@@ -50,6 +54,15 @@ pre-commit:
             root: apps/web/
             glob: "*.{ts,tsx,js,mjs,cjs}"
             run: pnpm exec eslint {staged_files}
+
+# The same files, in every commit not yet on GitHub (one committed with --no-verify included): the repository is
+# public, so CI would see them only once they are pushed. The list comes from the history, not from lefthook's push
+# files, which are the net difference: a file added then deleted again is still in the commits. Lefthook skips the job
+# when that net difference is empty (2.3.2 has no option against it), the one push it does not check.
+pre-push:
+  jobs:
+    - name: forbidden files
+      run: git log --name-only --format= --all --not --remotes | sort -u | .github/scripts/forbidden-files.sh
 
 commit-msg:
   jobs:
