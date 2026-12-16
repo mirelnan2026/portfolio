@@ -57,6 +57,47 @@ jobs:
           # A pull request is checked out as a merge commit; its two parents let the next step see what it changes.
           fetch-depth: 2
 
+      # Files that must never be in the repository (private instructions, secrets, the denylist, private inputs, a PDF
+      # but the site's CV): the hooks stop them before a commit and a push; this catches one that got past them.
+      - name: Check for files that must never be committed
+        run: git ls-files | .github/scripts/forbidden-files.sh
+
+      # Topics the owner excluded from the published data (CLAUDE.md, "Excluded topics"): the pre-commit job checks
+      # them, but a hook can be skipped, so every run checks every file of the data again. The patterns are a secret
+      # (they would reveal what they exclude), also set as a Dependabot secret for its pull requests; a missing or
+      # empty secret fails the job. A match names only the file, never the line, so the log cannot repeat a term.
+      # The data is TypeScript, so a pull request with only Markdown changes runs it too, at no cost.
+      - name: Check the data for excluded topics
+        env:
+          PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
+        run: |
+          if [ -z "$PRIVATE_TERMS" ]; then
+            echo "::error::The PRIVATE_TERMS secret is missing, so the data cannot be checked for excluded topics."
+            exit 1
+          fi
+          terms="$RUNNER_TEMP/private-terms"
+          # One extended regex per line; Windows line ends and empty lines are dropped (an empty pattern matches all).
+          printf '%s\n' "$PRIVATE_TERMS" | tr -d '\r' | grep -v '^[[:space:]]*$' > "$terms" || true
+          if [ ! -s "$terms" ]; then
+            echo "::error::The PRIVATE_TERMS secret holds no pattern."
+            exit 1
+          fi
+          # grep: 0 found, 1 none, 2 a pattern it cannot read. Only file names, and no grep message (it could quote one).
+          status=0
+          found="$(grep -r -l -i -E -f "$terms" packages/cv-data/src 2>/dev/null)" || status=$?
+          rm -f "$terms"
+          if [ "$status" -gt 1 ]; then
+            echo "::error::The excluded-topics check could not run: a pattern in PRIVATE_TERMS is not a valid extended regex."
+            exit 1
+          fi
+          if [ "$status" -eq 0 ]; then
+            for file in $found; do
+              echo "::error file=$file::This file names a topic excluded from the published data."
+            done
+            exit 1
+          fi
+          echo "No excluded topic in packages/cv-data/src."
+
       # A pull request that changes only Markdown skips the database, the build and the browser tests: no code reads
       # a .md file, and Prettier still checks them below. The job itself always runs and reports, because the
       # ruleset requires this check by name (`paths-ignore` would leave it waiting forever). A push to main, a

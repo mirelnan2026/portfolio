@@ -10,6 +10,9 @@ coverage/
 *.tsbuildinfo
 next-env.d.ts
 
+# Private files are also refused by .github/scripts/forbidden-files.sh (hooks and CI), `git add -f` included:
+# a new one goes there too.
+
 # env — secrets never in git
 .env
 .env*.local
