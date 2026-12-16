@@ -189,7 +189,6 @@ export const relatedTechnologies: readonly RelatedTechnology[] = [
   { names: ["LangGraph"], relatedTo: ["ai-agents", "claude-api"] },
   { names: ["CrewAI"], relatedTo: ["ai-agents", "claude-api"] },
   { names: ["AutoGen"], relatedTo: ["ai-agents", "claude-api"] },
-  { names: ["Model Context Protocol", "MCP"], relatedTo: ["ai-agents", "claude-api"] },
   { names: ["Vercel AI SDK"], relatedTo: ["ai-agents", "claude-api"] },
   { names: ["Promptfoo"], relatedTo: ["llm-evaluation"] },
   { names: ["LangSmith"], relatedTo: ["llm-evaluation"] },
