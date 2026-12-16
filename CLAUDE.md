@@ -1144,9 +1144,11 @@ the owner `DATABASE_URL` into the app): set the reader URL by hand.
 - **Next.js 16.5.x** (exact, `eslint-config-next` the same version, in `@mirelnan/eslint-config`), React 19.3.x exact,
   Tailwind 4.3.x exact with `@tailwindcss/turbopack` (Tailwind as a Turbopack loader, no PostCSS config).
   `next.config.ts`: `cacheComponents: true` (prerendered by default, `"use cache"` for cached data, instead of
-  route-level ISR `revalidate`) with `partialPrefetching: true`, `agentRules: false` (no generated `AGENTS.md`). The
-  docs for the installed version are in `apps/web/node_modules/next/dist/docs/`: read the relevant guide there before
-  writing Next.js code, because APIs changed after the model's training data.
+  route-level ISR `revalidate`) with `partialPrefetching: true`, `agentRules: false` and
+  `experimental.agentUpgrade: false` (no generated `AGENTS.md`: since 16.5 the upgrade reminders wrote one too;
+  security updates come from Dependabot and `pnpm audit`). The docs for the installed version are in
+  `apps/web/node_modules/next/dist/docs/`: read the relevant guide there before writing Next.js code, because APIs
+  changed after the model's training data.
 - `apps/web` `typecheck` is `next typegen && tsc`: typegen writes the route types (`LayoutProps<"/">`, `PageProps`)
   into `.next/types`, which `tsconfig.json` includes. `apps/web/turbo.json` (`extends: ["//"]`) makes the web `build`
   depend on `typecheck`: `next build` empties `.next/` when it starts, so run in parallel, `tsc` could find the route

@@ -10,6 +10,12 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // `next dev` would write an AGENTS.md; the agent instructions live in the root CLAUDE.md.
   agentRules: false,
+  experimental: {
+    // On by default since Next 16.5 ("security"): `next dev` wrote AGENTS.md again, with a block telling agents to
+    // follow its upgrade reminders. Security updates come from Dependabot and `pnpm audit` in CI instead; with
+    // `false`, `next dev` also removes the block, and the file once it is empty.
+    agentUpgrade: false,
+  },
   // No "X-Powered-By: Next.js": it tells an attacker which framework to probe.
   poweredByHeader: false,
   // Inlined at build, so `process.env.CHAT_ENABLED === "true"` in the root layout is a constant: when it is false
