@@ -30,7 +30,7 @@
     "@upstash/ratelimit": "2.2.4",
     "@upstash/redis": "1.41.1",
     "@vercel/analytics": "2.0.1",
-    "@vercel/functions": "3.12.2",
+    "@vercel/functions": "4.0.0",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
     "lucide-react": "1.88.0",
